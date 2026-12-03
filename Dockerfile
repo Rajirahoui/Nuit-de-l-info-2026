@@ -23,6 +23,9 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0
+# Commit servi, lu par /api/version : `docker build --build-arg COMMIT_SHA=$(git rev-parse HEAD)`.
+ARG COMMIT_SHA=inconnu
+ENV COMMIT_SHA=$COMMIT_SHA
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 USER node
