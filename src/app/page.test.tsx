@@ -12,4 +12,10 @@ describe("page d'accueil", () => {
     const html = renderToStaticMarkup(<Accueil />);
     expect(html).toMatch(/<a [^>]*href="\/salles"[^>]*>Entrer dans le musée<\/a>/);
   });
+
+  it("présente aussi le casino et la boutique (#15)", () => {
+    const html = renderToStaticMarkup(<Accueil />);
+    expect(html).toContain('href="/casino"');
+    expect(html).toContain('href="/boutique"');
+  });
 });

@@ -1,0 +1,33 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { PanneauA11y } from "./a11y/panneau";
+import { Menu, Navigation } from "./navigation";
+
+/** En-tête commun (#15) : nom du musée, menu, panneau d'accessibilité (#34). */
+export function Entete() {
+  return (
+    <header className="border-b border-zinc-500/30">
+      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-3">
+        <Link href="/" className="font-semibold tracking-tight">
+          Musée 2006 → 2046
+        </Link>
+        <Suspense fallback={<Menu chemin="" />}>
+          <Navigation />
+        </Suspense>
+        <PanneauA11y />
+      </div>
+    </header>
+  );
+}
+
+/** Pied de page commun (#15). */
+export function Pied() {
+  return (
+    <footer className="mt-auto border-t border-zinc-500/30">
+      <div className="mx-auto flex w-full max-w-5xl flex-wrap justify-between gap-2 px-6 py-4 text-sm opacity-80">
+        <p>Musée des réussites de l&apos;Humanité · Nuit de l&apos;Info 2026, EPSI Lille</p>
+        <p>Un musée ouvert à toutes et tous. Aucun argent réel au casino.</p>
+      </div>
+    </footer>
+  );
+}
