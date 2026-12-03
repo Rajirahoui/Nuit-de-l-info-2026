@@ -1,6 +1,6 @@
 // Limite d'appels à l'IA par visiteur, sur une fenêtre de temps fixe.
 // Compteur en mémoire du serveur : fiable avec un seul serveur (le VPS),
-// approximatif sur Vercel où chaque instance a le sien (suffisant pour la nuit).
+// approximatif si plusieurs instances tournent, chacune a le sien (suffisant pour la nuit).
 
 export const QUOTA_PAR_DEFAUT = { max: 20, fenetreMs: 10 * 60_000 };
 
@@ -39,7 +39,7 @@ export const limiteurIA = creerLimiteur(QUOTA_PAR_DEFAUT);
 
 /**
  * Identifie le visiteur par son adresse IP. On prend la dernière adresse de X-Forwarded-For :
- * c'est celle qu'ajoute notre proxy (Vercel, ou Apache sur le VPS) ; les premières peuvent être inventées par le visiteur.
+ * c'est celle qu'ajoute notre proxy (Apache sur le VPS) ; les premières peuvent être inventées par le visiteur.
  */
 export function identifierVisiteur(entetes: Headers): string {
   const chaine = entetes.get("x-forwarded-for");

@@ -4,6 +4,5 @@ node_modules
 .next
 coverage
 .env*
-.vercel
 *.pem
 npm-debug.log*
