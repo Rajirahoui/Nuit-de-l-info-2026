@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "greenskill": "node --experimental-strip-types --no-warnings outils/greenskill/src/cli.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
