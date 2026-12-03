@@ -1,0 +1,49 @@
+'use client';
+
+import { useState } from 'react';
+import type { Invention, Salle } from '@/lib/donnees/inventions';
+import { jackpot, tirerRouleaux, type Resultat, type Rouleaux } from '@/lib/jeux/jackpot/jackpot';
+
+type Tirage = { rouleaux: Rouleaux; resultat: Resultat };
+
+export function Machine({ musee, salles }: { musee: Invention[]; salles: Salle[] }) {
+  const [tirage, setTirage] = useState<Tirage | null>(null);
+
+  const nomSalle = (id: string) => salles.find((s) => s.id === id)?.nom ?? id;
+
+  const tirer = () => {
+    const rouleaux = tirerRouleaux(Math.random);
+    setTirage({ rouleaux, resultat: jackpot(musee, rouleaux) });
+  };
+
+  return (
+    <section className="flex w-full flex-col gap-4" aria-live="polite">
+      <button type="button" onClick={tirer} className="self-start rounded border px-4 py-2">
+        Tirer les rouleaux
+      </button>
+
+      {tirage && (
+        <>
+          <p className="text-lg">
+            {nomSalle(tirage.rouleaux.salle)} · {tirage.rouleaux.epoque}s · {tirage.rouleaux.theme}
+          </p>
+
+          {tirage.resultat.gagnant ? (
+            <>
+              <p className="font-medium">Jackpot ! Ta visite :</p>
+              <ol className="flex w-full flex-col gap-2">
+                {tirage.resultat.visite.map((inv) => (
+                  <li key={inv.id} className="rounded border p-3">
+                    <span className="font-medium">{inv.titre}</span> · {inv.annee}
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : (
+            <p className="font-medium">Pas de chance cette fois : aucune invention ne correspond. Retente.</p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
