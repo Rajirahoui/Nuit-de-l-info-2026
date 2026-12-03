@@ -36,6 +36,20 @@ fi
 avant="$(git rev-parse HEAD)"
 echo "$environnement : $(git log -1 --format='%h %s' "$avant") -> $(git log -1 --format='%h %s' "$version")"
 
+# Port de l'environnement (PORT_HOTE du .env, comme dans compose.yaml). Un conteneur d'un autre projet
+# qui le tient (page d'attente, essai à la main) ferait échouer le démarrage ET le retour en arrière :
+# il est arrêté (pas supprimé), et relancé si rien ne peut reprendre sa place.
+port="$(sed -n 's/^PORT_HOTE=["'\'']*\([0-9]*\).*/\1/p' .env 2>/dev/null | tail -n 1)"
+port="${port:-3100}"
+geneurs=()
+for conteneur in $(docker ps --quiet --filter "publish=$port"); do
+  projet="$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "$conteneur")"
+  [[ "$projet" = "$environnement" ]] && continue
+  echo "Port $port tenu par $(docker inspect --format '{{.Name}}' "$conteneur" | tr -d /) (projet « ${projet:-aucun} ») : arrêté pour laisser la place."
+  docker stop "$conteneur" > /dev/null
+  geneurs+=("$conteneur")
+done
+
 git checkout --quiet --detach "$version"
 export COMMIT_SHA="$version"  # passé au build par compose.yaml, servi par /api/version
 if docker compose up --detach --build --wait --wait-timeout 180; then
@@ -47,5 +61,8 @@ fi
 echo "Échec : le conteneur n'est pas sain, retour à $(git rev-parse --short "$avant")." >&2
 git checkout --quiet --detach "$avant"
 export COMMIT_SHA="$avant"
-docker compose up --detach --build --wait --wait-timeout 180 || true
+if ! docker compose up --detach --build --wait --wait-timeout 180; then
+  for conteneur in "${geneurs[@]}"; do docker start "$conteneur" > /dev/null || true; done
+  [[ ${#geneurs[@]} -gt 0 ]] && echo "Retour en arrière impossible : conteneur(s) d'avant relancé(s) sur le port $port." >&2
+fi
 exit 1
