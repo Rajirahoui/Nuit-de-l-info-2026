@@ -131,7 +131,7 @@ const EN_2046: Record<string, { invention: string; texte: string }> = {
 
 export type Volet2046 = {
   texte: string;
-  invention: { titre: string; annee: number; lien: string };
+  invention: { id: string; titre: string; annee: number; lien: string };
   salle: { nom: string; lien: string };
 };
 
@@ -142,7 +142,7 @@ export function volet2046De(supermodelId: string): Volet2046 | undefined {
   if (!lien || !invention || !salle) return undefined;
   return {
     texte: lien.texte,
-    invention: { titre: invention.titre, annee: invention.annee, lien: `/inventions/${invention.id}` },
+    invention: { id: invention.id, titre: invention.titre, annee: invention.annee, lien: `/inventions/${invention.id}` },
     salle: { nom: salle.nom, lien: `/salles/${salle.id}` },
   };
 }
