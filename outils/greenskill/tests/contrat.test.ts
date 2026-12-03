@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import type { Rapport } from "../src/analyse";
+import { doitAnalyser, versContrat } from "../src/contrat";
+
+const rapport: Rapport = {
+  score: 77,
+  note: "B",
+  detections: [
+    {
+      titre: "Appel réseau dans une boucle",
+      categorie: "réseau",
+      severite: "critique",
+      fichier: "src/a.ts",
+      ligne: 4,
+      occurrences: 3,
+      gain: { ko: 0, requetes: 3, rendus: 0 },
+    },
+    {
+      titre: "Bibliothèque entière importée : lodash",
+      categorie: "poids",
+      severite: "mineure",
+      fichier: "src/b.ts",
+      ligne: 1,
+      occurrences: 1,
+      gain: { ko: 70, requetes: 0, rendus: 0 },
+    },
+  ],
+};
+
+describe("versContrat", () => {
+  const sortie = versContrat(rapport, "2026-12-04T00:00:00.000Z");
+
+  it("garde score, note et date, en version 1", () => {
+    expect(sortie).toMatchObject({ version: 1, date: "2026-12-04T00:00:00.000Z", score: 77, note: "B" });
+  });
+
+  it("traduit la catégorie en famille et le titre en règle stable", () => {
+    expect(sortie.detections.map((d) => [d.famille, d.regle])).toEqual([
+      ["reseau", "appel-reseau-dans-une-boucle"],
+      ["poids", "bibliotheque-entiere-importee"],
+    ]);
+  });
+
+  it("donne un id stable <regle>:<fichier>:<ligne> et le titre en message", () => {
+    expect(sortie.detections[0].id).toBe("appel-reseau-dans-une-boucle:src/a.ts:4");
+    expect(sortie.detections[1].message).toBe("Bibliothèque entière importée : lodash");
+  });
+
+  it("additionne les gains dans totaux", () => {
+    expect(sortie.totaux).toEqual({ ko: 70, requetes: 3, rendus: 0 });
+  });
+});
+
+describe("doitAnalyser", () => {
+  it("garde le code source JS/TS, sans tests, fixtures ni dossiers générés", () => {
+    expect(doitAnalyser("src/app/page.tsx")).toBe(true);
+    expect(doitAnalyser("src/lib/donnees/inventions.ts")).toBe(true);
+    expect(doitAnalyser("src/lib/donnees/inventions.test.ts")).toBe(false);
+    expect(doitAnalyser("outils/greenskill/tests/fixtures/gourmand.txt")).toBe(false);
+    expect(doitAnalyser("node_modules/react/index.js")).toBe(false);
+    expect(doitAnalyser(".next/server/app.js")).toBe(false);
+    expect(doitAnalyser("src/lib/donnees/inventions.json")).toBe(false);
+  });
+});
