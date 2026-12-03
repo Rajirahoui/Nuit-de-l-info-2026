@@ -7,6 +7,7 @@ import { carteSportDe } from '../../../lib/cartes/achat/carte-sport';
 import { AchatCarte } from './achat-carte';
 import { FicheSimple } from './fiche-simple';
 import { FicheTechnique } from './fiche-technique';
+import { BlocsNiveau2 } from '../_niveau2/blocs-niveau2';
 import { AvisTries } from './avis';
 import { TexteSelonNiveau } from './niveau';
 
@@ -39,6 +40,7 @@ export default async function FicheProduit({ params }: Props) {
       {gabaritDe(produit) === 'technique' ? <FicheTechnique produit={produit} /> : <FicheSimple produit={produit} />}
       {carte && <AchatCarte produitId={produit.supermodelId} carte={carte} />}
       <TexteSelonNiveau id={produit.supermodelId} />
+      <BlocsNiveau2 supermodelId={produit.supermodelId} />
       <Suspense fallback={<p>Tri des avis…</p>}>
         <AvisTries id={produit.supermodelId} />
       </Suspense>
