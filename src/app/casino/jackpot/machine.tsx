@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import type { Invention, Salle } from '@/lib/donnees/inventions';
-import { jackpot, tirerRouleaux, type Resultat, type Rouleaux } from '@/lib/jeux/jackpot/jackpot';
+import type { Salle } from '@/lib/donnees/inventions';
+import { jackpot, tirerRouleaux, type CarteJackpot, type Resultat, type Rouleaux } from '@/lib/jeux/jackpot/jackpot';
 
 type Tirage = { rouleaux: Rouleaux; resultat: Resultat };
 
-export function Machine({ musee, salles }: { musee: Invention[]; salles: Salle[] }) {
+export function Machine({ musee, salles }: { musee: CarteJackpot[]; salles: Pick<Salle, 'id' | 'nom'>[] }) {
   const [tirage, setTirage] = useState<Tirage | null>(null);
 
   const nomSalle = (id: string) => salles.find((s) => s.id === id)?.nom ?? id;

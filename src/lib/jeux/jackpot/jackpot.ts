@@ -7,6 +7,13 @@ export const EPOQUES_ROULEAU: number[] = [2000, 2010, 2020, 2030, 2040];
 // Pas de Mythique : c'est une carte hors échelle, jamais tirée au jackpot.
 export const THEMES_ROULEAU: Grade[] = ["Commune", "Rare", "Épique", "Légendaire"];
 
+/** Ce que le jackpot utilise d'une invention : le navigateur ne reçoit rien de plus (GreenSkill #30). */
+export type CarteJackpot = Pick<Invention, "id" | "titre" | "annee" | "salle" | "impact" | "mythique">;
+
+export function carteDeJackpot({ id, titre, annee, salle, impact, mythique }: CarteJackpot): CarteJackpot {
+  return mythique ? { id, titre, annee, salle, impact, mythique } : { id, titre, annee, salle, impact };
+}
+
 export type Rouleaux = {
   salle: IdSalle;
   epoque: number;
@@ -15,7 +22,7 @@ export type Rouleaux = {
 
 export type Resultat = {
   gagnant: boolean;
-  visite: Invention[];
+  visite: CarteJackpot[];
 };
 
 /** Arrondit l'année à la décennie inférieure : 2019 → 2010. */
@@ -41,7 +48,7 @@ export function tirerRouleaux(hasard: () => number): Rouleaux {
  * Le jackpot gagne si la combinaison touche au moins une invention du musée.
  * La visite est la liste de ces inventions, triée par année.
  */
-export function jackpot(musee: Invention[], rouleaux: Rouleaux): Resultat {
+export function jackpot(musee: CarteJackpot[], rouleaux: Rouleaux): Resultat {
   const visite = musee
     .filter(
       (i) =>

@@ -4,20 +4,27 @@ import type { Invention } from "@/lib/donnees/inventions";
 
 export const SEUIL = 21;
 
+/** Ce que le jeu utilise d'une invention : le navigateur ne reçoit rien de plus (GreenSkill #30). */
+export type CarteBlackjack = Pick<Invention, "id" | "titre" | "annee">;
+
+export function carteDeBlackjack({ id, titre, annee }: CarteBlackjack): CarteBlackjack {
+  return { id, titre, annee };
+}
+
 export type EtatPartie = "en-cours" | "perdu" | "termine";
 
 export type Partie = {
   /** Cartes posées, dans l'ordre de pioche. */
-  cartes: Invention[];
+  cartes: CarteBlackjack[];
   /** Cartes restantes à piocher. */
-  pioche: Invention[];
+  pioche: CarteBlackjack[];
   /** Somme des écarts d'années entre cartes successives. */
   total: number;
   etat: EtatPartie;
 };
 
 /** Démarre une partie : la première carte pose le départ, le total est à 0. */
-export function nouvellePartie(cartes: Invention[]): Partie {
+export function nouvellePartie(cartes: CarteBlackjack[]): Partie {
   if (cartes.length === 0) {
     throw new Error("Une partie a besoin d'au moins une carte.");
   }
@@ -52,7 +59,7 @@ export function rester(partie: Partie): Partie {
  * Mélange une copie du tableau (Fisher-Yates). `hasard` renvoie un nombre dans [0, 1) :
  * on le passe en paramètre pour que le résultat soit reproductible dans les tests.
  */
-export function melanger(cartes: Invention[], hasard: () => number): Invention[] {
+export function melanger<T>(cartes: T[], hasard: () => number): T[] {
   const copie = [...cartes];
   for (let i = copie.length - 1; i > 0; i--) {
     const j = Math.floor(hasard() * (i + 1));
