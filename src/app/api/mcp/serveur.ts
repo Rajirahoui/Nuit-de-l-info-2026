@@ -3,6 +3,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { chercher, trouverInvention, type InventionAvecGrade } from "../../../lib/donnees/inventions";
+import { composerParcours, depotSupabase, type BaseTables, type Depot } from "./actions";
+import { ecriture, LIMITES, moderer } from "./securite";
 
 const SALLES = ["sante", "climat", "espace", "numerique", "sport", "societe"] as const;
 
@@ -18,11 +20,26 @@ function resume({ id, titre, annee, salle, grade }: InventionAvecGrade) {
 export type OptionsServeur = {
   /** Vrai seulement si la requête porte le bon jeton (voir `jetonValide`). */
   ecritureAutorisee: boolean;
+  /** Adresse publique du site, pour le lien des visites. */
+  origine?: string;
+  /** Accès à la base pour écrire ; créé seulement quand un tool écrit (les tests en passent un faux). */
+  depot?: () => Depot | Promise<Depot>;
 };
 
+const ORIGINE_PAR_DEFAUT = "https://ndli.maxdevtech.fr";
+const PUBLIC_MAX = 60;
+
+async function depotParDefaut(): Promise<Depot> {
+  const { clientServeur } = await import("../../../lib/supabase/serveur");
+  return depotSupabase(clientServeur() as unknown as BaseTables);
+}
+
+const INDISPONIBLE = "Le musée n'arrive pas à enregistrer pour l'instant. Réessaie dans un moment.";
+
 export function creerServeurMcp(options: OptionsServeur = { ecritureAutorisee: false }): McpServer {
-  void options; // utilisé par les tools d'écriture de #27
   const serveur = new McpServer({ name: "musee-2046", version: "1.0.0" });
+  const depot = options.depot ?? depotParDefaut;
+  const origine = (options.origine ?? ORIGINE_PAR_DEFAUT).replace(/\/$/, "");
 
   serveur.registerTool(
     "chercher_invention",
@@ -71,6 +88,79 @@ export function creerServeurMcp(options: OptionsServeur = { ecritureAutorisee: f
       }
       return texte(invention);
     },
+  );
+
+  serveur.registerTool(
+    "proposer_invention",
+    {
+      title: "Proposer une invention",
+      description:
+        "Propose une nouvelle invention pour le musée (2006-2046). Elle est enregistrée « en attente » et n'est " +
+        "publiée qu'après relecture par l'équipe. Textes modérés : pas de lien, de HTML ni de coordonnées. " +
+        "Demande l'accord de l'utilisateur avant d'appeler ce tool. Nécessite un jeton.",
+      inputSchema: {
+        titre: z.string().min(3).max(LIMITES.titre).describe("Nom court de l'invention."),
+        annee: z.number().int().min(2006).max(2046).describe("Année de l'invention, de 2006 à 2046."),
+        salle: z.enum(SALLES).describe("Salle du musée où elle irait."),
+        texte: z.string().min(10).max(LIMITES.texte).describe("Explication courte et accessible : ce que c'est, pourquoi c'est une réussite."),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    ecriture(options.ecritureAutorisee, async ({ titre, annee, salle, texte: corps }) => {
+      for (const champ of [moderer(titre, LIMITES.titre), moderer(corps, LIMITES.texte)]) {
+        if (!champ.ok) return texte(champ.raison, true);
+      }
+      try {
+        const id = await (await depot()).ajouterProposition({ titre: titre.trim(), annee, salle_id: salle, texte: corps.trim() });
+        return texte(`Proposition enregistrée (n° ${id}), en attente de modération : elle sera publiée après relecture par l'équipe du musée.`);
+      } catch {
+        return texte(INDISPONIBLE, true);
+      }
+    }),
+  );
+
+  serveur.registerTool(
+    "composer_visite",
+    {
+      title: "Composer une visite",
+      description:
+        "Compose une visite guidée du musée sur un thème (une salle comme climat ou espace, ou un mot comme Lune), " +
+        "pour une durée et un public donnés, l'enregistre et renvoie son lien à ouvrir dans le navigateur. " +
+        "Environ 2 minutes par invention. Nécessite un jeton.",
+      inputSchema: {
+        theme: z.string().min(2).max(LIMITES.theme).describe("Salle (santé, climat, espace, numérique, sport, société) ou mot-clé."),
+        duree_minutes: z.number().int().min(5).max(240).describe("Durée de la visite en minutes, de 5 à 240."),
+        public_vise: z.string().min(2).max(PUBLIC_MAX).describe("À qui s'adresse la visite, par exemple « collégien » ou « famille »."),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    ecriture(options.ecritureAutorisee, async ({ theme, duree_minutes, public_vise }) => {
+      for (const champ of [moderer(theme, LIMITES.theme), moderer(public_vise, PUBLIC_MAX)]) {
+        if (!champ.ok) return texte(champ.raison, true);
+      }
+      const parcours = composerParcours(theme, duree_minutes);
+      if (parcours.length === 0) {
+        return texte(
+          "Aucune invention ne correspond à ce thème. Essaie une salle : santé, climat, espace, numérique, sport ou société.",
+          true,
+        );
+      }
+      try {
+        const id = await (await depot()).ajouterVisite({
+          theme: theme.trim(),
+          duree_minutes,
+          public_vise: public_vise.trim(),
+          invention_ids: parcours.map((i) => i.id),
+        });
+        return texte({
+          lien: `${origine}/visites/${id}`,
+          duree_minutes,
+          inventions: parcours.map(({ titre, annee, salle }) => ({ titre, annee, salle })),
+        });
+      } catch {
+        return texte(INDISPONIBLE, true);
+      }
+    }),
   );
 
   return serveur;

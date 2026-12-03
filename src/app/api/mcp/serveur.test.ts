@@ -22,10 +22,10 @@ function json(resultat: Resultat) {
 }
 
 describe("serveur MCP du musée", () => {
-  it("expose les 2 tools avec une description", async () => {
+  it("expose les 4 tools avec une description", async () => {
     const { tools } = await client.listTools();
     const noms = tools.map((t) => t.name).sort();
-    expect(noms).toEqual(["chercher_invention", "consulter_fiche"]);
+    expect(noms).toEqual(["chercher_invention", "composer_visite", "consulter_fiche", "proposer_invention"]);
     for (const tool of tools) expect(tool.description?.length).toBeGreaterThan(20);
   });
 
