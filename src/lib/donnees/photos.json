@@ -1,0 +1,68 @@
+{
+  "crispr-cas9": {
+    "fichier": "/musee3d/photos/crispr-cas9.jpg",
+    "auteur": "Hiroshi Nishimasu, F. Ann Ran, Patrick D. Hsu et al. (Cell, 2014)",
+    "licence": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Crystal_Structure_of_Cas9_in_Complex_with_Guide_RNA_and_Target_DNA.jpg"
+  },
+  "vaccins-arnm": {
+    "fichier": "/musee3d/photos/vaccins-arnm.jpg",
+    "auteur": "U.S. Air Force, Senior Airman Madeline Herzog",
+    "licence": "Public Domain",
+    "source": "https://commons.wikimedia.org/wiki/File:A_vial_of_Moderna_COVID-19_vaccine_201229-F-ZB805-0008Y.jpg"
+  },
+  "alphafold": {
+    "fichier": "/musee3d/photos/alphafold.jpg",
+    "auteur": "AlphaFold (DeepMind / EMBL-EBI)",
+    "licence": "Public Domain",
+    "source": "https://commons.wikimedia.org/wiki/File:AlphaFold_predicted_structure_of_human_G3BP1.png"
+  },
+  "fusee-reutilisable": {
+    "fichier": "/musee3d/photos/fusee-reutilisable.jpg",
+    "auteur": "SpaceX Photos",
+    "licence": "CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Falcon_9_first_stage_at_LZ-1(two).jpg"
+  },
+  "james-webb": {
+    "fichier": "/musee3d/photos/james-webb.jpg",
+    "auteur": "NASA/MSFC/David Higginbotham",
+    "licence": "Public Domain",
+    "source": "https://commons.wikimedia.org/wiki/File:James_Webb_Primary_Mirror.jpg"
+  },
+  "smartphone-tactile": {
+    "fichier": "/musee3d/photos/smartphone-tactile.jpg",
+    "auteur": "Marcus Sümnick",
+    "licence": "CC BY 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:HTC_Dream_(front_view).jpg"
+  },
+  "ia-generative": {
+    "fichier": "/musee3d/photos/ia-generative.jpg",
+    "auteur": "BalticServers.com",
+    "licence": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:BalticServers_data_center.jpg"
+  },
+  "capture-co2": {
+    "fichier": "/musee3d/photos/capture-co2.jpg",
+    "auteur": "PutTheKettleOn",
+    "licence": "CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Heidelberg_Brevik_Carbon_Capture.jpg"
+  },
+  "velo-libre-service": {
+    "fichier": "/musee3d/photos/velo-libre-service.jpg",
+    "auteur": "Chabe01",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Station_V%C3%A9lib%27_M%C3%A9tropole_Vanne_Saussaies_-_Cachan_(FR94)_-_2022-05-19_-_5.jpg"
+  },
+  "fusion-reseau": {
+    "fichier": "/musee3d/photos/fusion-reseau.jpg",
+    "auteur": "EUROfusion",
+    "licence": "CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:JET_vessel_internal_view.jpg"
+  },
+  "solaire-moins-cher": {
+    "fichier": "/musee3d/photos/solaire-moins-cher.jpg",
+    "auteur": "Dennis Schroeder / National Renewable Energy Laboratory",
+    "licence": "Public Domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Perovskite_solar_cell.jpg"
+  }
+}
