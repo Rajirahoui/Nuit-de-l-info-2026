@@ -4,6 +4,7 @@
 # Chaque environnement est un clone du repo dans ~/<environnement>, avec son .env (secrets, port) :
 #   ~/preprod -> https://preprod.ndli.maxdevtech.fr   ~/prod -> https://ndli.maxdevtech.fr
 # Sans commit : preprod prend origin/main, prod prend la version en pré-prod (promotion).
+# La prod refuse un commit qui n'est pas passé par la pré-prod.
 # Seul un commit déjà sur main peut partir. Si le nouveau conteneur ne démarre pas sain,
 # l'ancienne version est remise en place.
 set -euo pipefail
@@ -31,6 +32,16 @@ version="$(git rev-parse --verify --quiet "$version^{commit}")" || { echo "Commi
 if ! git merge-base --is-ancestor "$version" origin/main; then
   echo "Refus : $version n'est pas sur main (seul du code relu et fusionné part sur le serveur)." >&2
   exit 3
+fi
+
+# La prod ne reçoit que ce qui est passé par la pré-prod : la version en pré-prod,
+# ou une version plus ancienne qu'elle (retour en arrière).
+if [[ "$environnement" = prod ]]; then
+  en_preprod="$(git -C "$HOME/preprod" rev-parse HEAD)"
+  if ! git merge-base --is-ancestor "$version" "$en_preprod"; then
+    echo "Refus : $version n'est pas encore passé par la pré-prod (qui sert $(git rev-parse --short "$en_preprod")). Déploie-le d'abord en pré-prod et fais-le valider." >&2
+    exit 4
+  fi
 fi
 
 avant="$(git rev-parse HEAD)"

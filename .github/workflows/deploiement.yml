@@ -1,6 +1,6 @@
 name: Déploiement
 
-# main ──CI verte──▶ pré-prod VPS (automatique) ──bouton « Run workflow »──▶ prod VPS
+# main ──CI verte──▶ pré-prod VPS (automatique) ──validée par l'équipe : « Run workflow » + approbation──▶ prod VPS
 # Le serveur ne reçoit que des commits déjà sur main (vérifié par scripts/deployer.sh).
 on:
   workflow_run:
@@ -15,7 +15,7 @@ on:
         options: [prod, preprod]
         default: prod
       version:
-        description: "Commit à déployer (vide : prod reprend la pré-prod, preprod reprend main). Pour revenir en arrière : le commit précédent."
+        description: "Commit à déployer (vide : prod reprend la pré-prod, preprod reprend main). La prod refuse un commit pas encore passé par la pré-prod. Pour revenir en arrière : le commit précédent."
         required: false
         default: ""
 
