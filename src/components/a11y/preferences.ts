@@ -48,3 +48,13 @@ export function attributsA11y(prefs: PrefsA11y): Record<string, string | null> {
     "data-a11y-epure": prefs.epure ? "oui" : null,
   };
 }
+
+type ElementHtml = { setAttribute(nom: string, valeur: string): void; removeAttribute(nom: string): void };
+
+/** Pose ou retire les attributs data-a11y-* sur l'élément (en pratique <html>). */
+export function appliquerA11y(prefs: PrefsA11y, element: ElementHtml): void {
+  for (const [nom, valeur] of Object.entries(attributsA11y(prefs))) {
+    if (valeur === null) element.removeAttribute(nom);
+    else element.setAttribute(nom, valeur);
+  }
+}

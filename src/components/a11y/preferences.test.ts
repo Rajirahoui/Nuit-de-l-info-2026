@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attributsA11y, CLE_STOCKAGE, ecrirePrefs, lirePrefs, PREFS_PAR_DEFAUT } from "./preferences";
+import { appliquerA11y, attributsA11y, CLE_STOCKAGE, ecrirePrefs, lirePrefs, PREFS_PAR_DEFAUT } from "./preferences";
 
 function stockage(contenu: Record<string, string> = {}) {
   return {
@@ -72,5 +72,29 @@ describe("attributsA11y", () => {
       "data-a11y-contraste": "oui",
       "data-a11y-epure": "oui",
     });
+  });
+});
+
+describe("appliquerA11y", () => {
+  function element() {
+    const attributs: Record<string, string> = {};
+    return {
+      attributs,
+      setAttribute: (nom: string, valeur: string) => {
+        attributs[nom] = valeur;
+      },
+      removeAttribute: (nom: string) => {
+        delete attributs[nom];
+      },
+    };
+  }
+
+  it("pose les attributs choisis, puis les retire quand on revient aux réglages par défaut", () => {
+    const html = element();
+    appliquerA11y({ taille: "grande", espacement: false, contraste: true, epure: false }, html);
+    expect(html.attributs).toEqual({ "data-a11y-taille": "grande", "data-a11y-contraste": "oui" });
+
+    appliquerA11y(PREFS_PAR_DEFAUT, html);
+    expect(html.attributs).toEqual({});
   });
 });
