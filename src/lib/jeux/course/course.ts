@@ -28,7 +28,7 @@ export function tirer(coureurs: Coureur[], graine: number): string {
   return c[c.length - 1].id; // arrondi flottant : la somme des cotes peut valoir 0,9999…
 }
 
-const GRADES = Object.keys(RANG) as Grade[];
+export const GRADES = Object.keys(RANG) as Grade[];
 
 /** Grade juste au-dessus ; Mythique reste Mythique. */
 export function gradeSuperieur(g: Grade): Grade {
