@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { Invention } from '@/lib/donnees/inventions';
+import type { CarteBlackjack } from '@/lib/jeux/blackjack/blackjack';
 import { SEUIL, melanger, nouvellePartie, rester, tirer, type Partie } from '@/lib/jeux/blackjack/blackjack';
 
 const messageFin = (partie: Partie): string => {
@@ -10,7 +10,7 @@ const messageFin = (partie: Partie): string => {
   return '';
 };
 
-export function Table({ cartes }: { cartes: Invention[] }) {
+export function Table({ cartes }: { cartes: CarteBlackjack[] }) {
   // Le jeu commence avec la première carte posée ; chaque nouvelle partie re-mélange le paquet.
   const [partie, setPartie] = useState<Partie>(() => nouvellePartie(cartes));
   const enCours = partie.etat === 'en-cours';

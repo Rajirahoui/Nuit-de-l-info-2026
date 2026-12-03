@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { chercher } from '@/lib/donnees/inventions';
-import { melanger } from '@/lib/jeux/blackjack/blackjack';
+import { carteDeBlackjack, melanger } from '@/lib/jeux/blackjack/blackjack';
 import { Table } from './table';
 
 export const metadata: Metadata = { title: 'Blackjack des dates' };
@@ -25,6 +25,7 @@ export default function BlackjackPage() {
 // sinon Next figerait l'ordre au build (cacheComponents). La règle du jeu est dans blackjack.ts.
 async function Paquet() {
   await connection();
-  const cartes = melanger(chercher({}), Math.random);
+  // Seuls id, titre et année partent au navigateur (GreenSkill #30).
+  const cartes = melanger(chercher({}).map(carteDeBlackjack), Math.random);
   return <Table cartes={cartes} />;
 }
