@@ -1,10 +1,10 @@
 "use server";
 
 import { headers } from "next/headers";
-import { trouverProduit, type ProduitDecathlon } from "../../boutique/produits";
+import { avisDe, trouverProduit, type ProduitDecathlon } from "../../boutique/produits";
 import { connexionIA, demanderAClaude } from "../claude";
 import { identifierVisiteur, limiteurIA } from "../quota";
-import { adapterTexte, type FicheProduit, type Niveau, type Source } from "./boutique";
+import { adapterTexte, trierAvis, type Avis, type FicheProduit, type Niveau, type Source } from "./boutique";
 
 const NIVEAUX: Niveau[] = ["debutant", "confirme"];
 
@@ -40,5 +40,19 @@ export async function texteSelonNiveau(id: string, niveau: Niveau): Promise<{ te
 
   const resultat = await adapterTexte(await ficheDe(produit), niveau, await demandeur());
   if (resultat.source === "ia") deja.set(cle, resultat.texte);
+  return resultat;
+}
+
+/** Avis triés par l'IA, par produit : les avis ne changent pas, un seul appel suffit. */
+const avisDeja = new Map<string, { avis: Avis[]; resume: string }>();
+
+/** Boutique niveau 4 (#32) : les avis du produit, du plus utile au moins utile, avec un résumé. */
+export async function avisTries(id: string): Promise<{ avis: Avis[]; resume: string; source: Source }> {
+  if (!trouverProduit(id)) throw new Error("produit inconnu");
+  const memo = avisDeja.get(id);
+  if (memo) return { ...memo, source: "ia" };
+
+  const resultat = await trierAvis(avisDe(id), await demandeur());
+  if (resultat.source === "ia") avisDeja.set(id, { avis: resultat.avis, resume: resultat.resume });
   return resultat;
 }
