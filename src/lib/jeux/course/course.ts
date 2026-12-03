@@ -55,7 +55,7 @@ export function carteGagnee(grade: Grade, graine: number): string {
 
 /** mulberry32 : un nombre dans [0, 1) déterminé par la graine. */
 function aleatoire(graine: number): number {
-  let t = (graine + 0x6d2b79f5) | 0;
+  let t = Math.trunc(graine + 0x6d2b79f5);
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
