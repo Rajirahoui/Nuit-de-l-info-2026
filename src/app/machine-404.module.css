@@ -1,0 +1,21 @@
+/* Animations de la machine à sous de la 404 (maquette Claude Design V2). */
+@keyframes clignote { 0%, 49% { opacity: 1 } 50%, 100% { opacity: 0.25 } }
+@keyframes defile { from { transform: translateY(0) } to { transform: translateY(-480px) } }
+@keyframes atterrit {
+  0% { transform: translateY(-28px) }
+  55% { transform: translateY(8px) }
+  80% { transform: translateY(-3px) }
+  100% { transform: translateY(0) }
+}
+
+.lumiere { animation: clignote 0.9s steps(1) infinite }
+.lumiereDecalee { animation: clignote 0.9s steps(1) infinite 0.45s }
+.bande { animation: defile 0.35s linear infinite }
+.atterrit { animation: atterrit 0.35s ease-out }
+.levier { transition: transform 0.25s ease-in; transform-origin: 50% 100% }
+.tire { transform: scaleY(0.35) }
+
+@media (prefers-reduced-motion: reduce) {
+  .lumiere, .lumiereDecalee, .bande, .atterrit { animation: none }
+  .levier { transition: none }
+}
