@@ -1,3 +1,4 @@
+// @ts-nocheck -- exemple de donnée, pas du code à exécuter (lodash n'est pas installé).
 // Exemple volontairement gourmand, pour les tests de GreenSkill.
 import { useState } from "react";
 // Poids : import de la bibliothèque entière au lieu d'un seul module.
