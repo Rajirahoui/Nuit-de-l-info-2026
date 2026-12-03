@@ -3,6 +3,8 @@
 // Les faits (garantie, entretien, usage, tailles) viennent des JSON Decathlon ; les accessoires
 // et les mesures du vélo sont ajoutés par nous, et le guide le dit quand il est indicatif.
 
+import { listerSalles, trouverInvention } from "../donnees/inventions";
+
 export const CHAUSSETTES = "300219";
 export const VELO = "342976";
 
@@ -111,4 +113,36 @@ export function tailleConseillee(supermodelId: string, mesure: number): string |
   const auDessus = lignes.find((l) => mesure >= l.min && mesure < l.max);
   const bornesIncluses = lignes.find((l) => mesure >= l.min && mesure <= l.max);
   return (auDessus ?? bornesIncluses)?.taille;
+}
+
+/** Volet « en 2046 » : l'invention du musée qui a transformé le produit, et sa salle. */
+const EN_2046: Record<string, { invention: string; texte: string }> = {
+  [CHAUSSETTES]: {
+    invention: "jeux-zero-carbone",
+    texte:
+      "Souvenir de 2046 : pour les Jeux zéro carbone, chaque tenue de sport devait pouvoir être recyclée. Depuis, une chaussette usée redevient du fil, et le coton de vos échanges de tennis repart pour un nouveau match.",
+  },
+  [VELO]: {
+    invention: "velo-libre-service",
+    texte:
+      "Tout a commencé en 2007 avec les vélos en libre-service : on a redécouvert la ville à vélo. En 2046, les pistes cyclables relient les villes aux chemins de campagne, le terrain de jeu rêvé d'un vélo gravel.",
+  },
+};
+
+export type Volet2046 = {
+  texte: string;
+  invention: { titre: string; annee: number; lien: string };
+  salle: { nom: string; lien: string };
+};
+
+export function volet2046De(supermodelId: string): Volet2046 | undefined {
+  const lien = EN_2046[supermodelId];
+  const invention = lien && trouverInvention(lien.invention);
+  const salle = invention && listerSalles().find((s) => s.id === invention.salle);
+  if (!lien || !invention || !salle) return undefined;
+  return {
+    texte: lien.texte,
+    invention: { titre: invention.titre, annee: invention.annee, lien: `/inventions/${invention.id}` },
+    salle: { nom: salle.nom, lien: `/salles/${salle.id}` },
+  };
 }

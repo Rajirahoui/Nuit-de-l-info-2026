@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHAUSSETTES, niveau2De, tailleConseillee, VELO } from "./niveau2";
+import { CHAUSSETTES, niveau2De, tailleConseillee, VELO, volet2046De } from "./niveau2";
 
 describe("niveau2De", () => {
   it("connaît les 2 produits du défi par leur numéro Decathlon", () => {
@@ -59,5 +59,24 @@ describe("tailleConseillee", () => {
   it("ne répond rien pour un produit inconnu ou une mesure absurde", () => {
     expect(tailleConseillee("000000", 40)).toBeUndefined();
     expect(tailleConseillee(VELO, Number.NaN)).toBeUndefined();
+  });
+});
+
+describe("volet2046De", () => {
+  it("relie le vélo au vélo en libre-service, dans la salle Société", () => {
+    const volet = volet2046De(VELO)!;
+    expect(volet.invention).toEqual({ titre: "Le vélo en libre-service", annee: 2007, lien: "/inventions/velo-libre-service" });
+    expect(volet.salle).toEqual({ nom: "Société", lien: "/salles/societe" });
+    expect(volet.texte.length).toBeGreaterThan(40);
+  });
+
+  it("relie les chaussettes aux Jeux zéro carbone, dans la salle Sport", () => {
+    const volet = volet2046De(CHAUSSETTES)!;
+    expect(volet.invention.titre).toBe("Les Jeux zéro carbone");
+    expect(volet.salle.lien).toBe("/salles/sport");
+  });
+
+  it("ne renvoie rien pour un produit inconnu", () => {
+    expect(volet2046De("000000")).toBeUndefined();
   });
 });
