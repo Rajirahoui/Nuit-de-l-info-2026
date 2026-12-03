@@ -33,8 +33,8 @@ export interface Rapport {
 
 const RE_BOUCLE = /\b(for|while)\b[^{]*\{|\.(forEach|map)\s*\(/;
 const RE_RESEAU = /\b(fetch|axios\.\w+|XMLHttpRequest)\b\s*\(?/;
-const RE_SETTER_EN_TETE = /^\s*set[A-Z]\w*\s*\(/;
-const RE_HOOK_EFFET = /\b(useEffect|useLayoutEffect|useCallback|useMemo)\s*\(|=>\s*\{/;
+// Appel « setXxx(...) » en tête de ligne ; une ligne qui finit par « { » est une définition de méthode.
+const RE_SETTER_EN_TETE = /^\s*set[A-Z]\w*\s*\((?!.*\{\s*$)/;const RE_HOOK_EFFET = /\b(useEffect|useLayoutEffect|useCallback|useMemo)\s*\(|=>\s*\{/;
 // Boucle sans accolade sur la ligne (ex. « for (...) resume += t; »).
 const RE_BOUCLE_INLINE = /^\s*(for|while)\s*\(.*\)\s*[^{\s]/;
 // Import d'une bibliothèque entière, avec une taille estimée (Ko) à gagner.
