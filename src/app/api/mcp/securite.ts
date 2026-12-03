@@ -54,7 +54,7 @@ export type Moderation = { ok: true } | { ok: false; raison: string };
 
 const LIEN = /(https?:\/\/|www\.)\S+/i;
 const BALISE_HTML = /<\/?[a-z][^>]*>/i;
-const COURRIEL = /[\w.%+-]+@[\w.-]+\.[a-z]{2,}/i;
+const COURRIEL = /[\w.%+-]+@(?:[\w-]+\.)+[a-z]{2,}/i;
 const TELEPHONE = /(\+\d{1,3}[ .]?)?\d([ .-]?\d{2}){4}/;
 
 /**
@@ -77,7 +77,7 @@ export function moderer(texte: string, max: number): Moderation {
   return { ok: true };
 }
 
-const BALISE_VISITEUR = /<\s*\/?\s*texte_visiteur\s*>/gi;
+const BALISE_VISITEUR = /<\s*(?:\/\s*)?texte_visiteur\s*>/gi;
 
 /**
  * Texte écrit par un visiteur, renvoyé à l'IA par un tool : balisé comme donnée, jamais comme instruction.

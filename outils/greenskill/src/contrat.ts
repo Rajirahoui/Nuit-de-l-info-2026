@@ -35,7 +35,7 @@ const FAMILLE: Record<Detection["categorie"], Famille> = {
 /** « Bibliothèque entière importée : lodash » → « bibliotheque-entiere-importee ». */
 function regleDe(titre: string): string {
   return titre
-    .split(/\s*[:(]/)[0]
+    .split(/[:(]/)[0]
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase()

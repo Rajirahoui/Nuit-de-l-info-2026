@@ -1,0 +1,89 @@
+/* Accessibilité (#34) : styles des préférences posées sur <html> par le panneau.
+   Couleurs du mode contraste : celles de COULEURS_CONTRASTE (contraste.ts), vérifiées par les tests. */
+
+/* Focus toujours visible, pour tout le monde. */
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* Lien « Aller au contenu » : caché tant qu'on ne l'atteint pas au clavier. */
+.a11y-evitement {
+  position: absolute;
+  left: 1rem;
+  top: -10rem;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  background: #000000;
+  color: #ffffff;
+}
+.a11y-evitement:focus {
+  top: 1rem;
+}
+
+/* Taille du texte : tout le site est en rem, il suit. */
+html[data-a11y-taille="grande"] {
+  font-size: 118.75%;
+}
+html[data-a11y-taille="tres-grande"] {
+  font-size: 137.5%;
+}
+
+/* Espacement du texte (critère WCAG 1.4.12) : aide notamment les lecteurs dyslexiques. */
+html[data-a11y-espacement="oui"] body {
+  line-height: 1.6;
+  letter-spacing: 0.12em;
+  word-spacing: 0.16em;
+}
+html[data-a11y-espacement="oui"] p {
+  margin-bottom: 2em;
+}
+
+/* Contraste renforcé : blanc sur noir, liens jaunes soulignés, focus cyan épais. */
+html[data-a11y-contraste="oui"] {
+  --background: #000000;
+  --foreground: #ffffff;
+}
+html[data-a11y-contraste="oui"] body,
+html[data-a11y-contraste="oui"] body * {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #ffffff !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+html[data-a11y-contraste="oui"] a,
+html[data-a11y-contraste="oui"] a * {
+  color: #ffe14d !important;
+  text-decoration: underline !important;
+}
+html[data-a11y-contraste="oui"] :focus-visible {
+  outline: 4px solid #5ee6ff !important;
+}
+
+/* Lecture épurée : une colonne étroite, sans décor ni mouvement. */
+html[data-a11y-epure="oui"] main {
+  max-width: 70ch;
+  margin-inline: auto;
+}
+html[data-a11y-epure="oui"] [data-decoratif] {
+  display: none !important;
+}
+html[data-a11y-epure="oui"] *,
+html[data-a11y-epure="oui"] *::before,
+html[data-a11y-epure="oui"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Le système demande moins d'animations : on le respecte partout. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

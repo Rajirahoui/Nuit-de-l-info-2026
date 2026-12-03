@@ -19,8 +19,8 @@ esac
 cd "$HOME/$environnement"
 git fetch --quiet origin
 
-if [ -z "$version" ]; then
-  if [ "$environnement" = prod ]; then
+if [[ -z "$version" ]]; then
+  if [[ "$environnement" = prod ]]; then
     version="$(git -C "$HOME/preprod" rev-parse HEAD)"
   else
     version="$(git rev-parse origin/main)"
