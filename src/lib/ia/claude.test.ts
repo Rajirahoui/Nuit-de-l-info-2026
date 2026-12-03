@@ -5,13 +5,17 @@ const appel = vi.hoisted(() => ({
   requetes: [] as Record<string, unknown>[],
   requetesBeta: [] as Record<string, unknown>[],
   reponse: {} as Record<string, unknown>,
+  erreur: undefined as unknown,
+  oidcAbsent: false,
 }));
 
-vi.mock("@anthropic-ai/sdk", () => ({
+vi.mock("@anthropic-ai/sdk", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@anthropic-ai/sdk")>()),
   default: class {
     messages = {
       create: async (requete: Record<string, unknown>) => {
         appel.requetes.push(requete);
+        if (appel.erreur) throw appel.erreur;
         return appel.reponse;
       },
     };
@@ -19,6 +23,7 @@ vi.mock("@anthropic-ai/sdk", () => ({
       messages: {
         create: async (requete: Record<string, unknown>) => {
           appel.requetesBeta.push(requete);
+          if (appel.erreur) throw appel.erreur;
           return appel.reponse;
         },
       },
@@ -30,11 +35,17 @@ vi.mock("@anthropic-ai/sdk", () => ({
 }));
 
 vi.mock("@vercel/oidc", () => ({
-  getVercelOidcToken: async () => "jeton-oidc-de-test",
+  getVercelOidcToken: async () => {
+    if (appel.oidcAbsent) throw new Error("jeton OIDC introuvable");
+    return "jeton-oidc-de-test";
+  },
 }));
+
+import { APIConnectionTimeoutError, APIError } from "@anthropic-ai/sdk";
 
 import {
   baliserTexteVisiteur,
+  messagePourLeVisiteur,
   connexionIA,
   demanderAClaude,
   MAX_TEXTE_VISITEUR,
@@ -53,6 +64,8 @@ beforeEach(() => {
   appel.requetes = [];
   appel.requetesBeta = [];
   appel.reponse = reponseTexte("Bonjour du musée");
+  appel.erreur = undefined;
+  appel.oidcAbsent = false;
 });
 
 describe("connexionIA", () => {
@@ -101,7 +114,7 @@ describe("demanderAClaude", () => {
     const resultat = await demanderAClaude(demande, { ANTHROPIC_API_KEY: "k" });
 
     expect(resultat).toEqual({ ok: true, texte: "Bonjour du musée" });
-    expect(appel.options[0]).toEqual({ apiKey: "k" });
+    expect(appel.options[0]).toMatchObject({ apiKey: "k" });
     expect(appel.requetesBeta[0]).toMatchObject({
       model: MODELE_DIRECT,
       system: demande.consigne,
@@ -115,13 +128,13 @@ describe("demanderAClaude", () => {
     const resultat = await demanderAClaude(demande, { VERCEL_OIDC_TOKEN: "t" });
 
     expect(resultat).toEqual({ ok: true, texte: "Bonjour du musée" });
-    expect(appel.options[0]).toEqual({ apiKey: null, authToken: "jeton-oidc-de-test", baseURL: PASSERELLE });
+    expect(appel.options[0]).toMatchObject({ apiKey: null, authToken: "jeton-oidc-de-test", baseURL: PASSERELLE });
     expect(appel.requetes[0]).toMatchObject({ model: MODELE_PASSERELLE, system: demande.consigne });
   });
 
   it("passe par la passerelle Vercel avec une clé AI Gateway", async () => {
     await demanderAClaude(demande, { AI_GATEWAY_API_KEY: "g" });
-    expect(appel.options[0]).toEqual({ apiKey: "g", baseURL: PASSERELLE });
+    expect(appel.options[0]).toMatchObject({ apiKey: "g", baseURL: PASSERELLE });
   });
 
   it("garde les réponses courtes et peu coûteuses", async () => {
@@ -204,5 +217,59 @@ describe("demanderAClaude avec un texte de visiteur", () => {
       system: consigne,
       messages: [{ role: "user", content: "Présente la salle santé." }],
     });
+  });
+});
+
+describe("demanderAClaude quand l'API tombe", () => {
+  const demande = { consigne: "Tu es le guide du musée.", message: "Présente la salle santé." };
+  const env = { AI_GATEWAY_API_KEY: "g" };
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("n'attend pas indéfiniment : délai court et une seule nouvelle tentative", async () => {
+    await demanderAClaude(demande, env);
+    expect(appel.options[0]).toMatchObject({ timeout: 30_000, maxRetries: 1 });
+  });
+
+  it("répond indisponible quand le réseau coupe ou que le délai expire", async () => {
+    appel.erreur = new APIConnectionTimeoutError();
+    expect(await demanderAClaude(demande, env)).toEqual({ ok: false, raison: "indisponible" });
+  });
+
+  it("répond indisponible quand l'API est surchargée ou en panne", async () => {
+    for (const statut of [429, 500, 529]) {
+      appel.erreur = APIError.generate(statut, { type: "error" }, "panne", new Headers());
+      expect(await demanderAClaude(demande, env)).toEqual({ ok: false, raison: "indisponible" });
+    }
+  });
+
+  it("répond erreur quand la clé est refusée, sans jamais lancer d'exception", async () => {
+    appel.erreur = APIError.generate(401, { type: "error" }, "clé invalide", new Headers());
+    expect(await demanderAClaude(demande, env)).toEqual({ ok: false, raison: "erreur" });
+  });
+
+  it("répond erreur quand le jeton Vercel est introuvable", async () => {
+    appel.oidcAbsent = true;
+    expect(await demanderAClaude(demande, { VERCEL: "1" })).toEqual({ ok: false, raison: "erreur" });
+  });
+
+  it("note la panne dans les logs du serveur, sans la clé", async () => {
+    appel.erreur = APIError.generate(401, { type: "error" }, "clé invalide", new Headers());
+    await demanderAClaude(demande, { AI_GATEWAY_API_KEY: "cle-secrete" });
+    const journal = JSON.stringify(vi.mocked(console.error).mock.calls);
+    expect(journal).toContain("401");
+    expect(journal).not.toContain("cle-secrete");
+  });
+});
+
+describe("messagePourLeVisiteur", () => {
+  it("donne une phrase lisible pour chaque raison, jamais une erreur brute", () => {
+    for (const raison of ["non-configure", "refus", "trop-long", "indisponible", "erreur", "quota"] as const) {
+      const message = messagePourLeVisiteur(raison);
+      expect(message.length).toBeGreaterThan(10);
+      expect(message).not.toMatch(/error|undefined|null|\d{3}/i);
+    }
   });
 });

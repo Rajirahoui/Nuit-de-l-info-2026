@@ -5,7 +5,7 @@
 // - AI_GATEWAY_API_KEY : passerelle Vercel AI Gateway (marche aussi hors Vercel, ex. VPS) ;
 // - sinon, sur Vercel ou en local avec VERCEL_OIDC_TOKEN : passerelle avec le jeton OIDC du projet.
 // IA_MODELE remplace le modèle par défaut.
-import Anthropic from "@anthropic-ai/sdk";
+import Anthropic, { APIConnectionError, APIError, RateLimitError } from "@anthropic-ai/sdk";
 import { getVercelOidcToken } from "@vercel/oidc";
 
 export const MODELE_DIRECT = "claude-opus-5-5";
@@ -31,7 +31,36 @@ export type DemandeIA = {
   texteVisiteur?: string;
 };
 
-export type ResultatIA = { ok: true; texte: string } | { ok: false; raison: "non-configure" | "refus" | "trop-long" };
+export type RaisonEchec = "non-configure" | "refus" | "trop-long" | "indisponible" | "erreur";
+
+export type ResultatIA = { ok: true; texte: string } | { ok: false; raison: RaisonEchec };
+
+const MESSAGES: Record<RaisonEchec | "quota", string> = {
+  "non-configure": "Le guide du musée n'est pas encore disponible. Revenez un peu plus tard.",
+  refus: "Le guide préfère ne pas répondre à cette demande. Essayez une autre question.",
+  "trop-long": "Votre message est un peu long : raccourcissez-le et réessayez.",
+  indisponible: "Le guide est très demandé en ce moment. Réessayez dans quelques instants.",
+  erreur: "Le guide a eu un souci. Réessayez dans quelques instants.",
+  quota: "Vous avez beaucoup questionné le guide : il fait une petite pause. Réessayez dans quelques minutes.",
+};
+
+/** Phrase à montrer au visiteur à la place d'une erreur brute. */
+export function messagePourLeVisiteur(raison: RaisonEchec | "quota"): string {
+  return MESSAGES[raison];
+}
+
+/** Classe une panne : passagère (réseau, surcharge) ou à corriger chez nous (clé, requête). */
+function classerPanne(erreur: unknown): "indisponible" | "erreur" {
+  if (erreur instanceof APIConnectionError) return "indisponible";
+  if (erreur instanceof RateLimitError) return "indisponible";
+  if (erreur instanceof APIError && erreur.status !== undefined && erreur.status >= 500) return "indisponible";
+  return "erreur";
+}
+
+function noterPanne(erreur: unknown, raison: "indisponible" | "erreur") {
+  const detail = erreur instanceof APIError ? `${erreur.status ?? "réseau"} ${erreur.name}` : String((erreur as Error)?.name);
+  console.error(`[ia] appel à Claude impossible (${raison}) : ${detail}`);
+}
 
 export const MAX_TEXTE_VISITEUR = 2000;
 
@@ -93,21 +122,30 @@ export async function demanderAClaude(demande: DemandeIA, env: Env = process.env
     ],
   };
 
+  // Pas d'attente sans fin pour le visiteur : 30 s par essai, une seule nouvelle tentative.
+  const delais = { timeout: 30_000, maxRetries: 1 };
+
   let reponse: { stop_reason: string | null; content: ReadonlyArray<{ type: string }> };
-  if (connexion.mode === "anthropic") {
-    // En direct : si Claude refuse, l'API relance seule sur un modèle de repli.
-    const client = new Anthropic({ apiKey: connexion.cle });
-    reponse = await client.beta.messages.create({
-      ...requete,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-    });
-  } else {
-    const client =
-      connexion.mode === "passerelle-cle"
-        ? new Anthropic({ apiKey: connexion.cle, baseURL: PASSERELLE })
-        : new Anthropic({ apiKey: null, authToken: await getVercelOidcToken(), baseURL: PASSERELLE });
-    reponse = await client.messages.create(requete);
+  try {
+    if (connexion.mode === "anthropic") {
+      // En direct : si Claude refuse, l'API relance seule sur un modèle de repli.
+      const client = new Anthropic({ apiKey: connexion.cle, ...delais });
+      reponse = await client.beta.messages.create({
+        ...requete,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+      });
+    } else {
+      const client =
+        connexion.mode === "passerelle-cle"
+          ? new Anthropic({ apiKey: connexion.cle, baseURL: PASSERELLE, ...delais })
+          : new Anthropic({ apiKey: null, authToken: await getVercelOidcToken(), baseURL: PASSERELLE, ...delais });
+      reponse = await client.messages.create(requete);
+    }
+  } catch (erreur) {
+    const raison = classerPanne(erreur);
+    noterPanne(erreur, raison);
+    return { ok: false, raison };
   }
 
   if (reponse.stop_reason === "refusal") return { ok: false, raison: "refus" };
