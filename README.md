@@ -76,7 +76,12 @@ L'appli tourne en conteneur Docker sur le VPS (`Dockerfile`, `compose.yaml`). Ch
 2. **Prod, seulement après validation de l'équipe** : onglet Actions, workflow `Déploiement`, « Run workflow », environnement `prod`, version vide, puis approbation d'un relecteur de l'environnement `prod`. La prod reprend exactement la version validée en pré-prod.
 3. **Revenir en arrière** : même bouton, avec en `version` le commit précédent. On peut aussi faire un `revert` de la PR fautive, qui repart en pré-prod.
 
-`scripts/deployer.sh` ne déploie que des commits déjà sur `main`. Si le nouveau conteneur ne démarre pas sain, il remet l'ancienne version.
+`scripts/deployer.sh` garantit trois choses :
+- il ne déploie que des commits déjà sur `main` ;
+- en prod, il refuse un commit qui n'est pas encore passé par la pré-prod (seule une version plus ancienne est acceptée, pour revenir en arrière) ;
+- si un autre conteneur tient le port de l'environnement (une page d'attente, par exemple), il l'arrête sans le supprimer. Si le nouveau conteneur ne démarre pas sain, il remet l'ancienne version.
+
+`GET /api/version` renvoie le commit servi. Les variables à poser en local sont listées dans `.env.example`.
 
 **À régler une fois** (propriétaire du VPS et du repo) :
 - Secrets du repo : `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (une clé dédiée au déploiement, sans phrase de passe), `VPS_KNOWN_HOSTS` (sortie de `ssh-keyscan <hôte>`).
