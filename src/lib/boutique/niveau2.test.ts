@@ -65,7 +65,7 @@ describe("tailleConseillee", () => {
 describe("volet2046De", () => {
   it("relie le vélo au vélo en libre-service, dans la salle Société", () => {
     const volet = volet2046De(VELO)!;
-    expect(volet.invention).toEqual({ titre: "Le vélo en libre-service", annee: 2007, lien: "/inventions/velo-libre-service" });
+    expect(volet.invention).toEqual({ id: "velo-libre-service", titre: "Le vélo en libre-service", annee: 2007, lien: "/inventions/velo-libre-service" });
     expect(volet.salle).toEqual({ nom: "Société", lien: "/salles/societe" });
     expect(volet.texte.length).toBeGreaterThan(40);
   });

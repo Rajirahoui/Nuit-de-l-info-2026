@@ -62,19 +62,35 @@ describe("route /api/mcp (HTTP sans session)", () => {
     it("ouvre l'écriture avec le bon jeton", async () => {
       vi.stubEnv("MCP_JETON", JETON);
       await POST(requeteMcp(LISTE, { authorization: `Bearer ${JETON}` }));
-      expect(creerServeurMcp).toHaveBeenCalledWith({ ecritureAutorisee: true });
+      expect(creerServeurMcp).toHaveBeenCalledWith(expect.objectContaining({ ecritureAutorisee: true }));
     });
 
     it("garde l'écriture fermée sans jeton ou avec un mauvais jeton", async () => {
       vi.stubEnv("MCP_JETON", JETON);
       await POST(requeteMcp(LISTE));
       await POST(requeteMcp(LISTE, { authorization: "Bearer mauvais" }));
-      expect(vi.mocked(creerServeurMcp).mock.calls).toEqual([[{ ecritureAutorisee: false }], [{ ecritureAutorisee: false }]]);
+      expect(vi.mocked(creerServeurMcp).mock.calls.map(([o]) => o?.ecritureAutorisee)).toEqual([false, false]);
     });
 
     it("laisse la lecture ouverte sans jeton", async () => {
       const reponse = await POST(requeteMcp(LISTE));
       expect(reponse.status).toBe(200);
     });
+  });
+});
+
+describe("origineDe (lien des visites)", () => {
+  it("prend l'adresse publique donnée par nginx", async () => {
+    const { origineDe } = await import("./route");
+    const requete = new Request("http://localhost:3000/api/mcp", {
+      method: "POST",
+      headers: { "x-forwarded-host": "ndli.maxdevtech.fr", "x-forwarded-proto": "https" },
+    });
+    expect(origineDe(requete)).toBe("https://ndli.maxdevtech.fr");
+  });
+
+  it("retombe sur l'adresse de la requête sans proxy", async () => {
+    const { origineDe } = await import("./route");
+    expect(origineDe(new Request("http://localhost:3000/api/mcp"))).toBe("http://localhost:3000");
   });
 });
