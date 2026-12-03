@@ -1,0 +1,191 @@
+{
+  "supermodelId": "300219",
+  "webLabel": "Chaussettes de sport hautes rs 100",
+  "brandLabel": "DECATHLON",
+  "natureLabel": "chaussettes",
+  "parentProductNatureLabel": "HABILLEMENT",
+  "catchline": "Cette chaussette de tennis Artengo à majorité coton , permet de débuter la pratique du tennis  en toute confiance, avec un produit adapté aux contraintes de ce sport.\nVendues en lot de 3 paires.",
+  "designedFor": "le joueur de tennis DEBUTANT souhaitant une chaussette confortable adaptée à sa pratique.",
+  "description": "le joueur de tennis DEBUTANT souhaitant une chaussette confortable adaptée à sa pratique.",
+  "labTests": "Avant d'être vendues, nos chaussettes de sport Artengo subissent des tests en laboratoire et sur le terrain.\nDes tests en laboratoires sont menés pour valider les éléments suivants : toxicologie, résistance aux UV, résistance à l’abrasion, vieillissement accéléré et la résistance aux lavages répétés.\nLes tests terrains sont menés afin de valider nos produits dans des conditions de jeu réelles.",
+  "maintenanceAdv": "Laver avec un programme délicat.\nLaver avant la première utilisation.",
+  "guarantee": "1",
+  "communicationWeight": "0.112 kg",
+  "climateImpactKgCO2e": {
+    "endOfLife": 0.014,
+    "production": 0.0,
+    "total": 1.453,
+    "transport": 0.038,
+    "use": 0.442
+  },
+  "reviews": {
+    "notation": 4.76,
+    "count": 6927
+  },
+  "url": "p/chaussettes-de-sport-hautes-rs-100-noir-lot-de-3/300219/c1m962376",
+  "productNatureGroupLevel1": "Textile",
+  "sports": [
+    "badminton",
+    "frescobol",
+    "padel",
+    "racquetball",
+    "speedball",
+    "squash",
+    "pickleball",
+    "tennis",
+    "frontenis",
+    "chistera",
+    "pasaka",
+    "pelote à main nue",
+    "rebot",
+    "xare",
+    "pala gomme pleine",
+    "jokari"
+  ],
+  "careInstructions": [
+    "Laver avec un programme délicat.",
+    "Laver avant la première utilisation."
+  ],
+  "productBenefits": [
+    {
+      "productBenefitLabel": "résistance au frottement",
+      "productBenefitValue": "Talon et pointe renforcés pour plus de résistance."
+    },
+    {
+      "productBenefitLabel": "limitation des irritations",
+      "productBenefitValue": "Renforts bouclettes sur les zones de frottement. Confort du coton."
+    },
+    {
+      "productBenefitLabel": "maintien du produit",
+      "productBenefitValue": "Chaussette formée pour épouser le pied. Bonne élasticité donnée par l'élasthanne"
+    }
+  ],
+  "functionalities": [
+    {
+      "functionalityTitle": "La bouclette",
+      "functionalityValue": "Au niveau  de la bouclette, le tissu est plus épais (plus de matière à cet endroit) ce qui vous procure plus de résistance et plus de confort.\nSur cette chaussette de sport Artengo, nous retrouvons de la bouclette sous le talon, sous les orteils et la plante des pieds."
+    }
+  ],
+  "models": [
+    {
+      "modelId": "962376",
+      "webLabel": "Chaussettes de sport hautes rs 100 noir lot de 3",
+      "composition": "Chaussettes: 79.0% Coton, 1.0% Élasthanne, 2.0% Polyamide, 18.0% Polyester",
+      "sparePartsUrl": "p-a/chaussettes-de-sport-hautes-rs-100/_/N-0?mc=962376",
+      "url": "p/chaussettes-de-sport-hautes-rs-100-noir-lot-de-3/300219/c1m962376",
+      "colors": [
+        {
+          "colorLabel": "noir",
+          "colorHexa": "#000000"
+        }
+      ],
+      "skus": [
+        {
+          "size": "35/38",
+          "price": 3,
+          "availability": false
+        },
+        {
+          "size": "39/42",
+          "price": 3,
+          "availability": false
+        },
+        {
+          "size": "43/46",
+          "price": 3,
+          "availability": false
+        }
+      ]
+    },
+    {
+      "modelId": "8488911",
+      "webLabel": "Chaussettes de sport hautes rs 100  blanche lot de 3",
+      "composition": "Chaussettes: 79.0% Coton, 1.0% Élasthanne, 2.0% Polyamide, 18.0% Polyester",
+      "sparePartsUrl": "p-a/chaussettes-de-sport-hautes-rs-100/_/N-0?mc=8488911",
+      "url": "p/chaussettes-de-sport-hautes-rs-100-blanche-lot-de-3/300219/c4m8488911",
+      "colors": [
+        {
+          "colorLabel": "blanc",
+          "colorHexa": "#FFFFFF"
+        }
+      ],
+      "skus": [
+        {
+          "size": "35/38",
+          "price": 3.79,
+          "availability": true
+        },
+        {
+          "size": "39/42",
+          "price": 3.79,
+          "availability": true
+        },
+        {
+          "size": "43/46",
+          "price": 3.79,
+          "availability": false
+        }
+      ]
+    },
+    {
+      "modelId": "8795952",
+      "webLabel": "Chaussettes de sport hautes lot de 3, RS 100 blanc",
+      "composition": "Chaussettes: 79.0% Coton, 1.0% Élasthanne, 2.0% Polyamide, 18.0% Polyester",
+      "sparePartsUrl": "p-a/chaussettes-de-sport-hautes-rs-100/_/N-0?mc=8795952",
+      "url": "p/chaussettes-de-sport-hautes-lot-de-3-rs-100-blanc/300219/c227m8795952",
+      "colors": [
+        {
+          "colorLabel": "blanc ultra",
+          "colorHexa": "#F7F7FF"
+        }
+      ],
+      "skus": [
+        {
+          "size": "35/38",
+          "price": 3.99,
+          "availability": true
+        },
+        {
+          "size": "39/42",
+          "price": 3.99,
+          "availability": true
+        },
+        {
+          "size": "43/46",
+          "price": 3.99,
+          "availability": true
+        }
+      ]
+    },
+    {
+      "modelId": "8795951",
+      "webLabel": "Chaussettes de sport hautes lot de 3, RS 100 noir",
+      "composition": "Chaussettes: 79.0% Coton, 1.0% Élasthanne, 2.0% Polyamide, 18.0% Polyester",
+      "sparePartsUrl": "p-a/chaussettes-de-sport-hautes-rs-100/_/N-0?mc=8795951",
+      "url": "p/chaussettes-de-sport-hautes-lot-de-3-rs-100-noir/300219/c382m8795951",
+      "colors": [
+        {
+          "colorLabel": "noir fumé",
+          "colorHexa": "#2C2B2E"
+        }
+      ],
+      "skus": [
+        {
+          "size": "35/38",
+          "price": 3.99,
+          "availability": true
+        },
+        {
+          "size": "39/42",
+          "price": 3.99,
+          "availability": true
+        },
+        {
+          "size": "43/46",
+          "price": 3.99,
+          "availability": true
+        }
+      ]
+    }
+  ]
+}
