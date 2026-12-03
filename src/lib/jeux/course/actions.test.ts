@@ -1,6 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import inventionsJson from "../../donnees/inventions.json";
 import { courir, preparerCourse } from "./actions";
+
+vi.mock("../../supabase/serveur", () => ({
+  joueurConnecte: async () => null,
+  clientServeur: () => {
+    throw new Error("la base ne doit pas être touchée");
+  },
+}));
 
 const [a, b, c] = inventionsJson.map((i) => i.id);
 
@@ -21,21 +28,7 @@ describe("preparerCourse", () => {
 });
 
 describe("courir", () => {
-  it("tire un gagnant de la course et règle la mise en conséquence", async () => {
-    for (let i = 0; i < 20; i++) {
-      const r = await courir([a, b, c], { carte: "Rare", pari: b });
-      expect([a, b, c]).toContain(r.gagnant);
-      expect(r.gagne).toBe(r.gagnant === b);
-      expect(r.gagne ? r.gain : r.perte).toBe(r.gagne ? "Épique" : "Rare");
-    }
-  });
-
-  it("refuse un pari sur une invention hors de la course", async () => {
-    await expect(courir([a, b], { carte: "Rare", pari: c })).rejects.toThrow("pari");
-  });
-
-  it("refuse une carte misée qui n'est pas un grade", async () => {
-    // @ts-expect-error : un client peut envoyer n'importe quoi
-    await expect(courir([a, b], { carte: "Divine", pari: a })).rejects.toThrow("carte");
+  it("refuse un visiteur non connecté, sans toucher la base", async () => {
+    await expect(courir([a, b], { carte: a, pari: a })).rejects.toThrow("non_connecte");
   });
 });

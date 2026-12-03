@@ -1,8 +1,18 @@
 import { GRADES, gradeSuperieur } from "../../cartes/grades";
-import { gradeDe, type Grade, type Invention } from "../../donnees/inventions";
+import { chercher, gradeDe, trouverInvention, type Grade, type Invention } from "../../donnees/inventions";
 
 export type Coureur = Pick<Invention, "id" | "impact" | "annee" | "mythique">;
 export type Cote = { id: string; probabilite: number };
+
+/** Les coureurs sont relus côté serveur : le client n'envoie que des ids, jamais de stats. */
+export function coureursDe(ids: string[]): Coureur[] {
+  if (new Set(ids).size !== ids.length) throw new Error("Coureur en double");
+  return ids.map((id) => {
+    const invention = trouverInvention(id);
+    if (!invention) throw new Error(`Invention inconnue : ${id}`);
+    return invention;
+  });
+}
 
 /** Vitesse d'un coureur : son grade (1 à 5), plus un bonus d'année (0 en 2006, 0,8 en 2046) qui ne dépasse jamais un grade. */
 export function poids(c: Coureur): number {
@@ -35,6 +45,12 @@ export function regler(mise: Mise, gagnant: string): Reglement {
   return mise.pari === gagnant
     ? { gagne: true, gain: gradeSuperieur(mise.carte), perte: null }
     : { gagne: false, gain: null, perte: mise.carte };
+}
+
+/** La carte gagnée : une invention du grade donné, tirée au hasard. Même graine → même carte. */
+export function carteGagnee(grade: Grade, graine: number): string {
+  const candidates = chercher({}).filter((i) => i.grade === grade);
+  return candidates[Math.floor(aleatoire(graine + 1) * candidates.length)].id;
 }
 
 /** mulberry32 : un nombre dans [0, 1) déterminé par la graine. */
