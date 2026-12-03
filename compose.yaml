@@ -1,6 +1,7 @@
-# Production sur le VPS (utilisateur ndli, Docker rootless).
-# Apache publie 127.0.0.1:3100 sur https://ndli.maxdevtech.fr.
-# Les secrets sont dans .env à côté de ce fichier, sur le serveur seulement (droits 600).
+# Déploiement sur le VPS (utilisateur ndli, Docker rootless), un clone par environnement :
+#   ~/preprod : ENVIRONNEMENT=preprod, PORT_HOTE=3101 -> https://preprod.ndli.maxdevtech.fr (suit main)
+#   ~/prod    : ENVIRONNEMENT=prod,    PORT_HOTE=3100 -> https://ndli.maxdevtech.fr (promu à la main)
+# Ces variables et les secrets sont dans le .env de chaque clone, sur le serveur seulement (droits 600).
 services:
   web:
     build:
@@ -8,13 +9,13 @@ services:
       args:
         NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}
-    image: ndli-web
+    image: ndli-web:${ENVIRONNEMENT:-prod}
     restart: unless-stopped
     env_file:
       - path: .env
         required: false
     ports:
-      - "127.0.0.1:3100:3000"
+      - "127.0.0.1:${PORT_HOTE:-3100}:3000"
     read_only: true
     tmpfs:
       - /tmp
