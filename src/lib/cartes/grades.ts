@@ -1,15 +1,7 @@
-/** Les grades, du plus faible au plus fort. */
-export const GRADES = ['commune', 'rare', 'epique', 'legendaire', 'mythique'] as const;
-export type Grade = (typeof GRADES)[number];
+import type { Grade } from '../donnees/inventions';
 
-export type InventionNotee = { impact: number; mythique?: boolean };
-
-/** L'impact (1 à 4) fixe le grade. Les mythiques sont hors échelle. */
-export function gradeDe({ impact, mythique }: InventionNotee): Grade {
-  if (mythique) return 'mythique';
-  if (![1, 2, 3, 4].includes(impact)) throw new Error(`impact invalide : ${impact}`);
-  return GRADES[impact - 1];
-}
+/** Les grades, du plus faible au plus fort. Le grade d'une invention vient de `gradeDe` (donnees). */
+export const GRADES: readonly Grade[] = ['Commune', 'Rare', 'Épique', 'Légendaire', 'Mythique'];
 
 /** Le grade gagné en misant une carte de ce grade. Le mythique est le plafond. */
 export function gradeSuperieur(grade: Grade): Grade {

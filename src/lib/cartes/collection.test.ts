@@ -5,7 +5,7 @@ import { crediterCoins, debiterCoins, gagnerCarte, perdreCarte, type Base } from
 import { acheterCarte } from './achat/acheter';
 
 const JOUEUR = 'aaaaaaaa-0000-4000-8000-000000000001';
-const vaccin = { id: 'vaccin-arn', impact: 3 };
+const vaccin = 'vaccins-arnm';
 let db: PGlite;
 let base: Base;
 
@@ -23,22 +23,28 @@ describe('cartes', () => {
   it('gagner deux fois la même carte en donne deux exemplaires', async () => {
     expect(await gagnerCarte(base, JOUEUR, vaccin)).toBe(1);
     expect(await gagnerCarte(base, JOUEUR, vaccin)).toBe(2);
-    expect(await cartes()).toEqual({ 'vaccin-arn': 2 });
+    expect(await cartes()).toEqual({ [vaccin]: 2 });
     expect(await solde()).toBe(100);
   });
 
   it('gagner une mythique rapporte 1 000 coins', async () => {
-    await gagnerCarte(base, JOUEUR, { id: 'claude', impact: 4, mythique: true });
+    await gagnerCarte(base, JOUEUR, 'claude');
     expect(await solde()).toBe(1100);
+  });
+
+  it('refuse une invention qui n’est pas au musée', async () => {
+    await expect(gagnerCarte(base, JOUEUR, 'inconnue')).rejects.toThrow('invention_inconnue');
+    await expect(acheterCarte(base, JOUEUR, 'inconnue', 10)).rejects.toThrow('invention_inconnue');
+    expect([await solde(), await cartes()]).toEqual([100, {}]);
   });
 
   it('perdre une carte retire un exemplaire, puis la carte', async () => {
     await gagnerCarte(base, JOUEUR, vaccin);
     await gagnerCarte(base, JOUEUR, vaccin);
-    expect(await perdreCarte(base, JOUEUR, vaccin.id)).toBe(1);
-    expect(await perdreCarte(base, JOUEUR, vaccin.id)).toBe(0);
+    expect(await perdreCarte(base, JOUEUR, vaccin)).toBe(1);
+    expect(await perdreCarte(base, JOUEUR, vaccin)).toBe(0);
     expect(await cartes()).toEqual({});
-    await expect(perdreCarte(base, JOUEUR, vaccin.id)).rejects.toThrow('carte_absente');
+    await expect(perdreCarte(base, JOUEUR, vaccin)).rejects.toThrow('carte_absente');
   });
 });
 
@@ -61,17 +67,17 @@ describe('coins', () => {
 
 describe('achat avec des coins', () => {
   it('débite le prix et ajoute la carte', async () => {
-    expect(await acheterCarte(base, JOUEUR, 'velo-2046', 60)).toBe(40);
-    expect(await cartes()).toEqual({ 'velo-2046': 1 });
+    expect(await acheterCarte(base, JOUEUR, 'velo-libre-service', 60)).toBe(40);
+    expect(await cartes()).toEqual({ 'velo-libre-service': 1 });
   });
 
   it('sans assez de coins, ni débit ni carte', async () => {
-    await expect(acheterCarte(base, JOUEUR, 'velo-2046', 101)).rejects.toThrow('coins_insuffisants');
+    await expect(acheterCarte(base, JOUEUR, 'velo-libre-service', 101)).rejects.toThrow('coins_insuffisants');
     expect([await solde(), await cartes()]).toEqual([100, {}]);
   });
 
   it('refuse un prix nul ou négatif', async () => {
-    await expect(acheterCarte(base, JOUEUR, 'velo-2046', -10)).rejects.toThrow('montant_invalide');
+    await expect(acheterCarte(base, JOUEUR, 'velo-libre-service', -10)).rejects.toThrow('montant_invalide');
   });
 });
 

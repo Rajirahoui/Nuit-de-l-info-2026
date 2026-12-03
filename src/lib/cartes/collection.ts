@@ -1,4 +1,4 @@
-import { gradeDe, type InventionNotee } from './grades';
+import { trouverInvention } from '../donnees/inventions';
 
 /** Le client Supabase du serveur (clé secrète). Le navigateur n'a pas le droit d'appeler ces fonctions. */
 export type Base = {
@@ -17,10 +17,17 @@ export function verifierMontant(montant: number) {
   if (!Number.isInteger(montant) || montant <= 0) throw new Error('montant_invalide');
 }
 
+/** L'invention de cette carte. Erreur `invention_inconnue` si elle n'est pas au musée. */
+export function inventionDe(inventionId: string) {
+  const invention = trouverInvention(inventionId);
+  if (!invention) throw new Error('invention_inconnue');
+  return invention;
+}
+
 /** Ajoute une carte et renvoie le nombre d'exemplaires. Une mythique rapporte aussi 1 000 coins. */
-export async function gagnerCarte(base: Base, profilId: string, invention: InventionNotee & { id: string }) {
-  const bonus = gradeDe(invention) === 'mythique' ? BONUS_MYTHIQUE : 0;
-  return appeler(base, 'ajouter_carte', { p_profil: profilId, p_invention: invention.id, p_bonus: bonus });
+export async function gagnerCarte(base: Base, profilId: string, inventionId: string) {
+  const bonus = inventionDe(inventionId).grade === 'Mythique' ? BONUS_MYTHIQUE : 0;
+  return appeler(base, 'ajouter_carte', { p_profil: profilId, p_invention: inventionId, p_bonus: bonus });
 }
 
 /** Retire un exemplaire et renvoie ce qu'il en reste. Erreur `carte_absente` si le joueur ne l'a pas. */

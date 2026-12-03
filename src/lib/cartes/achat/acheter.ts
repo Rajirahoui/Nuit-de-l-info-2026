@@ -1,4 +1,4 @@
-import { appeler, verifierMontant, type Base } from '../collection';
+import { appeler, inventionDe, verifierMontant, type Base } from '../collection';
 
 /**
  * Achète la carte sport d'un produit et renvoie le nouveau solde.
@@ -6,5 +6,6 @@ import { appeler, verifierMontant, type Base } from '../collection';
  */
 export async function acheterCarte(base: Base, profilId: string, inventionId: string, prix: number) {
   verifierMontant(prix);
+  inventionDe(inventionId);
   return appeler(base, 'acheter_carte', { p_profil: profilId, p_invention: inventionId, p_prix: prix });
 }
