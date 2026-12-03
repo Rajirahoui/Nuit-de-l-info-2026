@@ -1,0 +1,42 @@
+[
+  {
+    "id": "greenskill",
+    "nom": "GreenSkill",
+    "partenaire": "Salvia Développement",
+    "objectif": "Un skill Claude qui repère, corrige et chiffre le code qui gaspille des ressources (réseau, mémoire, calcul).",
+    "texte": "Notre skill /greenskill-analyser analyse le code en 4 familles (appels réseau en boucle, re-rendus, poids des pages, algorithmes), donne une note de A à E, fait confirmer chaque détection, corrige seulement avec ton accord et relance les tests. Il produit un rapport avant/après. Passé sur ce musée : une police inutile retirée et deux jeux allégés, soit 11 à 13 % de poids en moins par page et une requête de moins.",
+    "ou": "https://github.com/Rajirahoui/Nuit-de-l-info-2026/tree/main/.claude/skills/greenskill-analyser"
+  },
+  {
+    "id": "mcp",
+    "nom": "IA qu'à demander",
+    "partenaire": "Cyberg",
+    "objectif": "Un serveur MCP branché sur le vrai site, pour qu'un assistant IA puisse chercher, consulter et agir.",
+    "texte": "Depuis Claude, on cherche une invention, on lit sa fiche, on propose une nouvelle invention et on compose une visite guidée qui s'ouvre dans le musée. Écrire demande un jeton, chaque proposition est modérée et reste en attente jusqu'à sa relecture, et le texte d'un visiteur est toujours passé à l'IA comme une donnée, jamais comme une instruction.",
+    "ou": "https://github.com/Rajirahoui/Nuit-de-l-info-2026/blob/main/src/app/api/mcp/README.md"
+  },
+  {
+    "id": "ux",
+    "nom": "All in sur l'expérience utilisateur",
+    "partenaire": "CGI",
+    "objectif": "Une mécanique de casino utile, intégrée au projet, avec une IA qui sert vraiment, et aucun argent réel.",
+    "texte": "Chaque invention devient une carte à collectionner, de Commune à Légendaire, plus deux Mythiques. On les mise dans des jeux : la course d'inventions, le bluff, le blackjack des dates et le jackpot de parcours. Un croupier IA donne un indice adapté à ton niveau, explique la course et te conseille une salle du musée. Aucun argent réel : seulement des cartes et des coins.",
+    "ou": "/casino"
+  },
+  {
+    "id": "tps",
+    "nom": "Développez façon TPS",
+    "partenaire": "Toyota Motor Manufacturing France",
+    "objectif": "Produire du logiciel comme une usine Toyota : qualité vérifiée en continu, tests, régularité et amélioration continue.",
+    "texte": "Une Quality Gate SonarCloud bloque toute fusion si la qualité baisse. Quand elle passe au rouge, on s'arrête et on répare d'abord (Andon). La logique est écrite en TDD, 88 % du code est couvert par les tests, et l'équipe note un point d'amélioration toutes les deux heures (Kaizen). Le robot du défi suit notre score toute la nuit.",
+    "ou": "https://github.com/Rajirahoui/Nuit-de-l-info-2026/blob/main/KAIZEN.md"
+  },
+  {
+    "id": "cameleon",
+    "nom": "Description Produit Caméléon",
+    "partenaire": "Decathlon Digital",
+    "objectif": "Une page produit qui change d'interface, de discours et de fonctions selon l'article.",
+    "texte": "La boutique du musée part des vrais produits Decathlon. Un produit simple et un équipement technique n'ont pas la même mise en page. Chaque fiche propose tailles, accessoires et seconde vie, et un volet « en 2046 » renvoie vers la salle de l'invention qui l'a transformé. Une IA adapte le texte à ton niveau et trie les avis. Les coins du casino achètent sa carte sport.",
+    "ou": "/boutique"
+  }
+]

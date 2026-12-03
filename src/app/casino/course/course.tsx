@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Grade } from "../../../lib/donnees/inventions";
+import { messageCarte } from "../../../lib/cartes/celebration";
 import { courir } from "../../../lib/jeux/course/actions";
+import { jouer } from "../../../lib/sons/sons";
 import { commentaireDuCroupier, indiceDuCroupier, type ReponseCroupier } from "../../../lib/jeux/croupier/actions";
 import type { Niveau } from "../../../lib/jeux/croupier/repli";
 import { messageErreur, pourcentage } from "./etat";
@@ -67,6 +69,7 @@ export function Course({
       try {
         const r = await courir(ids, { carte, pari });
         setResultat(r);
+        jouer("jeton");
         setErreur("");
         setCommentaire(await commentaireDuCroupier(ids, r.gagnant));
       } catch (e) {
@@ -174,6 +177,9 @@ export function Course({
               ? `Gagné ! ${titre(resultat.gagnant)} l'emporte. Tu gardes ta carte et tu gagnes « ${titre(resultat.carteGagnee ?? "")} ».`
               : `Perdu : ${titre(resultat.gagnant)} l'emporte. Ta carte « ${titre(resultat.cartePerdue ?? "")} » reste sur la table.`}
           </p>
+          {resultat.gagne && messageCarte(resultat.carteGagnee ?? "") && (
+            <p className="text-lg font-bold">{messageCarte(resultat.carteGagnee ?? "")}</p>
+          )}
           {commentaire && (
             <>
               <Croupier reponse={commentaire.explication} />

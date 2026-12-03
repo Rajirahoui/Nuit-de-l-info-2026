@@ -1,0 +1,649 @@
+{
+ "textures": {
+  "parquet": {
+   "diff": "tex/parquet_diff.jpg",
+   "nor": "tex/parquet_nor.jpg",
+   "rough": "tex/parquet_rough.jpg",
+   "source": "https://polyhaven.com/a/herringbone_parquet",
+   "license": "CC0"
+  },
+  "darkwood": {
+   "diff": "tex/darkwood_diff.jpg",
+   "nor": "tex/darkwood_nor.jpg",
+   "rough": "tex/darkwood_rough.jpg",
+   "source": "https://polyhaven.com/a/dark_wooden_planks",
+   "license": "CC0"
+  },
+  "concrete": {
+   "diff": "tex/concrete_diff.jpg",
+   "nor": "tex/concrete_nor.jpg",
+   "rough": "tex/concrete_rough.jpg",
+   "source": "https://polyhaven.com/a/smooth_concrete_floor",
+   "license": "CC0"
+  },
+  "marble": {
+   "diff": "tex/marble_diff.jpg",
+   "nor": "tex/marble_nor.jpg",
+   "rough": "tex/marble_rough.jpg",
+   "source": "https://polyhaven.com/a/marble_01",
+   "license": "CC0"
+  },
+  "plaster": {
+   "diff": "tex/plaster_diff.jpg",
+   "nor": "tex/plaster_nor.jpg",
+   "rough": "tex/plaster_rough.jpg",
+   "source": "https://polyhaven.com/a/white_plaster_02",
+   "license": "CC0"
+  },
+  "leather": {
+   "diff": "tex/leather_diff.jpg",
+   "nor": "tex/leather_nor.jpg",
+   "rough": "tex/leather_rough.jpg",
+   "source": "https://polyhaven.com/a/brown_leather",
+   "license": "CC0"
+  }
+ },
+ "hdri": {
+  "path": "hdri/interior.hdr",
+  "id": "museum_of_ethnography",
+  "source": "https://polyhaven.com/a/museum_of_ethnography",
+  "license": "CC0",
+  "notes": "Poly Haven 'museum_of_ethnography', 1k equirect .hdr (RGBELoader)"
+ },
+ "models": {
+  "bust": {
+   "path": "models/bust/bust.glb",
+   "license": "CC0",
+   "author": "Rico Cilliers",
+   "source": "https://polyhaven.com/a/marble_bust_01",
+   "notes": "Poly Haven 'marble_bust_01'. ~0.27 x 0.30 x 0.51 m (life-size bust), real scale. Put on a plinth (~1.1 m)."
+  },
+  "plant": {
+   "path": "models/plant/plant.glb",
+   "license": "CC0",
+   "author": "Rico Cilliers",
+   "source": "https://polyhaven.com/a/potted_plant_02",
+   "notes": "Poly Haven 'potted_plant_02'. ~0.70 x 0.66 x 0.84 m, real scale. Leaves may need alphaTest/double-sided as authored in the glTF."
+  },
+  "bench": {
+   "path": "models/bench/bench.glb",
+   "license": "CC0",
+   "author": "Kirill Sannikov",
+   "source": "https://polyhaven.com/a/painted_wooden_bench",
+   "notes": "Poly Haven 'painted_wooden_bench' (old painted farmhouse bench, not a museum bench). ~1.16 x 0.50 x 0.89 m, real scale."
+  },
+  "thermos": {
+   "path": "models/thermos/thermos.glb",
+   "license": "CC0",
+   "author": "Alex Weber",
+   "source": "https://polyhaven.com/a/modified_thermos",
+   "notes": "Poly Haven 'modified_thermos' (vintage camping flask; outdoor/sport shop prop). ~0.14 x 0.10 x 0.31 m, real scale."
+  },
+  "waterbottle": {
+   "path": "models/waterbottle/waterbottle.glb",
+   "license": "CC0-1.0",
+   "author": "Microsoft (Khronos glTF-Sample-Assets)",
+   "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/WaterBottle",
+   "notes": "Textures re-encoded to 512 px JPEG locally (original 8.9 MB glb). Bounds ~0.11 x 0.26 x 0.11 m, authored in metres: real scale, no scaling."
+  },
+  "sneaker": {
+   "path": "models/sneaker/sneaker.glb",
+   "license": "CC-BY-4.0",
+   "author": "Shopify (Khronos glTF-Sample-Assets 'MaterialsVariantsShoe')",
+   "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe",
+   "attribution": "\"Materials Variants Shoe\" by Shopify, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), textures downscaled to 512 px",
+   "notes": "NEEDS SCALING: bounds are 2.0 x 1.03 x 0.78 units; scale ~0.14 for a ~28 cm shoe. Uses KHR_materials_variants (three.js GLTFLoader ignores variants and shows the default material). Textures re-encoded to 512 px locally (original 7.8 MB).",
+   "label": "Chaussure de sport",
+   "changes": "mise à l’échelle"
+  },
+  "bike_pump": {
+   "path": "models7/bike_pump/bike_pump.glb",
+   "license": "CC0",
+   "author": "Garrison Gager",
+   "source": "https://polyhaven.com/a/tire_pump",
+   "size_m": [
+    0.255,
+    0.58,
+    0.101
+   ]
+  },
+  "succulent_pot": {
+   "path": "models7/succulent_pot/succulent_pot.glb",
+   "license": "CC0",
+   "author": "James Ray Cock",
+   "source": "https://polyhaven.com/a/potted_plant_04",
+   "size_m": [
+    0.168,
+    0.267,
+    0.185
+   ]
+  },
+  "chandelier": {
+   "path": "models7/chandelier/chandelier.glb",
+   "license": "CC0",
+   "author": "Kirill Sannikov",
+   "source": "https://polyhaven.com/a/Chandelier_03",
+   "size_m": [
+    0.78,
+    1.041,
+    0.785
+   ]
+  },
+  "wall_sconce": {
+   "path": "models7/wall_sconce/wall_sconce.glb",
+   "license": "CC0",
+   "author": "Ulan Cabanilla",
+   "source": "https://polyhaven.com/a/industrial_wall_sconce",
+   "size_m": [
+    0.15,
+    0.342,
+    0.252
+   ]
+  },
+  "armchair": {
+   "path": "models7/armchair/armchair.glb",
+   "license": "CC0",
+   "author": "Kirill Sannikov",
+   "source": "https://polyhaven.com/a/ArmChair_01",
+   "size_m": [
+    0.848,
+    1.065,
+    0.766
+   ]
+  },
+  "ottoman": {
+   "path": "models7/ottoman/ottoman.glb",
+   "license": "CC0",
+   "author": "Caspian Fortune",
+   "source": "https://polyhaven.com/a/Ottoman_01",
+   "size_m": [
+    0.885,
+    0.624,
+    0.621
+   ]
+  },
+  "sofa": {
+   "path": "models7/sofa/sofa.glb",
+   "license": "CC0",
+   "author": "Fran Calvente",
+   "source": "https://polyhaven.com/a/sofa_03",
+   "size_m": [
+    2.731,
+    1.118,
+    0.925
+   ]
+  },
+  "side_table": {
+   "path": "models7/side_table/side_table.glb",
+   "license": "CC0",
+   "author": "James Ray Cock",
+   "source": "https://polyhaven.com/a/side_table_01",
+   "size_m": [
+    0.55,
+    0.551,
+    0.45
+   ]
+  },
+  "card_table": {
+   "path": "models7/card_table/card_table.glb",
+   "license": "CC0",
+   "author": "Ulan Cabanilla",
+   "source": "https://polyhaven.com/a/round_wooden_table_02",
+   "size_m": [
+    0.796,
+    0.746,
+    0.796
+   ]
+  },
+  "ceramic_vase": {
+   "path": "models7/ceramic_vase/ceramic_vase.glb",
+   "license": "CC0",
+   "author": "James Ray Cock",
+   "source": "https://polyhaven.com/a/antique_ceramic_vase_01",
+   "size_m": [
+    0.255,
+    0.44,
+    0.255
+   ]
+  },
+  "brass_urn": {
+   "path": "models7/brass_urn/brass_urn.glb",
+   "license": "CC0",
+   "author": "Rico Cilliers",
+   "source": "https://polyhaven.com/a/brass_vase_01",
+   "size_m": [
+    0.227,
+    0.692,
+    0.227
+   ]
+  },
+  "backpack_daypack": {
+   "path": "models9/backpack_daypack/backpack_daypack.glb",
+   "category": "shop",
+   "label": "Sac à dos urbain",
+   "license": "CC BY 4.0",
+   "author": "typhomnt (sketchfab.com/typhomnt)",
+   "source": "https://sketchfab.com/3d-models/backpack-5655596f9efe47deb09df57a79b44e04",
+   "facing": "front zip pocket faces +Z",
+   "size_m": [
+    0.289,
+    0.46,
+    0.234
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Charcoal city/day backpack, PBR. Rescaled to 0.46 m tall (source units arbitrary). Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "backpack_rucksack": {
+   "path": "models9/backpack_rucksack/backpack_rucksack.glb",
+   "category": "shop",
+   "label": "Sac à dos de randonnée",
+   "license": "CC BY 4.0",
+   "author": "sudreyskr (sketchfab.com/sudreyskr)",
+   "source": "https://sketchfab.com/3d-models/rucksack-ba8cd12090ce40ca8a649cf6d8cf8096",
+   "facing": "front pocket faces +Z, harness toward -Z",
+   "size_m": [
+    0.39,
+    0.564,
+    0.404
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Olive canvas trekking rucksack, PBR. Rotated 180 deg. Native metres (0.56 m tall). Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "backpack_trekking": {
+   "path": "models9/backpack_trekking/backpack_trekking.glb",
+   "category": "shop",
+   "label": "Sac de trekking",
+   "license": "CC BY 4.0",
+   "author": "Sebastian Webster (sketchfab.com/Sebastian.Hamish.Webster)",
+   "source": "https://sketchfab.com/3d-models/large-camping-backpack-freegameready-a7086b50dae84706b81bb3ce14ad9094",
+   "facing": "front (bungee-cord side) faces +Z, harness toward -Z",
+   "size_m": [
+    0.579,
+    0.75,
+    0.506
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées, étiquette masquée",
+   "notes": "Black trekking pack; one shoulder strap hangs out to the side (included in bbox). Rescaled to 0.75 m tall (source units arbitrary). Only a small label patch, no dominant logo. Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "basketball": {
+   "path": "models9/basketball/basketball.glb",
+   "category": "shop",
+   "label": "Ballon de basket",
+   "license": "CC BY 4.0",
+   "author": "Umut Calim (sketchfab.com/UmutCalim)",
+   "source": "https://sketchfab.com/3d-models/standart-basketball-ball-e3b4e0d9e3864fb584adbacb7a8adeb2",
+   "facing": "n/a (sphere)",
+   "size_m": [
+    0.24,
+    0.24,
+    0.24
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Orange basketball, no brand logo, PBR 512. Rescaled to 0.24 m diameter. Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "bike_city": {
+   "path": "models9/bike_city/bike_city.glb",
+   "category": "shop",
+   "label": "Vélo de ville",
+   "license": "CC BY 4.0",
+   "author": "Tatyana Volkova (sketchfab.com/volkovatatyana)",
+   "source": "https://sketchfab.com/3d-models/yellow-bicycle-4cc719f387cb4cb4aea6e12a27e06e2e",
+   "facing": "side profile seen from +/-Z, front (basket) toward +X",
+   "size_m": [
+    1.8,
+    1.148,
+    0.662
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Yellow city/cruiser bike with front basket; untextured PBR colours. Rescaled to 1.80 m long (source units arbitrary). Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "bike_helmet": {
+   "path": "models9/bike_helmet/bike_helmet.glb",
+   "category": "shop",
+   "label": "Casque de vélo",
+   "license": "CC BY 4.0",
+   "author": "LAFF3D (sketchfab.com/laff3d)",
+   "source": "https://sketchfab.com/3d-models/capacete-ciclista-436b9cf5a4f1428aa776aa4daa6a1f9a",
+   "facing": "front (brow) toward +Z (judged from shell profile)",
+   "size_m": [
+    0.222,
+    0.166,
+    0.279
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Vented road-cycling helmet, untextured light-grey material, 113k tris. Source in mm (scale 0.001), rotated -90 deg. Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "bike_mtb": {
+   "path": "models9/bike_mtb/bike_mtb.glb",
+   "category": "shop",
+   "label": "VTT",
+   "license": "CC BY 4.0",
+   "author": "Saushkin (sketchfab.com/Saushkin)",
+   "source": "https://sketchfab.com/3d-models/mtb-mongoose-tyax-d5c7ab157aa84eb08e2deaee6165e764",
+   "facing": "side profile seen from +/-Z, front wheel toward +X",
+   "size_m": [
+    1.8,
+    1.059,
+    0.482
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Hardtail mountain bike (white frame, green accents, no prominent branding). Rotated 180 deg, rescaled to 1.80 m long (source ~cm). Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "camping_chair": {
+   "path": "models9/camping_chair/camping_chair.glb",
+   "category": "shop",
+   "label": "Chaise de camping",
+   "license": "CC BY 4.0",
+   "author": "lpfeffer (sketchfab.com/lpfeffer)",
+   "source": "https://sketchfab.com/3d-models/camping-chair-46b592f41c1f441ca19faadd2b4bb90a",
+   "facing": "seat front faces +Z",
+   "size_m": [
+    0.888,
+    0.856,
+    0.639
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Green folding camping chair with cup holder. Base texture keeps alpha (PNG 768); alphaMode changed BLEND->MASK (cutoff 0.5) to avoid sorting artefacts. Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "cooler_open": {
+   "path": "models9/cooler_open/cooler_open.glb",
+   "category": "shop",
+   "label": "Glacière",
+   "license": "CC BY 4.0",
+   "author": "Guy in a Poncho (sketchfab.com/ponchoguy)",
+   "source": "https://sketchfab.com/3d-models/cooler-box-2d02192c6be8434f9bb74de4e8a67ca4",
+   "facing": "latch side faces +Z, lid open toward -Z",
+   "size_m": [
+    0.58,
+    0.727,
+    0.411
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Blue cooler box with lid open (small \"Icebox\" text). Rotated -90 deg. Native metres. Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "dumbbell_hex": {
+   "path": "models9/dumbbell_hex/dumbbell_hex.glb",
+   "category": "shop",
+   "label": "Haltère hexagonal",
+   "license": "CC BY-SA 4.0",
+   "author": "Salim Rached (sketchfab.com/Salim.Rached)",
+   "source": "https://sketchfab.com/3d-models/hex-dumbbell-10kg-750c69ba487a485da85800010687ca51",
+   "facing": "lying, handle along X",
+   "size_m": [
+    0.33,
+    0.114,
+    0.131
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Black rubber hex dumbbell with knurled chrome handle, PBR 512. Rescaled to 0.33 m long. CC BY-SA: share the modified file under CC BY-SA 4.0. Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "dumbbell_rack": {
+   "path": "models9/dumbbell_rack/dumbbell_rack.glb",
+   "category": "shop",
+   "label": "Rack d’haltères",
+   "license": "CC BY 4.0",
+   "author": "MH (sketchfab.com/MH...)",
+   "source": "https://sketchfab.com/3d-models/dumbbell-rack-868439c605cf441e83d54a5fcfd64ab6",
+   "facing": "rack front faces +Z",
+   "size_m": [
+    1.817,
+    1.053,
+    1.671
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Two-tier rack loaded with hex dumbbells; includes a red floor mat (~1.8 x 1.7 m) in the model; uses KHR_materials_clearcoat. Native metres. Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "hiking_boot": {
+   "path": "models9/hiking_boot/hiking_boot.glb",
+   "category": "shop",
+   "label": "Chaussure de randonnée montante",
+   "license": "CC BY 4.0",
+   "author": "inciprocal (sketchfab.com/inciprocal.com)",
+   "source": "https://sketchfab.com/3d-models/salomon-outline-gtx-boot-5e24610ab910434b8e40b2a83199e98d",
+   "facing": "toe points +Z",
+   "size_m": [
+    0.111,
+    0.17,
+    0.297
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées, logos de marque masqués",
+   "notes": "Photoscan, light-grey mid hiking boot (Salomon OUTline GTX, small logo only). Spec-gloss converted to metal-rough. Auto-aligned (toe +Z). Native metres. Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "hiking_shoe": {
+   "path": "models9/hiking_shoe/hiking_shoe.glb",
+   "category": "shop",
+   "label": "Chaussure de randonnée basse",
+   "license": "CC BY 4.0",
+   "author": "inciprocal (sketchfab.com/inciprocal.com)",
+   "source": "https://sketchfab.com/3d-models/salomon-x-raise-hiking-e876d6429ed847c884f45d66e9be2d3c",
+   "facing": "toe points +Z",
+   "size_m": [
+    0.112,
+    0.122,
+    0.32
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées, logos de marque masqués",
+   "notes": "Photoscan, grey low hiking/trail shoe (Salomon X Raise, small logo only). Spec-gloss converted to metal-rough. Auto-aligned (toe +Z). Native metres. Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "kettlebell": {
+   "path": "models9/kettlebell/kettlebell.glb",
+   "category": "shop",
+   "label": "Kettlebell",
+   "license": "CC BY 4.0",
+   "author": "galapagoscgy (sketchfab.com/galapagoscgy)",
+   "source": "https://sketchfab.com/3d-models/weight-24-kg-305614597f434aac80a8b7b8091e95b0",
+   "facing": "upright, handle along X",
+   "size_m": [
+    0.201,
+    0.28,
+    0.199
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Black 24 kg kettlebell with gold print, PBR 512. Rescaled to 0.28 m tall. Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "paddle": {
+   "path": "models9/paddle/paddle.glb",
+   "category": "shop",
+   "label": "Pagaie",
+   "license": "CC BY 4.0",
+   "author": "grafi (sketchfab.com/zdenkoroman)",
+   "source": "https://sketchfab.com/3d-models/paddle-3d-scan-0e16c237a7da44c7a4cd5d63b534540c",
+   "facing": "lying flat, shaft along X, blade toward +X",
+   "size_m": [
+    1.244,
+    0.035,
+    0.2
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées, marquage masqué",
+   "notes": "Photoscan wooden canoe paddle, PBR 512 (kayak/SUP stand-in). Native metres. Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "rugby_ball": {
+   "path": "models9/rugby_ball/rugby_ball.glb",
+   "category": "shop",
+   "label": "Ballon de rugby",
+   "license": "CC BY 4.0",
+   "author": "Rodrigo.Alarcao (sketchfab.com/Rodrigo.Alarcao)",
+   "source": "https://sketchfab.com/3d-models/rugby-e0c6627ca92545079644aea5506befe7",
+   "facing": "long axis along X",
+   "size_m": [
+    0.29,
+    0.193,
+    0.193
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Plain white rugby ball, PBR 512. Rescaled to 0.29 m long. Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "shopping_basket": {
+   "path": "models9/shopping_basket/shopping_basket.glb",
+   "category": "shop",
+   "label": "Panier à roulettes",
+   "license": "CC BY 4.0",
+   "author": "estella-metalmanufacturers (sketchfab.com/stephanieroots)",
+   "source": "https://sketchfab.com/3d-models/45l-rolling-shopping-basket-760c06d6a8224eed895d55dfefed8f05",
+   "facing": "telescopic pull handle on +X side",
+   "size_m": [
+    0.554,
+    0.554,
+    0.388
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Red 45 L rolling shopping basket on wheels, colour materials only. Native metres. Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "tennis_racket": {
+   "path": "models9/tennis_racket/tennis_racket.glb",
+   "category": "shop",
+   "label": "Raquette de tennis",
+   "license": "CC BY 4.0",
+   "author": "Yanez Designs (sketchfab.com/Yanez-Designs)",
+   "source": "https://sketchfab.com/3d-models/tennis-racket-c314dcce06ba488ca624957f579b8196",
+   "facing": "standing on butt cap, head up, string bed faces +/-Z",
+   "size_m": [
+    0.279,
+    0.691,
+    0.025
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Blue/black racket, colour materials only. Source in mm (scale 0.001). metallicFactor set to 0 (was default 1). Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "tent_dome_blue": {
+   "path": "models9/tent_dome_blue/tent_dome_blue.glb",
+   "category": "shop",
+   "label": "Tente dôme bleue",
+   "license": "CC BY 4.0",
+   "author": "alexxx_xarchenko (sketchfab.com/alexxx_xarchenko)",
+   "source": "https://sketchfab.com/3d-models/tent-f6fef44f1e11487e8aec68123042cf03",
+   "facing": "entrance + vestibule face +Z",
+   "size_m": [
+    1.922,
+    1.181,
+    2.0
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Blue dome tent with front vestibule and guy lines, PBR 1k. Rotated -90 deg about Y. Native metres. Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "tent_dome_green": {
+   "path": "models9/tent_dome_green/tent_dome_green.glb",
+   "category": "shop",
+   "label": "Tente dôme verte",
+   "license": "CC BY 4.0",
+   "author": "Guy in a Poncho (sketchfab.com/ponchoguy)",
+   "source": "https://sketchfab.com/3d-models/modern-camping-tent-3f624d58d582430595179bdf9a156be3",
+   "facing": "door faces +Z",
+   "size_m": [
+    1.761,
+    1.189,
+    1.761
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Dome tent, grey/green fly with blue door, PBR 1k. Native metres. Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "tent_family_red": {
+   "path": "models9/tent_family_red/tent_family_red.glb",
+   "category": "shop",
+   "label": "Tente familiale",
+   "license": "CC BY 4.0",
+   "author": "pushmatrix (sketchfab.com/tentacular)",
+   "source": "https://sketchfab.com/3d-models/tent-0eb5c9bf756a49babb604bbeaf25d824",
+   "facing": "door faces +Z",
+   "size_m": [
+    3.065,
+    1.458,
+    2.66
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Large red/grey family dome tent; mesh vents use alpha BLEND (material ventilation_opening). Native metres. Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "volleyball": {
+   "path": "models9/volleyball/volleyball.glb",
+   "category": "shop",
+   "label": "Ballon de volley",
+   "license": "CC BY 4.0",
+   "author": "PatelDev (sketchfab.com/PatelDev)",
+   "source": "https://sketchfab.com/3d-models/volleyball-5ebd04ad8a9647e999c04ae92dd2fe13",
+   "facing": "n/a (sphere)",
+   "size_m": [
+    0.21,
+    0.21,
+    0.21
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Blue/yellow/white panel volleyball, colour materials only (no textures). Rescaled to 0.21 m diameter. Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "yoga_mat": {
+   "path": "models9/yoga_mat/yoga_mat.glb",
+   "category": "shop",
+   "label": "Tapis de yoga roulé",
+   "license": "CC BY 4.0",
+   "author": "Jeremy E. Grayson (sketchfab.com/JeremyGrayson)",
+   "source": "https://sketchfab.com/3d-models/yoga-mat-fd65a9c9aa634e97bd70cd184c2fd152",
+   "facing": "rolled mat standing upright (axis vertical)",
+   "size_m": [
+    0.186,
+    0.61,
+    0.188
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées, déclinaisons de couleur",
+   "notes": "Green rolled yoga mat; source leaned at an angle, straightened via principal-axis rotation; specular-glossiness material converted to metal-rough. Rescaled to 0.61 m tall (mat width). Origin at bottom centre (y=0 base, centred in x/z). Changes: textures downscaled/re-encoded (JPEG q80), unused attributes dropped, KHR_mesh_quantization, root node added (rescale/recentre). Retrieved via Objaverse 1.0 (allenai/objaverse)."
+  },
+  "tree_money_pachira": {
+   "path": "models10/tree_money_pachira/tree_money_pachira.glb",
+   "category": "plant",
+   "label": "Pachira (arbre d’intérieur)",
+   "license": "CC0",
+   "author": "Rob Tuytel (scan), Rico Cilliers (model) - Poly Haven",
+   "source": "https://polyhaven.com/a/pachira_aquatica_01",
+   "size_m": [
+    1.054,
+    1.902,
+    0.997
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Money tree (Pachira aquatica), tallest of the 4 variants in the Poly Haven file, real-world scale 1.90 m. NO POT: grows from y=0, so place it in a planter bed or under a pot. Geometric leaves (no alpha). PBR: base 1024 JPEG, normal + ARM 512. Uses KHR_mesh_quantization (int16 positions / int8 normals; listed in extensionsRequired) - supported natively by three.js GLTFLoader, no decoder needed."
+  },
+  "tree_weeping_fig_concrete_pot": {
+   "path": "models10/tree_weeping_fig_concrete_pot/tree_weeping_fig_concrete_pot.glb",
+   "category": "plant",
+   "label": "Figuier pleureur en pot béton",
+   "license": "CC BY 4.0",
+   "author": "dylanheyes (https://sketchfab.com/dylanheyes)",
+   "source": "https://sketchfab.com/3d-models/potted-tree-dd6c9d90421b4a99acdfebbddd4ccf75",
+   "size_m": [
+    1.208,
+    2.4,
+    1.152
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées, échelle d’origine corrigée, feuilles non métalliques",
+   "notes": "Weeping-fig style indoor tree in a large grey concrete/metal planter. Source scale was wrong (~7.9 m), rescaled to 2.4 m total height (pot ~0.6 m). Leaves are opaque textured geometry. Leaves metalness forced to 0 (source 0.5), pot metal 0.4 / roughness 0.5. Textures 512 px JPEG. Uses KHR_mesh_quantization (int16 positions / int8 normals; listed in extensionsRequired) - supported natively by three.js GLTFLoader, no decoder needed."
+  },
+  "tree_ficus_braided_pot": {
+   "path": "models10/tree_ficus_braided_pot/tree_ficus_braided_pot.glb",
+   "category": "plant",
+   "label": "Ficus tressé en pot",
+   "license": "CC BY-SA 4.0",
+   "author": "1-3D.com (https://sketchfab.com/1-3D.com)",
+   "source": "https://sketchfab.com/3d-models/ficus-ecb91f433f144a7798724890f0528b23",
+   "size_m": [
+    0.979,
+    1.9,
+    0.958
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Ficus benjamina with braided trunk and round crown in a square dark-red pot (Sweet Home 3D model, 0.82 m in source) scaled to 1.9 m. Low-res textures (leaves 256 px) - fine at viewing distance. CC BY-SA 4.0: this adapted .glb stays CC BY-SA (attribution + same licence for the model file; does not relicense the app). Uses KHR_mesh_quantization (int16 positions / int8 normals; listed in extensionsRequired) - supported natively by three.js GLTFLoader, no decoder needed."
+  },
+  "plant_strelitzia_stand": {
+   "path": "models10/plant_strelitzia_stand/plant_strelitzia_stand.glb",
+   "category": "plant",
+   "label": "Plante à larges feuilles sur pied",
+   "license": "CC BY 4.0",
+   "author": "tosbin (https://sketchfab.com/tosbin)",
+   "source": "https://sketchfab.com/3d-models/house-plant-ficus-39c14b1d1d63467588ab6bd44a5525d0",
+   "size_m": [
+    1.313,
+    1.5,
+    1.085
+   ],
+   "changes": "mise à l’échelle, recentrage, textures recompressées",
+   "notes": "Large-leaf bird-of-paradise / banana-type plant (titled 'House Plant Ficus' by the author) in a white steel pot on a wooden stand, scaled to 1.5 m. Leaves set to OPAQUE (source MASK with cutoff 1.0 but no alpha channel). Leaves 1024 JPEG, stand/soil 512. Uses KHR_mesh_quantization (int16 positions / int8 normals; listed in extensionsRequired) - supported natively by three.js GLTFLoader, no decoder needed."
+  }
+ }
+}
