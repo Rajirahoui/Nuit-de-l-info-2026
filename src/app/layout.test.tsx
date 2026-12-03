@@ -12,7 +12,7 @@ vi.mock("next/font/google", () => ({
 describe("mise en page commune", () => {
   it("la page est en français et porte les variables des polices de la maquette", () => {
     const html = renderToStaticMarkup(
-      <RootLayout>
+      <RootLayout params={Promise.resolve({})}>
         <p>contenu</p>
       </RootLayout>,
     );
