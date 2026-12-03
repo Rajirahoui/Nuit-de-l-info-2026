@@ -60,6 +60,7 @@ jobs:
         if: steps.pret.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+        # Bloc « | » : « Accept: … » contient « : », interdit dans une valeur YAML sur une ligne (le workflow entier devenait invalide).
         run: |
           gh api "repos/$GITHUB_REPOSITORY/contents/scripts/deployer.sh?ref=main" -H "Accept: application/vnd.github.raw" > deployer.sh
 
