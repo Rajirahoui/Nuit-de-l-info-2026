@@ -10,8 +10,16 @@ export async function POST(requete: Request): Promise<Response> {
     enableJsonResponse: true,
   });
   // La lecture est ouverte à tous ; l'écriture demande `Authorization: Bearer <MCP_JETON>`.
-  await creerServeurMcp({ ecritureAutorisee: jetonValide(requete) }).connect(transport);
+  await creerServeurMcp({ ecritureAutorisee: jetonValide(requete), origine: origineDe(requete) }).connect(transport);
   return transport.handleRequest(requete);
+}
+
+/** Adresse publique du site (derrière nginx : en-têtes X-Forwarded-*), pour le lien des visites. */
+export function origineDe(requete: Request): string {
+  const url = new URL(requete.url);
+  const hote = requete.headers.get("x-forwarded-host")?.split(",")[0].trim() || url.host;
+  const proto = requete.headers.get("x-forwarded-proto")?.split(",")[0].trim() || url.protocol.replace(":", "");
+  return `${proto}://${hote}`;
 }
 
 function nonAutorise(): Response {
