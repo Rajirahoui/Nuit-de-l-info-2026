@@ -1,8 +1,9 @@
 "use server";
 
 import { randomInt } from "node:crypto";
+import { GRADES } from "../../cartes/grades";
 import { trouverInvention } from "../../donnees/inventions";
-import { cotes, GRADES, regler, tirer, type Cote, type Coureur, type Mise, type Reglement } from "./course";
+import { cotes, regler, tirer, type Cote, type Coureur, type Mise, type Reglement } from "./course";
 
 /** Les coureurs sont relus côté serveur : le client n'envoie que des ids, jamais de stats. */
 function coureursDe(ids: string[]): Coureur[] {

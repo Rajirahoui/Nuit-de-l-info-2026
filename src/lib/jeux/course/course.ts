@@ -1,13 +1,12 @@
+import { GRADES, gradeSuperieur } from "../../cartes/grades";
 import { gradeDe, type Grade, type Invention } from "../../donnees/inventions";
 
 export type Coureur = Pick<Invention, "id" | "impact" | "annee" | "mythique">;
 export type Cote = { id: string; probabilite: number };
 
-const RANG: Record<Grade, number> = { Commune: 1, Rare: 2, Épique: 3, Légendaire: 4, Mythique: 5 };
-
 /** Vitesse d'un coureur : son grade (1 à 5), plus un bonus d'année (0 en 2006, 0,8 en 2046) qui ne dépasse jamais un grade. */
 export function poids(c: Coureur): number {
-  return RANG[gradeDe(c)] + (c.annee - 2006) / 50;
+  return GRADES.indexOf(gradeDe(c)) + 1 + (c.annee - 2006) / 50;
 }
 
 /** Probabilité de victoire de chaque coureur, à afficher avant la mise. */
@@ -26,13 +25,6 @@ export function tirer(coureurs: Coureur[], graine: number): string {
     if (reste < 0) return id;
   }
   return c[c.length - 1].id; // arrondi flottant : la somme des cotes peut valoir 0,9999…
-}
-
-export const GRADES = Object.keys(RANG) as Grade[];
-
-/** Grade juste au-dessus ; Mythique reste Mythique. */
-export function gradeSuperieur(g: Grade): Grade {
-  return GRADES[Math.min(RANG[g], GRADES.length - 1)];
 }
 
 export type Mise = { carte: Grade; pari: string };

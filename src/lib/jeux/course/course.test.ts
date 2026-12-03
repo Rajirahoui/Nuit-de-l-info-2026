@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cotes, gradeSuperieur, poids, regler, tirer, type Coureur } from "./course";
+import { cotes, poids, regler, tirer, type Coureur } from "./course";
 
 const commune2010: Coureur = { id: "a", impact: 1, annee: 2010 };
 const legendaire2010: Coureur = { id: "b", impact: 4, annee: 2010 };
@@ -67,18 +67,6 @@ describe("tirer", () => {
     for (const { id, probabilite } of cotes(course)) {
       expect(victoires[id] / n).toBeCloseTo(probabilite, 1);
     }
-  });
-});
-
-describe("gradeSuperieur", () => {
-  it("monte d'un grade, et plafonne à Mythique", () => {
-    expect((["Commune", "Rare", "Épique", "Légendaire", "Mythique"] as const).map(gradeSuperieur)).toEqual([
-      "Rare",
-      "Épique",
-      "Légendaire",
-      "Mythique",
-      "Mythique",
-    ]);
   });
 });
 
