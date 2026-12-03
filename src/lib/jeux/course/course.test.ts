@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cotes, poids, tirer, type Coureur } from "./course";
+import { cotes, gradeSuperieur, poids, regler, tirer, type Coureur } from "./course";
 
 const commune2010: Coureur = { id: "a", impact: 1, annee: 2010 };
 const legendaire2010: Coureur = { id: "b", impact: 4, annee: 2010 };
@@ -67,5 +67,31 @@ describe("tirer", () => {
     for (const { id, probabilite } of cotes(course)) {
       expect(victoires[id] / n).toBeCloseTo(probabilite, 1);
     }
+  });
+});
+
+describe("gradeSuperieur", () => {
+  it("monte d'un grade, et plafonne à Mythique", () => {
+    expect((["Commune", "Rare", "Épique", "Légendaire", "Mythique"] as const).map(gradeSuperieur)).toEqual([
+      "Rare",
+      "Épique",
+      "Légendaire",
+      "Mythique",
+      "Mythique",
+    ]);
+  });
+});
+
+describe("regler", () => {
+  it("pari gagné : la carte misée est gardée et une carte du grade au-dessus est gagnée", () => {
+    expect(regler({ carte: "Rare", pari: "b" }, "b")).toEqual({ gagne: true, gain: "Épique", perte: null });
+  });
+
+  it("pari perdu : la carte misée est perdue, rien n'est gagné", () => {
+    expect(regler({ carte: "Rare", pari: "b" }, "a")).toEqual({ gagne: false, gain: null, perte: "Rare" });
+  });
+
+  it("une Mythique misée et gagnée rapporte une Mythique", () => {
+    expect(regler({ carte: "Mythique", pari: "d" }, "d").gain).toBe("Mythique");
   });
 });
