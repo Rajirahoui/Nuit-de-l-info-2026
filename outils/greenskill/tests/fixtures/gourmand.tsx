@@ -30,6 +30,7 @@ export async function chargerProduits(ids: string[]) {
 export function Liste({ elements }: { elements: string[] }) {
   const [compte, setCompte] = useState(0);
   // setState appelé pendant le rendu : re-rendu à chaque passage.
+  // eslint-disable-next-line react-hooks/set-state-in-render -- volontaire, c'est le défaut détecté
   setCompte(elements.length);
   return (
     <ul>
