@@ -1,0 +1,244 @@
+[
+  {
+    "id": "crispr-cas9",
+    "titre": "Les ciseaux génétiques CRISPR-Cas9",
+    "annee": 2012,
+    "salle": "sante",
+    "impact": 4,
+    "texte": "Un outil qui coupe l'ADN à un endroit précis, comme des ciseaux. Il permet de corriger des maladies génétiques. Ses inventrices ont reçu le prix Nobel de chimie en 2020."
+  },
+  {
+    "id": "pancreas-artificiel",
+    "titre": "Le pancréas artificiel",
+    "annee": 2016,
+    "salle": "sante",
+    "impact": 2,
+    "texte": "Un capteur et une pompe qui se parlent. Ils mesurent le sucre dans le sang et donnent la bonne dose d'insuline, jour et nuit, aux personnes diabétiques."
+  },
+  {
+    "id": "vaccins-arnm",
+    "titre": "Les vaccins à ARN messager",
+    "annee": 2020,
+    "salle": "sante",
+    "impact": 4,
+    "texte": "Le vaccin apprend au corps à reconnaître un virus. Pendant la pandémie de Covid-19, il a été mis au point en moins d'un an et a sauvé des millions de vies."
+  },
+  {
+    "id": "alphafold",
+    "titre": "AlphaFold prédit la forme des protéines",
+    "annee": 2020,
+    "salle": "sante",
+    "impact": 3,
+    "texte": "Une IA devine la forme 3D d'une protéine à partir de sa recette. Un travail de plusieurs années en laboratoire devient l'affaire de quelques minutes."
+  },
+  {
+    "id": "vaccin-universel-grippe",
+    "titre": "Le vaccin universel contre la grippe",
+    "annee": 2034,
+    "salle": "sante",
+    "impact": 3,
+    "texte": "Souvenir de 2046 : une seule piqûre protège contre toutes les grippes pendant des années. Fini le vaccin à refaire chaque hiver."
+  },
+  {
+    "id": "accord-de-paris",
+    "titre": "L'Accord de Paris sur le climat",
+    "annee": 2015,
+    "salle": "climat",
+    "impact": 3,
+    "texte": "Presque tous les pays du monde s'engagent ensemble à limiter le réchauffement de la planète. Une réussite de coopération plus que de technique."
+  },
+  {
+    "id": "solaire-moins-cher",
+    "titre": "Le solaire devient l'électricité la moins chère",
+    "annee": 2020,
+    "salle": "climat",
+    "impact": 3,
+    "texte": "Les panneaux solaires ont tellement baissé de prix que, dans beaucoup de pays, ils produisent l'électricité la moins chère de l'histoire."
+  },
+  {
+    "id": "ignition-fusion",
+    "titre": "Première ignition de la fusion nucléaire",
+    "annee": 2022,
+    "salle": "climat",
+    "impact": 2,
+    "texte": "Pour la première fois, une réaction de fusion, comme dans le Soleil, produit plus d'énergie qu'elle n'en reçoit des lasers. Un premier pas vers une énergie propre."
+  },
+  {
+    "id": "capture-co2",
+    "titre": "La capture du CO2 à grande échelle",
+    "annee": 2039,
+    "salle": "climat",
+    "impact": 3,
+    "texte": "Souvenir de 2046 : des usines aspirent chaque année des milliards de tonnes de CO2 dans l'air et les stockent sous terre."
+  },
+  {
+    "id": "fusion-reseau",
+    "titre": "La fusion branchée au réseau électrique",
+    "annee": 2045,
+    "salle": "climat",
+    "impact": 4,
+    "texte": "Souvenir de 2046 : la première centrale à fusion envoie son électricité dans les maisons. Une énergie presque sans déchets et sans CO2."
+  },
+  {
+    "id": "fusee-reutilisable",
+    "titre": "La fusée qui revient se poser",
+    "annee": 2015,
+    "salle": "espace",
+    "impact": 3,
+    "texte": "Le premier étage d'une fusée Falcon 9 revient se poser debout après le lancement. On peut le réutiliser, et aller dans l'espace coûte beaucoup moins cher."
+  },
+  {
+    "id": "james-webb",
+    "titre": "Le télescope spatial James Webb",
+    "annee": 2021,
+    "salle": "espace",
+    "impact": 3,
+    "texte": "Un télescope géant placé loin de la Terre. Il voit en infrarouge les premières galaxies, nées peu après le Big Bang."
+  },
+  {
+    "id": "dart",
+    "titre": "DART dévie un astéroïde",
+    "annee": 2022,
+    "salle": "espace",
+    "impact": 2,
+    "texte": "Une sonde percute volontairement un petit astéroïde et change sa trajectoire. La preuve qu'on peut protéger la Terre d'une collision."
+  },
+  {
+    "id": "retour-lune",
+    "titre": "Le retour des humains sur la Lune",
+    "annee": 2028,
+    "salle": "espace",
+    "impact": 3,
+    "texte": "Souvenir de 2046 : des astronautes marchent à nouveau sur la Lune, plus de cinquante ans après les dernières missions Apollo."
+  },
+  {
+    "id": "base-lunaire",
+    "titre": "La première base lunaire permanente",
+    "annee": 2040,
+    "salle": "espace",
+    "impact": 4,
+    "texte": "Souvenir de 2046 : des scientifiques vivent toute l'année sur la Lune. Ils y font de l'eau avec la glace des cratères."
+  },
+  {
+    "id": "smartphone-tactile",
+    "titre": "Le smartphone à écran tactile",
+    "annee": 2007,
+    "salle": "numerique",
+    "impact": 4,
+    "texte": "Un téléphone sans clavier, que l'on touche du doigt. Internet, photos, cartes et applis tiennent désormais dans une poche."
+  },
+  {
+    "id": "lecteur-ecran-mobile",
+    "titre": "Le lecteur d'écran dans le téléphone",
+    "annee": 2009,
+    "salle": "numerique",
+    "impact": 2,
+    "texte": "Le téléphone lit à voix haute ce qui est à l'écran. Les personnes aveugles peuvent utiliser un écran tactile sans aide."
+  },
+  {
+    "id": "ia-generative",
+    "titre": "L'IA générative pour tous",
+    "annee": 2022,
+    "salle": "numerique",
+    "impact": 3,
+    "texte": "Des IA qui écrivent, résument et répondent en langage courant deviennent accessibles à tout le monde, gratuitement, dans un navigateur."
+  },
+  {
+    "id": "claude",
+    "titre": "Claude",
+    "annee": 2023,
+    "salle": "numerique",
+    "impact": 4,
+    "mythique": true,
+    "texte": "Carte Mythique. Un assistant IA conçu pour être utile, honnête et sans danger. C'est un prompt envoyé à une IA qui nous a projetés en 2046."
+  },
+  {
+    "id": "traduction-universelle",
+    "titre": "La traduction instantanée universelle",
+    "annee": 2031,
+    "salle": "numerique",
+    "impact": 3,
+    "texte": "Souvenir de 2046 : des écouteurs traduisent n'importe quelle langue, y compris la langue des signes, en temps réel et avec la bonne intonation."
+  },
+  {
+    "id": "exosquelette-coup-envoi",
+    "titre": "L'exosquelette du coup d'envoi",
+    "annee": 2014,
+    "salle": "sport",
+    "impact": 2,
+    "texte": "À la Coupe du monde de football au Brésil, un jeune homme paralysé donne le coup d'envoi grâce à un exosquelette commandé par la pensée."
+  },
+  {
+    "id": "arbitrage-video",
+    "titre": "L'arbitrage vidéo",
+    "annee": 2018,
+    "salle": "sport",
+    "impact": 1,
+    "texte": "À la Coupe du monde de football, des arbitres regardent les actions litigieuses en vidéo. Moins d'erreurs, des matchs plus justes."
+  },
+  {
+    "id": "jeux-paritaires",
+    "titre": "Les premiers Jeux paritaires",
+    "annee": 2024,
+    "salle": "sport",
+    "impact": 3,
+    "texte": "Aux Jeux olympiques de Paris, il y a pour la première fois autant de places pour les athlètes femmes que pour les hommes."
+  },
+  {
+    "id": "prothese-sensible",
+    "titre": "La prothèse qui rend le toucher",
+    "annee": 2033,
+    "salle": "sport",
+    "impact": 3,
+    "texte": "Souvenir de 2046 : une main ou une jambe artificielle envoie au cerveau la sensation du sol, du ballon ou de la poignée de main."
+  },
+  {
+    "id": "jeux-zero-carbone",
+    "titre": "Les Jeux zéro carbone",
+    "annee": 2036,
+    "salle": "sport",
+    "impact": 2,
+    "texte": "Souvenir de 2046 : des Jeux olympiques sans aucune émission nette de CO2, des stades jusqu'au transport des spectateurs."
+  },
+  {
+    "id": "paiement-mobile",
+    "titre": "Le paiement par SMS",
+    "annee": 2007,
+    "salle": "societe",
+    "impact": 3,
+    "texte": "Au Kenya, M-Pesa permet d'envoyer de l'argent avec un simple téléphone, sans compte en banque. Des millions de personnes accèdent enfin aux services financiers."
+  },
+  {
+    "id": "velo-libre-service",
+    "titre": "Le vélo en libre-service",
+    "annee": 2007,
+    "salle": "societe",
+    "impact": 1,
+    "texte": "À Paris, le Vélib' met des milliers de vélos à disposition dans la rue. On en prend un, on le repose ailleurs. Beaucoup de villes copient l'idée."
+  },
+  {
+    "id": "alerte-seisme",
+    "titre": "L'alerte séisme sur le téléphone",
+    "annee": 2020,
+    "salle": "societe",
+    "impact": 2,
+    "texte": "Les téléphones sentent les premières secousses et préviennent les voisins quelques secondes avant les plus fortes. Le temps de se mettre à l'abri."
+  },
+  {
+    "id": "cgi",
+    "titre": "CGI",
+    "annee": 2026,
+    "salle": "societe",
+    "impact": 4,
+    "mythique": true,
+    "texte": "Carte Mythique. Partenaire du défi casino de la 20e Nuit de l'Info, la nuit où ce musée a été construit."
+  },
+  {
+    "id": "ecole-ouverte",
+    "titre": "L'école ouverte dans toutes les langues",
+    "annee": 2030,
+    "salle": "societe",
+    "impact": 3,
+    "texte": "Souvenir de 2046 : des cours gratuits, adaptés au niveau de chacun et traduits dans toutes les langues, accessibles à tous les enfants du monde."
+  }
+]
