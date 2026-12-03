@@ -1,5 +1,4 @@
-// Types partagés du musée 3D (gelés par le plan front, tâche 2) : le plan (#73), l'interface (#74) et les zones les utilisent.
-import type { Grade, IdSalle } from "../../../lib/donnees/inventions";
+import type { Grade, IdSalle } from "@/lib/donnees/inventions";
 
 export type IdZone = "atrium" | "sante" | "espace" | "numerique" | "climat" | "defis" | "jeu" | "boutique";
 export type IdJeu = "course" | "blackjack" | "jackpot" | "bluff" | "collection" | "roue";
