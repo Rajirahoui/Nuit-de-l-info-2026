@@ -72,8 +72,8 @@ Accessibilité et bonnes pratiques restent à 100. Le score de performance Light
 
 L'appli tourne en conteneur Docker sur le VPS (`Dockerfile`, `compose.yaml`). Chaque environnement est un clone du repo sur le serveur, dans `~/preprod` et `~/prod`, avec son propre `.env`.
 
-1. **Pré-prod, automatique** : une PR fusionnée sur `main`, puis la CI verte, lancent le workflow `Déploiement`. Il construit et redémarre `~/preprod` et vérifie que https://preprod.ndli.maxdevtech.fr répond.
-2. **Prod, à la main** : onglet Actions, workflow `Déploiement`, « Run workflow », environnement `prod`, version vide. La prod reprend exactement la version validée en pré-prod.
+1. **Pré-prod, automatique** : une PR fusionnée sur `main`, puis la CI verte, lancent le workflow `Déploiement`. Il construit et redémarre `~/preprod`, puis vérifie que https://preprod.ndli.maxdevtech.fr/api/version sert bien ce commit. On contrôle ensuite la pré-prod à la main (pages, MCP).
+2. **Prod, seulement après validation de l'équipe** : onglet Actions, workflow `Déploiement`, « Run workflow », environnement `prod`, version vide, puis approbation d'un relecteur de l'environnement `prod`. La prod reprend exactement la version validée en pré-prod.
 3. **Revenir en arrière** : même bouton, avec en `version` le commit précédent. On peut aussi faire un `revert` de la PR fautive, qui repart en pré-prod.
 
 `scripts/deployer.sh` ne déploie que des commits déjà sur `main`. Si le nouveau conteneur ne démarre pas sain, il remet l'ancienne version.
