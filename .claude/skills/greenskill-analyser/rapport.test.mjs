@@ -1,9 +1,9 @@
-// Tests du rapport GreenSkill : node --test .claude/skills/greenskill-analyser/rapport.test.mjs
+// Tests du rapport GreenSkill (Vitest, lancés par npm test)
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, existsSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { test } from "vitest";
 import { executer, majHistorique, rapportHtml, rapportMarkdown, statutDe } from "./rapport.mjs";
 
 const resultat = {
