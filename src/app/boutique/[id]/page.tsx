@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { gabaritDe, listerProduits, trouverProduit } from '../../../lib/boutique/produits';
+import { carteSportDe } from '../../../lib/cartes/achat/carte-sport';
+import { AchatCarte } from './achat-carte';
 import { FicheSimple } from './fiche-simple';
 import { FicheTechnique } from './fiche-technique';
 import { AvisTries } from './avis';
@@ -24,6 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function FicheProduit({ params }: Props) {
   const produit = trouverProduit((await params).id);
   if (!produit) notFound();
+  const carte = carteSportDe(produit.supermodelId);
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-6 py-12">
@@ -34,6 +37,7 @@ export default async function FicheProduit({ params }: Props) {
         / {produit.natureLabel}
       </nav>
       {gabaritDe(produit) === 'technique' ? <FicheTechnique produit={produit} /> : <FicheSimple produit={produit} />}
+      {carte && <AchatCarte produitId={produit.supermodelId} carte={carte} />}
       <TexteSelonNiveau id={produit.supermodelId} />
       <Suspense fallback={<p>Tri des avis…</p>}>
         <AvisTries id={produit.supermodelId} />
