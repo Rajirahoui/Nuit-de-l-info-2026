@@ -2,21 +2,22 @@
 
 Les inventions, découvertes et aventures humaines de 2006 à 2046, dans un musée en ligne ouvert à toutes et tous.
 
-- **En ligne :** https://nuit-de-l-info-2026.vercel.app (chaque fusion sur main redéploie)
+- **En ligne :** https://ndli.maxdevtech.fr (prod, promue depuis la pré-prod)
+- **Pré-prod :** https://preprod.ndli.maxdevtech.fr (chaque fusion sur main y part seule, après une CI verte)
 - **Sujet, défis et tâches :** issue #4 de `Rajirahoui/dark-brain`
 
 ## Parler au musée depuis Claude (MCP)
 
 Le musée a un serveur MCP : Claude peut y chercher des inventions et lire leurs fiches.
 
-- **Adresse :** `https://nuit-de-l-info-2026.vercel.app/api/mcp`, en HTTP (Streamable HTTP).
+- **Adresse :** `https://ndli.maxdevtech.fr/api/mcp`, en HTTP (Streamable HTTP).
 - **Tools en lecture, ouverts à tous :** `chercher_invention` (mot-clé, année, salle) et `consulter_fiche` (fiche complète par id).
 
 ### Claude Code, en 3 étapes
 
 1. Ajoute le serveur :
    ```bash
-   claude mcp add --transport http musee https://nuit-de-l-info-2026.vercel.app/api/mcp
+   claude mcp add --transport http musee https://ndli.maxdevtech.fr/api/mcp
    ```
 2. Vérifie qu'il est connecté : `/mcp` dans Claude Code, la ligne `musee` est marquée connectée.
 3. Demande par exemple : « Cherche dans le musée les inventions de la salle espace, puis montre-moi la fiche de la plus récente. »
@@ -24,21 +25,63 @@ Le musée a un serveur MCP : Claude peut y chercher des inventions et lire leurs
 ### Claude Desktop ou claude.ai, en 3 étapes
 
 1. Ouvre **Réglages → Connecteurs**, puis **Ajouter un connecteur personnalisé**.
-2. Donne un nom (`Musée 2046`) et colle l'adresse `https://nuit-de-l-info-2026.vercel.app/api/mcp`.
+2. Donne un nom (`Musée 2046`) et colle l'adresse `https://ndli.maxdevtech.fr/api/mcp`.
 3. Active le connecteur dans une conversation et pose ta question.
 
 ### Tools qui écrivent (équipe seulement)
 
 Les tools qui modifient le musée (proposer une invention, composer une visite) demandent un jeton. Sans lui, ils renvoient une erreur et n'écrivent rien. La lecture reste ouverte.
 
-- Côté serveur, le jeton est la variable d'environnement `MCP_JETON` (24 caractères au moins), posée sur l'hébergeur. Il n'est jamais écrit dans le repo.
+- Côté serveur, le jeton est la variable d'environnement `MCP_JETON` (24 caractères au moins), posée dans le `.env` du serveur. Il n'est jamais écrit dans le repo.
 - Côté client, ajoute l'en-tête au moment de l'ajout du serveur :
   ```bash
-  claude mcp add --transport http musee https://nuit-de-l-info-2026.vercel.app/api/mcp \
+  claude mcp add --transport http musee https://ndli.maxdevtech.fr/api/mcp \
     --header "Authorization: Bearer <jeton>"
   ```
 
 Une proposition passe par une modération (pas de lien, de HTML ni de coordonnées, longueurs maximales). Elle reste ensuite « en attente » et n'est jamais publiée seule. Le texte des visiteurs renvoyé à Claude est balisé comme une donnée, jamais comme une instruction.
+
+## Sobriété : passe GreenSkill (défi GreenSkill)
+
+Le skill `/greenskill-analyser` (`.claude/skills/greenskill-analyser/`) analyse le code, fait confirmer chaque détection, applique les corrections et chiffre le gain. Pour lancer l'analyse seule : `npm run greenskill`.
+
+### Passe du 3 décembre, 22h
+
+Le script note le code **100/100 (A)** : aucun motif gourmand dans le code (requêtes en boucle, setState pendant le rendu, imports entiers, boucles imbriquées). La revue humaine qui suit l'analyse a trouvé 3 gaspillages qu'aucun motif ne voit :
+
+| Gaspillage | Correction |
+|---|---|
+| La police `Geist_Mono` était téléchargée sur chaque page, sans être utilisée | Retirée de `layout.tsx` ; `font-mono` retombe sur la police système |
+| `/casino/blackjack` envoyait au navigateur le texte des 30 inventions, pour n'afficher que titre et année | La page n'envoie que `id`, `titre`, `annee` (`carteDeBlackjack`) |
+| `/casino/jackpot` envoyait aussi les textes et les salles complètes | La page n'envoie que les champs du jeu (`carteDeJackpot`) et `id`, `nom` des salles |
+
+### Mesure avant / après
+
+Build de production (`next build` puis `next start`), Lighthouse 12.8 (mobile simulé), même machine.
+
+| Page | Poids transféré | Requêtes | Polices |
+|---|---|---|---|
+| `/` | 199 → 175 Ko (−12 %) | 12 → 11 | 2 → 1 |
+| `/casino/blackjack` | 206 → 181 Ko (−12 %) | 13 → 12 | 2 → 1 |
+| `/casino/jackpot` | 207 → 181 Ko (−13 %) | 13 → 12 | 2 → 1 |
+| `/compte` | 207 → 184 Ko (−11 %) | 14 → 13 | 2 → 1 |
+
+Accessibilité et bonnes pratiques restent à 100. Le score de performance Lighthouse (77 à 87) ne bouge pas de façon mesurable : il varie de ±10 points d'un passage à l'autre sur la machine de test, et le temps de blocage vient surtout du JavaScript de React et Next.js (environ 170 Ko gzip), commun à toutes les pages. Le comportement des jeux est inchangé (tests `src/lib/jeux/allegement.test.ts`).
+
+## Déployer (VPS)
+
+L'appli tourne en conteneur Docker sur le VPS (`Dockerfile`, `compose.yaml`). Chaque environnement est un clone du repo sur le serveur, dans `~/preprod` et `~/prod`, avec son propre `.env`.
+
+1. **Pré-prod, automatique** : une PR fusionnée sur `main`, puis la CI verte, lancent le workflow `Déploiement`. Il construit et redémarre `~/preprod` et vérifie que https://preprod.ndli.maxdevtech.fr répond.
+2. **Prod, à la main** : onglet Actions, workflow `Déploiement`, « Run workflow », environnement `prod`, version vide. La prod reprend exactement la version validée en pré-prod.
+3. **Revenir en arrière** : même bouton, avec en `version` le commit précédent. On peut aussi faire un `revert` de la PR fautive, qui repart en pré-prod.
+
+`scripts/deployer.sh` ne déploie que des commits déjà sur `main`. Si le nouveau conteneur ne démarre pas sain, il remet l'ancienne version.
+
+**À régler une fois** (propriétaire du VPS et du repo) :
+- Secrets du repo : `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (une clé dédiée au déploiement, sans phrase de passe), `VPS_KNOWN_HOSTS` (sortie de `ssh-keyscan <hôte>`).
+- Environnements GitHub `preprod` et `prod`. Sur `prod`, mettre une relecture obligatoire avant le déploiement.
+- Dans le `.env` de chaque clone : les clés Supabase, `ANTHROPIC_API_KEY` (ou `AI_GATEWAY_API_KEY`) pour l'IA, `MCP_JETON` pour l'écriture MCP.
 
 ## Lancer en local
 

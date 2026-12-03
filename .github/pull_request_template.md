@@ -9,5 +9,5 @@ Closes Rajirahoui/dark-brain#<n>
 ## Vérifié
 
 - [ ] `npm run lint` et `npm test` passent en local
-- [ ] L'URL **Preview** Vercel de cette PR (pré-prod) répond et la fonctionnalité marche
+- [ ] Après fusion : la pré-prod https://preprod.ndli.maxdevtech.fr (déployée seule) répond et la fonctionnalité marche
 - [ ] Aucun secret, téléphone, e-mail ni extrait du corpus `rag/` dans le diff
