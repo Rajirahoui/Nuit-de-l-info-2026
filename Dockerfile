@@ -28,6 +28,8 @@ ARG COMMIT_SHA=inconnu
 ENV COMMIT_SHA=$COMMIT_SHA
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
+# Fichiers statiques (modèles 3D, photos) : sans cette ligne, tout public/ est en 404 en prod (#72).
+COPY --from=build --chown=node:node /app/public ./public
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]
