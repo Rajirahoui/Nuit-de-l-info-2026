@@ -1,0 +1,38 @@
+[
+  {
+    "id": "sante",
+    "nom": "Santé",
+    "accroche": "Soigner plus tôt, plus vite, et partout.",
+    "texte": "Des vaccins conçus en quelques semaines aux organes fabriqués sur mesure : vingt ans de progrès pour vivre mieux et plus longtemps."
+  },
+  {
+    "id": "climat",
+    "nom": "Climat",
+    "accroche": "Réparer la planète, une invention après l'autre.",
+    "texte": "Énergie propre, air plus pur, carbone retiré du ciel : les réussites qui ont changé notre rapport à la Terre."
+  },
+  {
+    "id": "espace",
+    "nom": "Espace",
+    "accroche": "Regarder plus loin, aller plus loin.",
+    "texte": "Fusées qui reviennent se poser, télescopes qui voient les premières galaxies, humains de retour sur la Lune."
+  },
+  {
+    "id": "numerique",
+    "nom": "Numérique",
+    "accroche": "Le monde dans la poche, puis dans la conversation.",
+    "texte": "Du smartphone à l'IA qui comprend nos phrases : les outils qui ont changé notre façon d'apprendre, de travailler et de parler."
+  },
+  {
+    "id": "sport",
+    "nom": "Sport",
+    "accroche": "Plus juste, plus inclusif, plus fort.",
+    "texte": "Arbitrage assisté, Jeux paritaires, exosquelettes : le sport ouvert à toutes et tous."
+  },
+  {
+    "id": "societe",
+    "nom": "Société",
+    "accroche": "Vivre ensemble, mieux.",
+    "texte": "Payer, apprendre, se déplacer, comprendre les autres : les inventions qui ont rendu la vie plus simple et plus accessible."
+  }
+]
