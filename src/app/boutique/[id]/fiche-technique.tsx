@@ -1,0 +1,122 @@
+// Gabarit « équipement technique » : on compare des caractéristiques, on choisit sa taille
+// d'après la géométrie, et on veut savoir comment l'entretenir à l'atelier.
+import { prixDe, taillesDe, type ProduitDecathlon } from '../../../lib/boutique/produits';
+import { euros, note, paragraphes } from '../format';
+
+/** Blocs de la fiche Decathlon qui parlent de taille et de position : rangés dans « Géométrie ». */
+const GEOMETRIE = /taille|position/i;
+/** Blocs qui parlent d'entretien ou de protection : rangés dans « Atelier ». */
+const ATELIER = /entretien|protection|petites choses/i;
+
+export function FicheTechnique({ produit }: { produit: ProduitDecathlon }) {
+  const { min } = prixDe(produit);
+  const blocs = produit.functionalities;
+  const geometrie = blocs.filter((b) => GEOMETRIE.test(b.functionalityTitle));
+  const atelier = blocs.filter((b) => ATELIER.test(b.functionalityTitle));
+  const composants = blocs.filter((b) => !geometrie.includes(b) && !atelier.includes(b));
+  const modele = produit.models[0];
+
+  return (
+    <article className="flex flex-col gap-8" data-gabarit="technique">
+      <header className="grid gap-4 md:grid-cols-[2fr_1fr]">
+        <div className="flex flex-col gap-3">
+          <p className="text-sm uppercase tracking-wide opacity-70">
+            {produit.brandLabel} · {produit.natureLabel}
+          </p>
+          <h1 className="text-3xl font-semibold tracking-tight">{produit.webLabel}</h1>
+          {paragraphes(produit.catchline).map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+        </div>
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-1 self-start rounded border p-4 text-sm">
+          <dt className="opacity-70">Prix</dt>
+          <dd className="font-semibold">{euros(min)}</dd>
+          <dt className="opacity-70">Poids</dt>
+          <dd>{produit.communicationWeight}</dd>
+          <dt className="opacity-70">Avis</dt>
+          <dd>
+            {note(produit.reviews.notation)} ({produit.reviews.count})
+          </dd>
+          <dt className="opacity-70">Tailles</dt>
+          <dd>{taillesDe(produit).join(', ')}</dd>
+        </dl>
+      </header>
+
+      <section aria-labelledby="caracteristiques" className="flex flex-col gap-3">
+        <h2 id="caracteristiques" className="text-xl font-semibold">
+          Caractéristiques
+        </h2>
+        <dl className="grid gap-3 sm:grid-cols-2">
+          {produit.productBenefits.map((b) => (
+            <div key={b.productBenefitLabel} className="rounded border p-3">
+              <dt className="text-sm font-semibold capitalize">{b.productBenefitLabel}</dt>
+              <dd>{b.productBenefitValue}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section aria-labelledby="composants" className="flex flex-col gap-2">
+        <h2 id="composants" className="text-xl font-semibold">
+          Composants
+        </h2>
+        {composants.map((b) => (
+          <details key={b.functionalityTitle} className="rounded border p-3">
+            <summary className="cursor-pointer font-medium">{b.functionalityTitle.toLowerCase()}</summary>
+            <p className="mt-2 whitespace-pre-line">{b.functionalityValue}</p>
+          </details>
+        ))}
+      </section>
+
+      <section aria-labelledby="geometrie" className="flex flex-col gap-2">
+        <h2 id="geometrie" className="text-xl font-semibold">
+          Géométrie et taille
+        </h2>
+        {geometrie.map((b) => (
+          <div key={b.functionalityTitle}>
+            <h3 className="font-medium">{b.functionalityTitle.toLowerCase()}</h3>
+            <p className="whitespace-pre-line">{b.functionalityValue}</p>
+          </div>
+        ))}
+        {produit.usageRestriction && <p className="text-sm">{produit.usageRestriction}</p>}
+      </section>
+
+      <section aria-labelledby="atelier" className="flex flex-col gap-2">
+        <h2 id="atelier" className="text-xl font-semibold">
+          Atelier
+        </h2>
+        <ul className="list-inside list-disc">
+          {produit.careInstructions.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ul>
+        {atelier.map((b) => (
+          <details key={b.functionalityTitle} className="rounded border p-3">
+            <summary className="cursor-pointer font-medium">{b.functionalityTitle.toLowerCase()}</summary>
+            <p className="mt-2 whitespace-pre-line">{b.functionalityValue}</p>
+          </details>
+        ))}
+        {paragraphes(produit.storageAdv).map((p) => (
+          <p key={p}>{p}</p>
+        ))}
+        <p className="whitespace-pre-line">Garantie : {produit.guarantee}</p>
+        <ul className="flex flex-wrap gap-4 text-sm">
+          {produit.notice && (
+            <li>
+              <a className="underline" href={produit.notice}>
+                Notice d&apos;utilisation
+              </a>
+            </li>
+          )}
+          {modele?.sparePartsUrl && (
+            <li>
+              <a className="underline" href={modele.sparePartsUrl}>
+                Pièces détachées
+              </a>
+            </li>
+          )}
+        </ul>
+      </section>
+    </article>
+  );
+}
