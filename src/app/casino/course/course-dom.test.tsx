@@ -85,6 +85,24 @@ describe("écran de la course", () => {
     expect(conteneur.textContent).toContain("Va voir la salle Espace.");
   });
 
+  it("fête une carte mythique gagnée avec ses 1 000 coins (easter egg #35)", async () => {
+    courir.mockResolvedValue({ gagnant: "dart", gagne: true, carteGagnee: "claude", cartePerdue: null });
+    commentaireDuCroupier.mockResolvedValue({ explication: { texte: "", source: "ia" }, salle: { texte: "", source: "ia" } });
+    await monter();
+    await cliquer(conteneur.querySelector('input[value="dart"]')!);
+    await cliquer(bouton(/lancer/i));
+    expect(conteneur.textContent).toContain("Jackpot ! Carte Claude : +1 000 coins");
+  });
+
+  it("ne fête rien pour une carte ordinaire", async () => {
+    courir.mockResolvedValue({ gagnant: "dart", gagne: true, carteGagnee: "james-webb", cartePerdue: null });
+    commentaireDuCroupier.mockResolvedValue({ explication: { texte: "", source: "ia" }, salle: { texte: "", source: "ia" } });
+    await monter();
+    await cliquer(conteneur.querySelector('input[value="dart"]')!);
+    await cliquer(bouton(/lancer/i));
+    expect(conteneur.textContent).not.toContain("Jackpot");
+  });
+
   it("explique l'erreur sans planter quand la carte n'est plus là", async () => {
     courir.mockRejectedValue(new Error("carte_absente"));
     await monter();

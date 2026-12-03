@@ -1,0 +1,56 @@
+{
+  "smartphone": {
+    "title": "T-01B",
+    "author": "Wikimedia Commons uploader (credited as \"私\")",
+    "license": "Public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:T-01B.jpg"
+  },
+  "crispr": {
+    "title": "Cas9 5AXW plain",
+    "author": "Thomas Splettstoesser (www.scistyle.com)",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cas9_5AXW_plain.png"
+  },
+  "fusee": {
+    "title": "Falcon 9 first stage at LZ-1(two)",
+    "author": "SpaceX Photos",
+    "license": "CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Falcon_9_first_stage_at_LZ-1(two).jpg"
+  },
+  "arn": {
+    "title": "Solo-mrna-vaccine-2",
+    "author": "Spencerbdavis",
+    "license": "CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Solo-mrna-vaccine-2.jpg"
+  },
+  "ia": {
+    "title": "NOIRLab HQ Server Racks (6V6A0375-CC)",
+    "author": "NOIRLab/NSF/AURA/T. Slovinský",
+    "license": "CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:NOIRLab_HQ_Server_Racks_(6V6A0375-CC).jpg"
+  },
+  "sac": {
+    "title": "Trekking-Rucksack",
+    "author": "Hannah Duerr",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Trekking-Rucksack.jpg"
+  },
+  "tente": {
+    "title": "Tent Camping",
+    "author": "Hnhogan",
+    "license": "CC BY-SA 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tent_Camping.JPG"
+  },
+  "ballon": {
+    "title": "Soccer ball on grass",
+    "author": "Speedrunz",
+    "license": "CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Soccer_ball_on_grass.jpg"
+  },
+  "gourde": {
+    "title": "Metal Water Bottles",
+    "author": "Amraepowell",
+    "license": "CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Metal_Water_Bottles.jpeg"
+  }
+}

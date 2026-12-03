@@ -26,7 +26,12 @@ export function Pied() {
     <footer className="mt-auto border-t border-zinc-500/30">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap justify-between gap-2 px-6 py-4 text-sm opacity-80">
         <p>Musée des réussites de l&apos;Humanité · Nuit de l&apos;Info 2026, EPSI Lille</p>
-        <p>Un musée ouvert à toutes et tous. Aucun argent réel au casino.</p>
+        <p>
+          <Link className="underline" href="/defis">
+            Nos 5 défis
+          </Link>{" "}
+          · Un musée ouvert à toutes et tous. Aucun argent réel au casino.
+        </p>
       </div>
     </footer>
   );

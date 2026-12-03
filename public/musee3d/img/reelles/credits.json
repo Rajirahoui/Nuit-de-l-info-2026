@@ -1,0 +1,254 @@
+{
+ "smartphone": {
+  "title": "HTC Dream (front view)",
+  "author": "Marcus Sümnick",
+  "license": "CC BY 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:HTC_Dream_(front_view).jpg",
+  "orientation": "portrait",
+  "width": 739,
+  "height": 1280
+ },
+ "crispr": {
+  "title": "Crystal Structure of Cas9 in Complex with Guide RNA and Target DNA",
+  "author": "Hiroshi Nishimasu, F. Ann Ran, Patrick D. Hsu et al. (Cell, 2014)",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Crystal_Structure_of_Cas9_in_Complex_with_Guide_RNA_and_Target_DNA.jpg",
+  "orientation": "square",
+  "width": 1280,
+  "height": 1280
+ },
+ "fusee": {
+  "title": "Falcon 9 first stage at LZ-1(two)",
+  "author": "SpaceX Photos",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Falcon_9_first_stage_at_LZ-1(two).jpg",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 861
+ },
+ "arn": {
+  "title": "A vial of Moderna COVID-19 vaccine 201229-F-ZB805-0008Y",
+  "author": "U.S. Air Force, Senior Airman Madeline Herzog",
+  "license": "Public Domain",
+  "source": "https://commons.wikimedia.org/wiki/File:A_vial_of_Moderna_COVID-19_vaccine_201229-F-ZB805-0008Y.jpg",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 853
+ },
+ "ia": {
+  "title": "BalticServers data center",
+  "author": "BalticServers.com",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:BalticServers_data_center.jpg",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 850
+ },
+ "pansement": {
+  "title": "Abbott Freestyle Libre 3 Glukosesensor in situ-1145",
+  "author": "Raimond Spekking",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Abbott_Freestyle_Libre_3_Glukosesensor_in_situ-1145.jpg",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 960
+ },
+ "batterie": {
+  "title": "Lithium-ion coin cell batteries in laboratory testing fixture",
+  "author": "Chingo K",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lithium-ion_coin_cell_batteries_in_laboratory_testing_fixture.jpg",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 720
+ },
+ "voix": {
+  "title": "SonogramVisibleSpeech",
+  "author": "Clauer73",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:SonogramVisibleSpeech.png",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 749
+ },
+ "fusion": {
+  "title": "JET vessel internal view",
+  "author": "EUROfusion",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:JET_vessel_internal_view.jpg",
+  "orientation": "landscape",
+  "width": 1024,
+  "height": 682
+ },
+ "organe": {
+  "title": "Organovo BioPrinter",
+  "author": "National Center for Advancing Translational Sciences (NCATS)",
+  "license": "Public Domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Organovo_BioPrinter.jpg",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 1126
+ },
+ "liseuse": {
+  "title": "Amazon Kindle DX - Oct 28, 2009",
+  "author": "Masaru Kamikura",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Amazon_Kindle_DX_-_Oct_28,_2009.jpg",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 853
+ },
+ "imprimante3d": {
+  "title": "Prusa i3 - RepRap 3D printer printing",
+  "author": "John Abella",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Prusa_i3_-_RepRap_3D_printer_printing.jpg",
+  "orientation": "portrait",
+  "width": 960,
+  "height": 1280
+ },
+ "higgs": {
+  "title": "CMS-PHO-EVENTS-2012-007-1",
+  "author": "CMS Collaboration; Mc Cauley, Thomas; Taylor, Lucas",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:CMS-PHO-EVENTS-2012-007-1.png",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 819
+ },
+ "drone": {
+  "title": "Quadcopter camera drone in flight",
+  "author": "Josh Sorenson",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Quadcopter_camera_drone_in_flight.jpg",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 853
+ },
+ "voitureelec": {
+  "title": "Cologne Germany Electric-Car-Charging-Point-at-TUV-Rheinland-01",
+  "author": "CEphoto, Uwe Aranas",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Cologne_Germany_Electric-Car-Charging-Point-at-TUV-Rheinland-01.jpg",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 791
+ },
+ "alphafold": {
+  "title": "AlphaFold predicted structure of human G3BP1",
+  "author": "AlphaFold (DeepMind / EMBL-EBI)",
+  "license": "Public Domain",
+  "source": "https://commons.wikimedia.org/wiki/File:AlphaFold_predicted_structure_of_human_G3BP1.png",
+  "orientation": "portrait",
+  "width": 850,
+  "height": 1280
+ },
+ "trounoir": {
+  "title": "Black hole - Messier 87 crop max res",
+  "author": "Event Horizon Telescope Collaboration",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Black_hole_-_Messier_87_crop_max_res.jpg",
+  "orientation": "square",
+  "width": 1280,
+  "height": 1280
+ },
+ "jwst": {
+  "title": "James Webb Primary Mirror",
+  "author": "NASA/MSFC/David Higginbotham",
+  "license": "Public Domain",
+  "source": "https://commons.wikimedia.org/wiki/File:James_Webb_Primary_Mirror.jpg",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 852
+ },
+ "trainhydrogene": {
+  "title": "ILint 654 601 RB33 Groß Aspe",
+  "author": "Jacek Rużyczka",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:ILint_654_601_RB33_Gro%C3%9F_Aspe.jpg",
+  "orientation": "landscape",
+  "width": 1152,
+  "height": 769
+ },
+ "captureco2": {
+  "title": "Heidelberg Brevik Carbon Capture",
+  "author": "PutTheKettleOn",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Heidelberg_Brevik_Carbon_Capture.jpg",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 960
+ },
+ "eolienneenmer": {
+  "title": "Windpark 3395",
+  "author": "Dionysos1970",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Windpark_3395.jpg",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 853
+ },
+ "veloelectrique": {
+  "title": "Station Vélib' Métropole Vanne Saussaies - Cachan (FR94) - 2022-05-19 - 5",
+  "author": "Chabe01",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Station_V%C3%A9lib%27_M%C3%A9tropole_Vanne_Saussaies_-_Cachan_(FR94)_-_2022-05-19_-_5.jpg",
+  "orientation": "landscape",
+  "width": 1024,
+  "height": 768
+ },
+ "pompechaleur": {
+  "title": "Wärmepumpe Außeneinheit",
+  "author": "Mueller felix",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:W%C3%A4rmepumpe_Au%C3%9Feneinheit.jpg",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 853
+ },
+ "perovskite": {
+  "title": "Perovskite solar cell",
+  "author": "Dennis Schroeder / National Renewable Energy Laboratory",
+  "license": "Public Domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Perovskite_solar_cell.jpg",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 1079
+ },
+ "cobot": {
+  "title": "COD Hosts Careers in Manufacturing Forum",
+  "author": "COD Newsroom",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:COD_Hosts_Careers_in_Manufacturing_Forum.jpg",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 853
+ },
+ "antenne5g": {
+  "title": "Antennes 5G o2 Munich",
+  "author": "Yumikember",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Antennes_5G_o2_Munich.jpg",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 960
+ },
+ "raspberrypi": {
+  "title": "RaspberryPiModelBRev2.by.Philipp.Bohk",
+  "author": "Philipp Bohk",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:RaspberryPiModelBRev2.by.Philipp.Bohk.jpg",
+  "orientation": "landscape",
+  "width": 1280,
+  "height": 853
+ },
+ "montreconnectee": {
+  "title": "Google Pixel Watch - 1 (cropped)",
+  "author": "KKPCW（Kyu3）",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Google_Pixel_Watch_-_1_(cropped).jpg",
+  "orientation": "portrait",
+  "width": 1097,
+  "height": 1280
+ }
+}
