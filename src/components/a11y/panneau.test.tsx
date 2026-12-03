@@ -33,4 +33,10 @@ describe("PanneauA11y", () => {
   it("permet de revenir aux réglages par défaut", () => {
     expect(html).toMatch(/<button[^>]*type="button"[^>]*>Réinitialiser<\/button>/);
   });
+
+  it("propose la lecture à voix haute, ou explique quoi faire si le navigateur ne sait pas lire", () => {
+    expect(html).toMatch(/role="group" aria-labelledby="([^"]+)"[^>]*><p id="\1"[^>]*>Lecture à voix haute<\/p>/);
+    expect(html).not.toMatch(/<h[1-6]/);
+    expect(html).toMatch(/lecteur d(&#x27;|')écran/);
+  });
 });

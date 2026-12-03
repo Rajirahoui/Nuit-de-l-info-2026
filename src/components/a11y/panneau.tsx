@@ -5,6 +5,7 @@
 // Les choix s'appliquent à toute la page (attributs data-a11y-* sur <html>, styles dans a11y.css).
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import "./a11y.css";
+import { LectureVoix } from "./lecture-voix";
 import {
   appliquerA11y,
   CLE_STOCKAGE,
@@ -134,6 +135,8 @@ export function PanneauA11y() {
             </label>
           ))}
         </div>
+
+        <LectureVoix />
 
         <button type="button" onClick={() => changer(PREFS_PAR_DEFAUT)} className="self-start rounded border px-3 py-1">
           Réinitialiser
