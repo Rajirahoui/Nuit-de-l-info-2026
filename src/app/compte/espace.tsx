@@ -31,7 +31,7 @@ export async function Espace() {
         Voir ma collection
       </Link>
       <form action={deconnecter}>
-        <button className="rounded border border-current px-4 py-2">Me déconnecter</button>
+        <button type="submit" className="rounded border border-current px-4 py-2">Me déconnecter</button>
       </form>
     </>
   );

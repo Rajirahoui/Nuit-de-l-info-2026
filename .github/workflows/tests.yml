@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # SonarCloud a besoin de l'historique pour isoler le code neuf de la PR
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -30,6 +32,24 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run test:coverage
+      # Défi Toyota : « main protégée, merge bloqué si la Quality Gate est rouge ». L'usine Toyota ne scanne
+      # que main ; ici la PR est scannée avec les mêmes réglages, et « Lint + tests » (check obligatoire) échoue
+      # si sa Quality Gate est rouge. Seule exclusion en plus : coverage/ (rapport généré juste au-dessus).
+      # shortcut: une PR venue d'un fork n'a pas SONAR_TOKEN et échouera ici ; toute l'équipe pousse dans ce repo.
+      - name: Quality Gate SonarCloud de la PR
+        if: github.event_name == 'pull_request'
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.organization=rajirahoui
+            -Dsonar.projectKey=Rajirahoui_Nuit-de-l-info-2026
+            -Dsonar.sources=.
+            -Dsonar.exclusions=**/*.min.js,**/vendor/**,**/dist/**,**/node_modules/**,coverage/**,**/dto/**,**/entity/**,**/model/**
+            -Dsonar.coverage.exclusions=**/*.test.*,**/*.spec.*,**/test/**,**/tests/**,coverage/**,**/dto/**,**/entity/**,**/model/**
+            -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
+            -Dsonar.qualitygate.wait=true
       - uses: actions/upload-artifact@v4
         with:
           name: couverture-lcov

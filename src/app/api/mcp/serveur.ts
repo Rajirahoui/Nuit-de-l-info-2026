@@ -36,7 +36,9 @@ async function depotParDefaut(): Promise<Depot> {
 
 const INDISPONIBLE = "Le musée n'arrive pas à enregistrer pour l'instant. Réessaie dans un moment.";
 
-export function creerServeurMcp(options: OptionsServeur = { ecritureAutorisee: false }): McpServer {
+const SANS_ECRITURE: OptionsServeur = { ecritureAutorisee: false };
+
+export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpServer {
   const serveur = new McpServer({ name: "musee-2046", version: "1.0.0" });
   const depot = options.depot ?? depotParDefaut;
   const origine = (options.origine ?? ORIGINE_PAR_DEFAUT).replace(/\/$/, "");

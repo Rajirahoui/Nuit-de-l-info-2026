@@ -38,7 +38,7 @@ const RE_SETTER_EN_TETE = /^\s*set[A-Z]\w*\s*\((?!.*\{\s*$)/;const RE_HOOK_EFFET
 // Boucle sans accolade sur la ligne (ex. « for (...) resume += t; »).
 const RE_BOUCLE_INLINE = /^\s*(for|while)\s*\(.*\)\s*[^{\s]/;
 // Import d'une bibliothèque entière, avec une taille estimée (Ko) à gagner.
-const RE_IMPORT_LOURD = /^\s*import\s+[\w*{}\s,]+\s+from\s+["'](lodash|moment)["']/;
+const RE_IMPORT_LOURD = /^\s*import\s+(?:[\w*{},]+\s+)+from\s+["'](lodash|moment)["']/;
 const POIDS_KO: Record<string, number> = { lodash: 70, moment: 60 };
 // Concaténation de chaîne : « x += ... » avec un littéral entre guillemets.
 const RE_CONCAT_CHAINE = /\+=/;
