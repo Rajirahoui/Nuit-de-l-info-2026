@@ -43,11 +43,25 @@ jobs:
       VERSION: ${{ inputs.version || github.event.workflow_run.head_sha || '' }}
       URL: ${{ (inputs.environnement || 'preprod') == 'prod' && 'https://ndli.maxdevtech.fr' || 'https://preprod.ndli.maxdevtech.fr' }}
     steps:
+      - name: VPS configuré ?
+        id: pret
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          if [ -z "$VPS_HOST" ]; then
+            echo "::notice::Déploiement VPS pas encore configuré (secrets VPS_* absents) : rien n'est déployé."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.pret.outputs.ok == 'true'
         with:
           ref: main
 
       - name: Clé SSH de déploiement
+        if: steps.pret.outputs.ok == 'true'
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
@@ -58,6 +72,7 @@ jobs:
           printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
       - name: Déployer sur le VPS
+        if: steps.pret.outputs.ok == 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
@@ -66,6 +81,7 @@ jobs:
             "$VPS_USER@$VPS_HOST" 'bash -s' -- "$ENVIRONNEMENT" "$VERSION" < scripts/deployer.sh
 
       - name: Vérifier que le site répond
+        if: steps.pret.outputs.ok == 'true'
         run: |
           for essai in 1 2 3 4 5 6; do
             code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$URL/") || code=000
