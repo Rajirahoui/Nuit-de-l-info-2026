@@ -49,4 +49,7 @@ Code : `securite.ts` (testé dans `securite.test.ts`).
 ## Pour l'équipe
 
 - Le jeton vit dans la variable d'environnement `MCP_JETON` (Vercel, Production et Preview). Jamais dans le repo.
-- Chaque tool appelle `autoriser(nom, requete.headers.get("authorization"), process.env.MCP_JETON)` avant tout, puis `preparerProposition()` ou `validerVisite()` sur ses arguments.
+- Le jeton est vérifié **à l'entrée de la route** (`garder()` dans `route.ts`) : un tool d'écriture n'est jamais atteint sans le bon jeton. Rien à faire dans les tools.
+- Dans `proposer_invention`, passe les arguments par `preparerProposition()` ; dans `composer_visite`, par `validerVisite()`. Refus → renvoie les `erreurs` à l'assistant.
+- Tout texte de visiteur envoyé à Claude passe par `baliser()`, et le prompt système contient `CONSIGNE_BALISAGE`.
+- Nouveau tool qui écrit : ajoute son nom à `TOOLS_ECRITURE` dans `securite.ts`.

@@ -30,6 +30,38 @@ export function autoriser(tool: string, entete: string | null, attendu: string |
   return memeJeton(jeton, attendu) ? { ok: true } : { ok: false, raison: "jeton_invalide" };
 }
 
+type MessageJsonRpc = { id?: unknown; method?: unknown; params?: { name?: unknown } };
+
+/**
+ * Garde de la route /api/mcp : lit le corps (message seul ou lot), et refuse en 401 toute requête
+ * qui appelle un tool d'écriture sans le bon jeton. Renvoie null quand la requête peut passer.
+ * Le corps illisible passe : le transport MCP renverra lui-même l'erreur de parsing.
+ */
+export async function garder(requete: Request, attendu: string | undefined): Promise<Response | null> {
+  let corps: unknown;
+  try {
+    corps = await requete.clone().json();
+  } catch {
+    return null;
+  }
+  const messages = (Array.isArray(corps) ? corps : [corps]) as MessageJsonRpc[];
+  for (const m of messages) {
+    if (m?.method !== "tools/call" || typeof m.params?.name !== "string") continue;
+    const verdict = autoriser(m.params.name, requete.headers.get("authorization"), attendu);
+    if (!verdict.ok) {
+      return Response.json(
+        {
+          jsonrpc: "2.0",
+          id: m.id ?? null,
+          error: { code: -32001, message: `Accès refusé (${verdict.raison}) : ce tool écrit dans le musée, il faut un jeton (Authorization: Bearer …).` },
+        },
+        { status: 401, headers: { "www-authenticate": "Bearer" } },
+      );
+    }
+  }
+  return null;
+}
+
 export type Validation<T> = { ok: true; valeur: T } | { ok: false; erreurs: string[] };
 
 /** Retire les caractères de contrôle (sauf retours à la ligne) et les espaces autour. */
