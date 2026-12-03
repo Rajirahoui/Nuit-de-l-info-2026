@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
+import { jouer } from '../../../lib/sons/sons';
 import { tirer } from './actions';
 import { duree } from './cartes';
 
@@ -27,6 +28,10 @@ function Bouton({ secondes, enCours }: { secondes: number; enCours: boolean }) {
 /** `dernierTirage` relance le compte à rebours après chaque tirage. */
 export function Tirage({ secondes, dernierTirage }: { secondes: number; dernierTirage: string | null }) {
   const [message, action, enCours] = useActionState(tirer, '');
+  // Son de carte à chaque carte gagnée (easter egg #35), coupé par défaut.
+  useEffect(() => {
+    if (message.startsWith('Nouvelle carte')) jouer('carte');
+  }, [message]);
   return (
     <form action={action} className="flex flex-col items-start gap-2">
       <Bouton key={dernierTirage} secondes={secondes} enCours={enCours} />
