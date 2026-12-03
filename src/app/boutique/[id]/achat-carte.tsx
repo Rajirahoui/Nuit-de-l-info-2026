@@ -17,7 +17,7 @@ export function AchatCarte({ produitId, carte }: { produitId: string; carte: Car
         {carte.titre} ({carte.grade}), à ajouter à ta collection. Aucun argent réel.
       </p>
       <form action={acheter}>
-        <button className="rounded bg-foreground px-4 py-2 text-background disabled:opacity-60" disabled={enCours}>
+        <button type="submit" className="rounded bg-foreground px-4 py-2 text-background disabled:opacity-60" disabled={enCours}>
           {enCours ? 'Achat…' : `Acheter pour ${carte.prix} coins`}
         </button>
       </form>

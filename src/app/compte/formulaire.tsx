@@ -39,7 +39,7 @@ export function Formulaire({ titre, bouton, nouveau = false, action }: Props) {
         />
       </label>
       <p role="status">{etat.message}</p>
-      <button className="rounded bg-foreground px-4 py-2 text-background disabled:opacity-60" disabled={enCours}>
+      <button type="submit" className="rounded bg-foreground px-4 py-2 text-background disabled:opacity-60" disabled={enCours}>
         {enCours ? 'Un instant…' : bouton}
       </button>
     </form>
