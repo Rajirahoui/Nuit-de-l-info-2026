@@ -1,13 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET, POST } from "./route";
+import { creerServeurMcp } from "./serveur";
 
-function requeteMcp(corps: unknown) {
+vi.mock("./serveur", async (importOriginal) => {
+  const vrai = await importOriginal<typeof import("./serveur")>();
+  return { ...vrai, creerServeurMcp: vi.fn(vrai.creerServeurMcp) };
+});
+
+function requeteMcp(corps: unknown, entetes: Record<string, string> = {}) {
   return new Request("http://localhost/api/mcp", {
     method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...entetes },
     body: JSON.stringify(corps),
   });
 }
+
+const LISTE = { jsonrpc: "2.0", id: 9, method: "tools/list" };
 
 describe("route /api/mcp (HTTP sans session)", () => {
   it("répond à initialize avec le nom du serveur", async () => {
@@ -41,5 +49,32 @@ describe("route /api/mcp (HTTP sans session)", () => {
   it("refuse GET (pas de flux SSE en mode sans session)", async () => {
     const reponse = await GET();
     expect(reponse.status).toBe(405);
+  });
+
+  describe("jeton d'écriture", () => {
+    const JETON = "jeton-de-test-assez-long-pour-le-musee";
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.mocked(creerServeurMcp).mockClear();
+    });
+
+    it("ouvre l'écriture avec le bon jeton", async () => {
+      vi.stubEnv("MCP_JETON", JETON);
+      await POST(requeteMcp(LISTE, { authorization: `Bearer ${JETON}` }));
+      expect(creerServeurMcp).toHaveBeenCalledWith({ ecritureAutorisee: true });
+    });
+
+    it("garde l'écriture fermée sans jeton ou avec un mauvais jeton", async () => {
+      vi.stubEnv("MCP_JETON", JETON);
+      await POST(requeteMcp(LISTE));
+      await POST(requeteMcp(LISTE, { authorization: "Bearer mauvais" }));
+      expect(vi.mocked(creerServeurMcp).mock.calls).toEqual([[{ ecritureAutorisee: false }], [{ ecritureAutorisee: false }]]);
+    });
+
+    it("laisse la lecture ouverte sans jeton", async () => {
+      const reponse = await POST(requeteMcp(LISTE));
+      expect(reponse.status).toBe(200);
+    });
   });
 });
