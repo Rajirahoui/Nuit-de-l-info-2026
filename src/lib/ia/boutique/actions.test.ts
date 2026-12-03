@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import { CHAUSSETTES, VELO, trouverProduit } from "../../boutique/produits";
+import { ficheDe, texteSelonNiveau } from "./actions";
+
+describe("ficheDe", () => {
+  it("assemble la fiche à réécrire à partir des textes Decathlon du produit", async () => {
+    const fiche = await ficheDe(trouverProduit(VELO)!);
+    expect(fiche.nom).toMatch(/Vélo gravel/);
+    expect(fiche.texte).toMatch(/gravel/i);
+    expect(fiche.texte).toMatch(/SRAM APEX/);
+  });
+});
+
+describe("texteSelonNiveau", () => {
+  it("renvoie un texte différent selon le niveau (repli sans IA hors requête)", async () => {
+    const debutant = await texteSelonNiveau(VELO, "debutant");
+    const confirme = await texteSelonNiveau(VELO, "confirme");
+    expect(debutant.source).toBe("repli");
+    expect(debutant.texte).not.toBe(confirme.texte);
+    expect(debutant.texte.length).toBeLessThan(confirme.texte.length);
+  });
+
+  it("marche aussi pour un produit simple", async () => {
+    expect((await texteSelonNiveau(CHAUSSETTES, "debutant")).texte.length).toBeGreaterThan(0);
+  });
+
+  it("refuse un produit inconnu ou un niveau inconnu", async () => {
+    await expect(texteSelonNiveau("000000", "debutant")).rejects.toThrow("produit");
+    // @ts-expect-error : un client peut envoyer n'importe quoi
+    await expect(texteSelonNiveau(VELO, "expert")).rejects.toThrow("niveau");
+  });
+});
