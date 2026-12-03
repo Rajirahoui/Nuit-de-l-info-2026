@@ -2,7 +2,7 @@
 
 Le musée 2006-2046 a un serveur MCP. Un assistant (Claude Desktop, Claude Code) peut y chercher une invention, lire sa fiche, proposer une invention et composer une visite.
 
-- **Adresse :** `https://nuit-de-l-info-2026.vercel.app/api/mcp` (transport HTTP)
+- **Adresse :** `https://ndli.maxdevtech.fr/api/mcp` (transport HTTP)
 - **Lecture** (`chercher_invention`, `consulter_fiche`) : ouverte à tous, sans jeton.
 - **Écriture** (`proposer_invention`, `composer_visite`) : jeton obligatoire. Demande-le à l'équipe du musée.
 
@@ -11,7 +11,7 @@ Le musée 2006-2046 a un serveur MCP. Un assistant (Claude Desktop, Claude Code)
 1. Ouvre un terminal.
 2. Ajoute le serveur (remplace `<jeton>`, ou retire `--header …` pour la lecture seule) :
    ```bash
-   claude mcp add --transport http musee https://nuit-de-l-info-2026.vercel.app/api/mcp --header "Authorization: Bearer <jeton>"
+   claude mcp add --transport http musee https://ndli.maxdevtech.fr/api/mcp --header "Authorization: Bearer <jeton>"
    ```
 3. Lance `claude`, tape `/mcp` : `musee` doit être **connecté**. Demande : « Compose-moi une visite de 10 min sur le climat pour un collégien. »
 
@@ -24,7 +24,7 @@ Le musée 2006-2046 a un serveur MCP. Un assistant (Claude Desktop, Claude Code)
      "mcpServers": {
        "musee": {
          "command": "npx",
-         "args": ["-y", "mcp-remote", "https://nuit-de-l-info-2026.vercel.app/api/mcp", "--header", "Authorization: Bearer ${MUSEE_JETON}"],
+         "args": ["-y", "mcp-remote", "https://ndli.maxdevtech.fr/api/mcp", "--header", "Authorization: Bearer ${MUSEE_JETON}"],
          "env": { "MUSEE_JETON": "<jeton>" }
        }
      }
@@ -46,5 +46,6 @@ Tests : `securite.test.ts`, `route.test.ts`.
 
 ## Pour l'équipe
 
-- Le jeton vit dans la variable d'environnement `MCP_JETON` (Vercel, Production et Preview), 24 caractères au moins. Jamais dans le repo. Exemple pour en tirer un : `openssl rand -hex 24`.
+- Le jeton vit dans la variable `MCP_JETON` du fichier `.env` de chaque clone sur le VPS (`~/preprod` et `~/prod`, droits 600), 24 caractères au moins, puis `docker compose up -d`. Jamais dans le repo ni dans la CI. Pour en tirer un : `openssl rand -hex 24`.
+- Preprod (suit `main`) : `https://preprod.ndli.maxdevtech.fr/api/mcp`, pour tester avant la prod.
 - Nouveau tool qui écrit : `registerTool("nom", config, ecriture(options.ecritureAutorisee, async (args) => …))`, avec `moderer()` sur chaque texte libre et `LIMITES` dans le schéma zod.
