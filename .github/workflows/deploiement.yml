@@ -55,10 +55,12 @@ jobs:
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/checkout@v4
+      # Pas de checkout dans un workflow privilégié (workflow_run, règle Sonar S7631) : seul le script de déploiement est lu, depuis main.
+      - name: Script de déploiement (main)
         if: steps.pret.outputs.ok == 'true'
-        with:
-          ref: main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/contents/scripts/deployer.sh?ref=main" -H "Accept: application/vnd.github.raw" > deployer.sh
 
       - name: Clé SSH de déploiement
         if: steps.pret.outputs.ok == 'true'
@@ -78,7 +80,7 @@ jobs:
           VPS_USER: ${{ secrets.VPS_USER }}
         run: |
           ssh -i ~/.ssh/deploiement -o StrictHostKeyChecking=yes -o BatchMode=yes \
-            "$VPS_USER@$VPS_HOST" 'bash -s' -- "$ENVIRONNEMENT" "$VERSION" < scripts/deployer.sh
+            "$VPS_USER@$VPS_HOST" 'bash -s' -- "$ENVIRONNEMENT" "$VERSION" < deployer.sh
 
       - name: Vérifier que le site répond
         if: steps.pret.outputs.ok == 'true'

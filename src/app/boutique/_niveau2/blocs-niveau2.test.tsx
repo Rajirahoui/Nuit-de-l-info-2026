@@ -1,0 +1,45 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { CHAUSSETTES, VELO } from "../../../lib/boutique/niveau2";
+import { BlocsNiveau2 } from "./blocs-niveau2";
+
+const html = (id: string) => renderToStaticMarkup(<BlocsNiveau2 supermodelId={id} />);
+
+describe("BlocsNiveau2", () => {
+  it("affiche les 5 blocs du niveau 2, chacun dans une section titrée", () => {
+    const rendu = html(VELO);
+    for (const titre of ["Trouver sa taille", "Accessoires utiles", "Seconde vie", "En situation", "En 2046"]) {
+      expect(rendu).toMatch(new RegExp(`<h2[^>]*>${titre}</h2>`));
+    }
+    expect(rendu.match(/<section[^>]*aria-labelledby="[^"]+"/g)).toHaveLength(5);
+  });
+
+  it("donne un tableau des tailles lisible par les lecteurs d'écran, et dit quand il est indicatif", () => {
+    const rendu = html(VELO);
+    expect(rendu).toContain("<caption");
+    expect(rendu).toMatch(/<th[^>]*scope="col"/);
+    expect(rendu).toMatch(/<th[^>]*scope="row"[^>]*>M<\/th>/);
+    expect(rendu).toMatch(/indicati/i);
+    expect(html(CHAUSSETTES)).not.toMatch(/indicati/i);
+  });
+
+  it("propose un chercheur de taille utilisable au clavier, avec une réponse annoncée", () => {
+    const rendu = html(CHAUSSETTES);
+    expect(rendu).toMatch(/<label[^>]*for="([^"]+)"[^>]*>Votre pointure/);
+    expect(rendu).toMatch(/<input[^>]*type="number"/);
+    expect(rendu).toMatch(/<button[^>]*type="submit"/);
+    expect(rendu).toMatch(/role="status"/);
+  });
+
+  it("donne les liens vers les pièces détachées, l'invention et la salle du musée", () => {
+    const rendu = html(VELO);
+    expect(rendu).toContain('href="https://www.decathlon.fr/p-a/velo-gravel-sram-apex-1x12v-grvl-af-beige/_/N-0?mc=8766974"');
+    expect(rendu).toContain('href="/inventions/velo-libre-service"');
+    expect(rendu).toContain('href="/salles/societe"');
+    expect(rendu).toContain("Le vélo en libre-service");
+  });
+
+  it("n'affiche rien pour un produit sans niveau 2", () => {
+    expect(html("000000")).toBe("");
+  });
+});
