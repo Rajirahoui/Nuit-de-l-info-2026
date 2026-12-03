@@ -7,4 +7,9 @@ describe("page d'accueil", () => {
     const html = renderToStaticMarkup(<Accueil />);
     expect(html).toMatch(/<h1[^>]*>Musée des réussites de l(&#x27;|')Humanité<\/h1>/);
   });
+
+  it("mène aux salles", () => {
+    const html = renderToStaticMarkup(<Accueil />);
+    expect(html).toMatch(/<a [^>]*href="\/salles"[^>]*>Entrer dans le musée<\/a>/);
+  });
 });
