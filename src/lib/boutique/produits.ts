@@ -2,12 +2,15 @@
 // Source : les JSON du dépôt d'exemple du défi (Weamix/nuit_info_2026_decathlon_smart_description),
 // réduits aux champs affichés, noms de champs Decathlon conservés. Balises <p> retirées à l'import,
 // chiffres d'impact climat arrondis au gramme près.
+import avisJson from "./avis.json";
 import chaussettesJson from "./decathlon/chaussettes.json";
 import veloJson from "./decathlon/velo.json";
 
 /** Numéros Decathlon (supermodelId), les mêmes que la boutique niveau 2 (#31). */
 export const CHAUSSETTES = "300219";
 export const VELO = "342976";
+
+export type Avis = { note: number; texte: string };
 
 export type Sku = { size: string; price: number; availability: boolean };
 export type Modele = {
@@ -83,4 +86,12 @@ export function prixDe(produit: ProduitDecathlon): { min: number; max: number } 
 export function lotDe(modele: Pick<Modele, "webLabel">): number {
   const lot = /lot de (\d+)/i.exec(modele.webLabel);
   return lot ? Number(lot[1]) : 1;
+}
+
+/**
+ * Avis d'exemple, rédigés par l'équipe pour la démo du tri par l'IA (#32) : le JSON Decathlon
+ * ne donne que la note moyenne et le nombre d'avis. La page le dit au visiteur.
+ */
+export function avisDe(id: string): Avis[] {
+  return (avisJson as Record<string, Avis[]>)[id] ?? [];
 }
