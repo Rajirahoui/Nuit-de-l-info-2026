@@ -59,7 +59,7 @@ const PRODUITS: Record<string, Niveau2> = {
   [VELO]: {
     nom: "Vélo gravel GRVL AF, SRAM Apex 1x12v",
     guideTailles: {
-      mesure: "Votre taille",
+      mesure: "Votre taille en cm",
       unite: "cm",
       indicatif: true,
       lignes: [
