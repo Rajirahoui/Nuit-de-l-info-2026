@@ -18,7 +18,10 @@ export async function POST(requete: Request): Promise<Response> {
 export function origineDe(requete: Request): string {
   const url = new URL(requete.url);
   const hote = requete.headers.get("x-forwarded-host")?.split(",")[0].trim() || url.host;
-  const proto = requete.headers.get("x-forwarded-proto")?.split(",")[0].trim() || url.protocol.replace(":", "");
+  const transmis = requete.headers.get("x-forwarded-proto")?.split(",")[0].trim();
+  // nginx sur le VPS ne transmet pas le protocole : un vrai domaine est toujours servi en https.
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(hote);
+  const proto = transmis || (local ? url.protocol.replace(":", "") : "https");
   return `${proto}://${hote}`;
 }
 

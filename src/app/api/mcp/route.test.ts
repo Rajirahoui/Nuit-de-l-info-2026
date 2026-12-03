@@ -94,3 +94,11 @@ describe("origineDe (lien des visites)", () => {
     expect(origineDe(new Request("http://localhost:3000/api/mcp"))).toBe("http://localhost:3000");
   });
 });
+
+describe("origineDe derrière un proxy qui ne transmet pas le protocole", () => {
+  it("passe en https pour un vrai domaine", async () => {
+    const { origineDe } = await import("./route");
+    const requete = new Request("http://preprod.ndli.maxdevtech.fr/api/mcp", { method: "POST" });
+    expect(origineDe(requete)).toBe("https://preprod.ndli.maxdevtech.fr");
+  });
+});
