@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { explicationDeRepli, indiceDeRepli, salleDeRepli } from "./repli";
+
+// Trois vraies inventions du JSON : CRISPR (santé, 2012), pancréas artificiel (santé, 2016), fusée réutilisable (espace, 2015).
+const cotes = [
+  { id: "crispr-cas9", probabilite: 0.5 },
+  { id: "pancreas-artificiel", probabilite: 0.2 },
+  { id: "fusee-reutilisable", probabilite: 0.3 },
+];
+
+describe("indiceDeRepli", () => {
+  it("explique le favori simplement à un débutant", () => {
+    const indice = indiceDeRepli(cotes, "debutant");
+    expect(indice).toContain("Les ciseaux génétiques CRISPR-Cas9");
+    expect(indice).toContain("50 %");
+    expect(indice).toMatch(/plus le pourcentage est haut/i);
+  });
+
+  it("donne le favori et l'outsider à un habitué", () => {
+    const indice = indiceDeRepli(cotes, "habitue");
+    expect(indice).toContain("Les ciseaux génétiques CRISPR-Cas9 (50 %)");
+    expect(indice).toContain("Le pancréas artificiel (20 %)");
+  });
+
+  it("donne seulement l'écart des chances à un expert", () => {
+    const indice = indiceDeRepli(cotes, "expert");
+    expect(indice).toContain("20 %");
+    expect(indice).toContain("50 %");
+    expect(indice).not.toMatch(/plus le pourcentage est haut/i);
+  });
+
+  it("reste lisible même sans coureur connu", () => {
+    expect(indiceDeRepli([], "debutant").length).toBeGreaterThan(10);
+  });
+});
+
+describe("explicationDeRepli", () => {
+  it("présente le gagnant, son année et ses chances", () => {
+    const texte = explicationDeRepli("fusee-reutilisable", cotes);
+    expect(texte).toContain("La fusée qui revient se poser");
+    expect(texte).toContain("2015");
+    expect(texte).toContain("30 %");
+  });
+
+  it("parle de surprise quand un outsider gagne, de logique quand c'est le favori", () => {
+    expect(explicationDeRepli("pancreas-artificiel", cotes)).toMatch(/surprise/i);
+    expect(explicationDeRepli("crispr-cas9", cotes)).toMatch(/logique/i);
+  });
+});
+
+describe("salleDeRepli", () => {
+  it("recommande la salle de l'invention gagnante", () => {
+    expect(salleDeRepli("fusee-reutilisable")).toContain("salle Espace");
+    expect(salleDeRepli("crispr-cas9")).toContain("salle Santé");
+  });
+
+  it("propose l'accueil du musée pour une invention inconnue", () => {
+    expect(salleDeRepli("inconnue")).toMatch(/musée/i);
+  });
+});
+
+describe("textes de repli", () => {
+  it("n'utilisent jamais de Markdown (affichés tels quels, lus par les lecteurs d'écran)", () => {
+    const textes = [
+      indiceDeRepli(cotes, "debutant"),
+      indiceDeRepli(cotes, "habitue"),
+      indiceDeRepli(cotes, "expert"),
+      explicationDeRepli("crispr-cas9", cotes),
+      salleDeRepli("crispr-cas9"),
+    ];
+    for (const texte of textes) expect(texte).not.toMatch(/[*#_`]/);
+  });
+});
