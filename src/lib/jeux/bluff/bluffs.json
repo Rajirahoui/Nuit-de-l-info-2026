@@ -1,0 +1,74 @@
+[
+  {
+    "titre": "Le parapluie qui prévient de l'averse",
+    "annee": 2011,
+    "salle": "climat",
+    "texte": "Une poignée connectée vibre dix minutes avant la pluie en lisant les données météo du quartier. Il devait équiper toutes les villes d'Europe."
+  },
+  {
+    "titre": "Le stylo qui corrige l'orthographe en écrivant",
+    "annee": 2013,
+    "salle": "numerique",
+    "texte": "Une pointe à capteurs freine la main dès qu'une faute se prépare. Les écoles pilotes ont noté des copies parfaites dès la première année."
+  },
+  {
+    "titre": "La chaussure de course qui recharge le téléphone",
+    "annee": 2017,
+    "salle": "sport",
+    "texte": "Chaque foulée comprime une semelle qui produit du courant. Un marathon suffit pour recharger un téléphone à moitié."
+  },
+  {
+    "titre": "Le pansement qui ferme les plaies en une heure",
+    "annee": 2019,
+    "salle": "sante",
+    "texte": "Des fibres de collagène guidées par un faible courant referment une coupure en soixante minutes, sans point de suture."
+  },
+  {
+    "titre": "La carte d'identité européenne dans un tatouage",
+    "annee": 2025,
+    "salle": "societe",
+    "texte": "Une encre invisible sous la peau du poignet remplace les papiers d'identité. Elle se lit avec n'importe quel téléphone à la frontière."
+  },
+  {
+    "titre": "L'ascenseur spatial de l'équateur",
+    "annee": 2032,
+    "salle": "espace",
+    "texte": "Un câble en nanotubes de carbone relie une île de l'océan Pacifique à une station en orbite. Monter à bord coûte le prix d'un billet de train."
+  },
+  {
+    "titre": "La forêt de béton qui avale le CO2",
+    "annee": 2029,
+    "salle": "climat",
+    "texte": "Les façades des immeubles sont coulées dans un béton vivant couvert de micro-algues. Une tour absorbe autant de CO2 qu'un hectare de forêt."
+  },
+  {
+    "titre": "Le sommeil compressé en quatre heures",
+    "annee": 2035,
+    "salle": "sante",
+    "texte": "Un bandeau de stimulation sonore fait passer directement en sommeil profond. Quatre heures par nuit suffisent à se sentir reposé."
+  },
+  {
+    "titre": "Le stade qui change de forme selon le sport",
+    "annee": 2038,
+    "salle": "sport",
+    "texte": "Des gradins montés sur rails se replient en vingt minutes : piscine olympique le matin, terrain de rugby l'après-midi, salle de concert le soir."
+  },
+  {
+    "titre": "Le vote national par la pensée",
+    "annee": 2041,
+    "salle": "societe",
+    "texte": "Un casque léger lit l'intention de vote et la transmet chiffrée. Le premier scrutin sans bureau de vote rassemble 98 % de participation."
+  },
+  {
+    "titre": "Le téléchargement des souvenirs sur clé",
+    "annee": 2044,
+    "salle": "numerique",
+    "texte": "Une puce posée derrière l'oreille copie un souvenir choisi et le rejoue à la demande. Les musées l'utilisent pour faire revivre des témoins."
+  },
+  {
+    "titre": "La serre martienne qui pousse toute seule",
+    "annee": 2046,
+    "salle": "espace",
+    "texte": "Une serre gonflable envoyée vide sur Mars s'installe, se chauffe et fait pousser ses premières salades avant l'arrivée de tout équipage."
+  }
+]
