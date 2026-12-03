@@ -4,7 +4,7 @@ Le schéma est dans `migrations/`. Pour l'appliquer : `supabase link` puis `supa
 
 ## Variables d'environnement
 
-À mettre dans Vercel et dans un `.env.local` non commité. Jamais dans le repo.
+À mettre dans le `.env` de chaque clone sur le VPS et dans un `.env.local` non commité. Jamais dans le repo.
 
 | Variable | Où l'utiliser |
 |---|---|

@@ -2,11 +2,9 @@
 // (route src/app/api/ia/), jamais dans un composant client.
 // Les clés viennent des variables d'environnement, jamais du code ni du repo :
 // - ANTHROPIC_API_KEY  : appel direct chez Anthropic (prioritaire) ;
-// - AI_GATEWAY_API_KEY : passerelle Vercel AI Gateway (marche aussi hors Vercel, ex. VPS) ;
-// - sinon, sur Vercel ou en local avec VERCEL_OIDC_TOKEN : passerelle avec le jeton OIDC du projet.
+// - AI_GATEWAY_API_KEY : passerelle AI Gateway, avec une clé (l'appli est hébergée sur le VPS, plus sur Vercel).
 // IA_MODELE remplace le modèle par défaut.
 import Anthropic, { APIConnectionError, APIError, RateLimitError } from "@anthropic-ai/sdk";
-import { getVercelOidcToken } from "@vercel/oidc";
 
 export const MODELE_DIRECT = "claude-opus-5-5";
 export const MODELE_PASSERELLE = "anthropic/claude-opus-5.5";
@@ -19,7 +17,6 @@ type Env = Record<string, string | undefined>;
 export type ConnexionIA =
   | { mode: "anthropic"; cle: string; modele: string }
   | { mode: "passerelle-cle"; cle: string; modele: string }
-  | { mode: "passerelle-oidc"; modele: string }
   | { mode: "absente" };
 
 export type DemandeIA = {
@@ -90,8 +87,6 @@ export function connexionIA(env: Env = process.env): ConnexionIA {
   const passerelle = valeur(env, "AI_GATEWAY_API_KEY");
   if (passerelle) return { mode: "passerelle-cle", cle: passerelle, modele };
 
-  if (valeur(env, "VERCEL_OIDC_TOKEN") || valeur(env, "VERCEL")) return { mode: "passerelle-oidc", modele };
-
   return { mode: "absente" };
 }
 
@@ -136,10 +131,7 @@ export async function demanderAClaude(demande: DemandeIA, env: Env = process.env
         fallbacks: "default",
       });
     } else {
-      const client =
-        connexion.mode === "passerelle-cle"
-          ? new Anthropic({ apiKey: connexion.cle, baseURL: PASSERELLE, ...delais })
-          : new Anthropic({ apiKey: null, authToken: await getVercelOidcToken(), baseURL: PASSERELLE, ...delais });
+      const client = new Anthropic({ apiKey: connexion.cle, baseURL: PASSERELLE, ...delais });
       reponse = await client.messages.create(requete);
     }
   } catch (erreur) {

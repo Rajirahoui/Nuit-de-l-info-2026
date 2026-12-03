@@ -6,7 +6,6 @@ const appel = vi.hoisted(() => ({
   requetesBeta: [] as Record<string, unknown>[],
   reponse: {} as Record<string, unknown>,
   erreur: undefined as unknown,
-  oidcAbsent: false,
 }));
 
 vi.mock("@anthropic-ai/sdk", async (importOriginal) => ({
@@ -34,13 +33,6 @@ vi.mock("@anthropic-ai/sdk", async (importOriginal) => ({
   },
 }));
 
-vi.mock("@vercel/oidc", () => ({
-  getVercelOidcToken: async () => {
-    if (appel.oidcAbsent) throw new Error("jeton OIDC introuvable");
-    return "jeton-oidc-de-test";
-  },
-}));
-
 import { APIConnectionTimeoutError, APIError } from "@anthropic-ai/sdk";
 
 import {
@@ -65,7 +57,6 @@ beforeEach(() => {
   appel.requetesBeta = [];
   appel.reponse = reponseTexte("Bonjour du musée");
   appel.erreur = undefined;
-  appel.oidcAbsent = false;
 });
 
 describe("connexionIA", () => {
@@ -77,7 +68,7 @@ describe("connexionIA", () => {
     });
   });
 
-  it("passe par la passerelle Vercel avec AI_GATEWAY_API_KEY", () => {
+  it("passe par la passerelle AI Gateway avec AI_GATEWAY_API_KEY", () => {
     expect(connexionIA({ AI_GATEWAY_API_KEY: "g" })).toEqual({
       mode: "passerelle-cle",
       cle: "g",
@@ -85,9 +76,8 @@ describe("connexionIA", () => {
     });
   });
 
-  it("utilise le jeton OIDC de Vercel quand il n'y a aucune clé", () => {
-    expect(connexionIA({ VERCEL_OIDC_TOKEN: "t" })).toEqual({ mode: "passerelle-oidc", modele: MODELE_PASSERELLE });
-    expect(connexionIA({ VERCEL: "1" })).toEqual({ mode: "passerelle-oidc", modele: MODELE_PASSERELLE });
+  it("ignore les variables de Vercel : l'appli est hébergée sur le VPS", () => {
+    expect(connexionIA({ VERCEL_OIDC_TOKEN: "t", VERCEL: "1" })).toEqual({ mode: "absente" });
   });
 
   it("dit absente quand rien n'est configuré, ou quand une clé est vide", () => {
@@ -124,17 +114,12 @@ describe("demanderAClaude", () => {
     });
   });
 
-  it("passe par la passerelle Vercel avec le jeton OIDC", async () => {
-    const resultat = await demanderAClaude(demande, { VERCEL_OIDC_TOKEN: "t" });
+  it("passe par la passerelle AI Gateway avec sa clé", async () => {
+    const resultat = await demanderAClaude(demande, { AI_GATEWAY_API_KEY: "g" });
 
     expect(resultat).toEqual({ ok: true, texte: "Bonjour du musée" });
-    expect(appel.options[0]).toMatchObject({ apiKey: null, authToken: "jeton-oidc-de-test", baseURL: PASSERELLE });
-    expect(appel.requetes[0]).toMatchObject({ model: MODELE_PASSERELLE, system: demande.consigne });
-  });
-
-  it("passe par la passerelle Vercel avec une clé AI Gateway", async () => {
-    await demanderAClaude(demande, { AI_GATEWAY_API_KEY: "g" });
     expect(appel.options[0]).toMatchObject({ apiKey: "g", baseURL: PASSERELLE });
+    expect(appel.requetes[0]).toMatchObject({ model: MODELE_PASSERELLE, system: demande.consigne });
   });
 
   it("garde les réponses courtes et peu coûteuses", async () => {
@@ -248,11 +233,6 @@ describe("demanderAClaude quand l'API tombe", () => {
   it("répond erreur quand la clé est refusée, sans jamais lancer d'exception", async () => {
     appel.erreur = APIError.generate(401, { type: "error" }, "clé invalide", new Headers());
     expect(await demanderAClaude(demande, env)).toEqual({ ok: false, raison: "erreur" });
-  });
-
-  it("répond erreur quand le jeton Vercel est introuvable", async () => {
-    appel.oidcAbsent = true;
-    expect(await demanderAClaude(demande, { VERCEL: "1" })).toEqual({ ok: false, raison: "erreur" });
   });
 
   it("note la panne dans les logs du serveur, sans la clé", async () => {

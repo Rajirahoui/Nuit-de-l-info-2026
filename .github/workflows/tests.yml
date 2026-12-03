@@ -30,6 +30,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts
+      # Défi Toyota : une seule dépendance à faille haute ou critique = −5 (supply chain), on la bloque dès la PR.
+      - run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm run test:coverage
       # Défi Toyota : « main protégée, merge bloqué si la Quality Gate est rouge ». L'usine Toyota ne scanne
