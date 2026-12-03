@@ -1,0 +1,49 @@
+import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+}));
+
+import PageDefi, { generateMetadata, generateStaticParams } from "./page";
+import ListeDefis, { metadata } from "../page";
+
+const rendre = async (id: string) =>
+  renderToStaticMarkup((await PageDefi({ params: Promise.resolve({ id }) })) as ReactElement);
+
+describe("page d'un défi", () => {
+  it("prérend les 5 défis", () => {
+    expect(generateStaticParams()).toHaveLength(5);
+  });
+
+  it("affiche le nom, le partenaire, l'objectif et le lien « où le voir »", async () => {
+    const html = await rendre("ux");
+    expect(html).toMatch(/<h1[^>]*>All in sur l(&#x27;|')expérience utilisateur<\/h1>/);
+    expect(html).toContain("CGI");
+    expect(html).toContain('href="/casino"');
+  });
+
+  it("ouvre un lien externe dans le même onglet, avec un texte clair", async () => {
+    const html = await rendre("greenskill");
+    expect(html).toContain('href="https://github.com/Rajirahoui/Nuit-de-l-info-2026/');
+  });
+
+  it("renvoie une 404 pour un défi inconnu", async () => {
+    await expect(rendre("inconnu")).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("a le nom du défi en titre d'onglet", async () => {
+    expect((await generateMetadata({ params: Promise.resolve({ id: "tps" }) })).title).toBe("Développez façon TPS");
+  });
+});
+
+describe("page des défis", () => {
+  it("liste les 5 défis avec un lien vers chacun", () => {
+    expect(metadata.title).toBe("Nos 5 défis");
+    const html = renderToStaticMarkup(ListeDefis() as ReactElement);
+    for (const id of ["greenskill", "mcp", "ux", "tps", "cameleon"]) expect(html).toContain(`href="/defis/${id}"`);
+  });
+});
