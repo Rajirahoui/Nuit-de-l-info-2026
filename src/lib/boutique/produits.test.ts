@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import chaussettesJson from "./decathlon/chaussettes.json";
 import {
   CHAUSSETTES,
+  avisDe,
   VELO,
   gabaritDe,
   listerProduits,
@@ -69,5 +70,23 @@ describe("lotDe", () => {
 
   it("vaut 1 quand le libellé ne parle pas de lot", () => {
     expect(lotDe(trouverProduit(VELO)!.models[0])).toBe(1);
+  });
+});
+
+describe("avisDe", () => {
+  it("donne les avis d'exemple de chaque produit, notés de 1 à 5", () => {
+    for (const id of [CHAUSSETTES, VELO]) {
+      const avis = avisDe(id);
+      expect(avis.length).toBeGreaterThanOrEqual(8);
+      for (const a of avis) {
+        expect(a.note).toBeGreaterThanOrEqual(1);
+        expect(a.note).toBeLessThanOrEqual(5);
+        expect(a.texte.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("ne donne rien pour un produit inconnu", () => {
+    expect(avisDe("000000")).toEqual([]);
   });
 });

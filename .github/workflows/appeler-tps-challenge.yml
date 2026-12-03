@@ -1,0 +1,17 @@
+name: "TPS Challenge — Appel de l'usine qualité"
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: read
+jobs:
+  tps-challenge:
+    uses: Haingue/nuitdelinfo2026/.github/workflows/quality.yml@v1
+    with:
+      team-name: "Les Cafards du Net"
+      identity-hash: "c2ce8806b418a65e7cc9c2cb089b7ce1876d39745dd4e50165e1d55626b0aa54"
+      sonar-org: "rajirahoui"
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

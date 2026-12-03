@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import { gabaritDe, listerProduits, trouverProduit } from '../../../lib/boutique/produits';
 import { FicheSimple } from './fiche-simple';
 import { FicheTechnique } from './fiche-technique';
+import { BlocsNiveau2 } from '../_niveau2/blocs-niveau2';
+import { AvisTries } from './avis';
 import { TexteSelonNiveau } from './niveau';
 
 type Props = { params: Promise<{ id: string }> };
@@ -33,6 +36,10 @@ export default async function FicheProduit({ params }: Props) {
       </nav>
       {gabaritDe(produit) === 'technique' ? <FicheTechnique produit={produit} /> : <FicheSimple produit={produit} />}
       <TexteSelonNiveau id={produit.supermodelId} />
+      <BlocsNiveau2 supermodelId={produit.supermodelId} />
+      <Suspense fallback={<p>Tri des avis…</p>}>
+        <AvisTries id={produit.supermodelId} />
+      </Suspense>
     </main>
   );
 }
