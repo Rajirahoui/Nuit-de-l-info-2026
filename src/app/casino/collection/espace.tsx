@@ -1,17 +1,9 @@
 import Link from 'next/link';
 import { intervalleSecondes } from '../../../lib/cartes/gratuite/gratuite';
-import type { Grade } from '../../../lib/donnees/inventions';
+import { BORDURE } from '../../../lib/cartes/grades';
 import { clientVisiteur, joueurConnecte } from '../../../lib/supabase/serveur';
 import { attente, trierCartes } from './cartes';
 import { Tirage } from './tirage';
-
-const BORDURE: Record<Grade, string> = {
-  Commune: 'border-zinc-400',
-  Rare: 'border-sky-500',
-  Épique: 'border-violet-500',
-  Légendaire: 'border-amber-500',
-  Mythique: 'border-rose-500',
-};
 
 export async function Espace() {
   if (!(await joueurConnecte())) {
@@ -49,7 +41,11 @@ export async function Espace() {
             <p className="text-sm">
               {c.grade} · {c.annee}
             </p>
-            <h2 className="font-semibold">{c.titre}</h2>
+            <h2 className="font-semibold">
+              <Link className="underline" href={`/inventions/${c.id}`}>
+                {c.titre}
+              </Link>
+            </h2>
             {c.quantite > 1 && <p className="text-sm">{c.quantite} exemplaires</p>}
           </li>
         ))}
