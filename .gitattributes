@@ -1,0 +1,17 @@
+# Fins de ligne LF partout (macOS, Windows, Linux) : pas de faux diffs entre membres.
+* text=auto eol=lf
+
+# Binaires : jamais convertis
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.mp3 binary
+*.wav binary
+
+# Généré : diff replié dans les PR
+package-lock.json linguist-generated=true -diff
