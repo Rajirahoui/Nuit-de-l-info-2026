@@ -1,23 +1,16 @@
 // Seul point d'appel à Claude dans l'appli : à utiliser côté serveur uniquement
 // (route src/app/api/ia/), jamais dans un composant client.
-// Les clés viennent des variables d'environnement, jamais du code ni du repo :
-// - ANTHROPIC_API_KEY  : appel direct chez Anthropic (prioritaire) ;
-// - AI_GATEWAY_API_KEY : passerelle AI Gateway, avec une clé (l'appli est hébergée sur le VPS, plus sur Vercel).
+// La clé vient de l'environnement (ANTHROPIC_API_KEY, dans le .env du VPS), jamais du code ni du repo.
 // IA_MODELE remplace le modèle par défaut.
 import Anthropic, { APIConnectionError, APIError, RateLimitError } from "@anthropic-ai/sdk";
 
 export const MODELE_DIRECT = "claude-opus-5-5";
-export const MODELE_PASSERELLE = "anthropic/claude-opus-5.5";
-export const PASSERELLE = "https://ai-gateway.vercel.sh";
 
 const MAX_TOKENS = 2000;
 
 type Env = Record<string, string | undefined>;
 
-export type ConnexionIA =
-  | { mode: "anthropic"; cle: string; modele: string }
-  | { mode: "passerelle-cle"; cle: string; modele: string }
-  | { mode: "absente" };
+export type ConnexionIA = { mode: "anthropic"; cle: string; modele: string } | { mode: "absente" };
 
 export type DemandeIA = {
   /** Consigne fixe écrite par nous (rôle du guide, ton, longueur). */
@@ -82,11 +75,6 @@ function valeur(env: Env, nom: string): string | undefined {
 export function connexionIA(env: Env = process.env): ConnexionIA {
   const direct = valeur(env, "ANTHROPIC_API_KEY");
   if (direct) return { mode: "anthropic", cle: direct, modele: valeur(env, "IA_MODELE") ?? MODELE_DIRECT };
-
-  const modele = valeur(env, "IA_MODELE") ?? MODELE_PASSERELLE;
-  const passerelle = valeur(env, "AI_GATEWAY_API_KEY");
-  if (passerelle) return { mode: "passerelle-cle", cle: passerelle, modele };
-
   return { mode: "absente" };
 }
 
@@ -122,18 +110,13 @@ export async function demanderAClaude(demande: DemandeIA, env: Env = process.env
 
   let reponse: { stop_reason: string | null; content: ReadonlyArray<{ type: string }> };
   try {
-    if (connexion.mode === "anthropic") {
-      // En direct : si Claude refuse, l'API relance seule sur un modèle de repli.
-      const client = new Anthropic({ apiKey: connexion.cle, ...delais });
-      reponse = await client.beta.messages.create({
-        ...requete,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
-      });
-    } else {
-      const client = new Anthropic({ apiKey: connexion.cle, baseURL: PASSERELLE, ...delais });
-      reponse = await client.messages.create(requete);
-    }
+    // Si Claude refuse, l'API relance seule sur un modèle de repli.
+    const client = new Anthropic({ apiKey: connexion.cle, ...delais });
+    reponse = await client.beta.messages.create({
+      ...requete,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+    });
   } catch (erreur) {
     const raison = classerPanne(erreur);
     noterPanne(erreur, raison);
