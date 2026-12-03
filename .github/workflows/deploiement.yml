@@ -84,16 +84,33 @@ jobs:
           ssh -i ~/.ssh/deploiement -o StrictHostKeyChecking=yes -o BatchMode=yes \
             "$VPS_USER@$VPS_HOST" 'bash -s' -- "$ENVIRONNEMENT" "$VERSION" < deployer.sh
 
-      - name: Vérifier que le site répond
+      - name: Vérifier que le site sert le bon commit
         if: steps.pret.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # Commit attendu : celui demandé, sinon main (preprod) ou celui servi par la pré-prod (prod).
+          if [ -n "$VERSION" ]; then
+            attendu=$(gh api "repos/$GITHUB_REPOSITORY/commits/$VERSION" --jq .sha)
+          elif [ "$ENVIRONNEMENT" = prod ]; then
+            attendu=$(curl -s --max-time 10 https://preprod.ndli.maxdevtech.fr/api/version | jq -r .commit)
+          else
+            attendu=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          fi
+          echo "Commit attendu : $attendu"
           for essai in 1 2 3 4 5 6; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$URL/") || code=000
-            echo "Essai $essai : $URL -> $code"
-            [ "$code" = 200 ] && exit 0
+            code=$(curl -s -o version.json -w '%{http_code}' --max-time 10 "$URL/api/version") || code=000
+            servi=$(jq -r .commit version.json 2>/dev/null || echo "?")
+            echo "Essai $essai : $URL/api/version -> $code, commit $servi"
+            [ "$code" = 200 ] && [ "$servi" = "$attendu" ] && exit 0
+            # Version d'avant /api/version (retour en arrière) : on se contente d'un 200 sur l'accueil.
+            if [ "$code" = 404 ] && [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$URL/")" = 200 ]; then
+              echo "::warning::$URL répond, mais cette version n'a pas /api/version : commit non vérifié."
+              exit 0
+            fi
             sleep 10
           done
-          echo "::error::$URL ne répond pas 200 après le déploiement."
+          echo "::error::$URL ne sert pas $attendu après le déploiement."
           exit 1
 
       - name: Résumé

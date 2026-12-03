@@ -9,6 +9,8 @@ services:
       args:
         NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}
+        # Commit servi, lu par /api/version : posé par scripts/deployer.sh.
+        COMMIT_SHA: ${COMMIT_SHA:-inconnu}
     image: ndli-web:${ENVIRONNEMENT:-prod}
     restart: unless-stopped
     env_file:

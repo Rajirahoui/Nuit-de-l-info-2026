@@ -37,6 +37,7 @@ avant="$(git rev-parse HEAD)"
 echo "$environnement : $(git log -1 --format='%h %s' "$avant") -> $(git log -1 --format='%h %s' "$version")"
 
 git checkout --quiet --detach "$version"
+export COMMIT_SHA="$version"  # passé au build par compose.yaml, servi par /api/version
 if docker compose up --detach --build --wait --wait-timeout 180; then
   docker image prune --force > /dev/null || true  # images orphelines des anciens builds
   echo "OK : $environnement sert $(git rev-parse --short HEAD)."
@@ -45,5 +46,6 @@ fi
 
 echo "Échec : le conteneur n'est pas sain, retour à $(git rev-parse --short "$avant")." >&2
 git checkout --quiet --detach "$avant"
+export COMMIT_SHA="$avant"
 docker compose up --detach --build --wait --wait-timeout 180 || true
 exit 1
