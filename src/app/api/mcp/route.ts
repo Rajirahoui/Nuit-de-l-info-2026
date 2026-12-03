@@ -1,5 +1,6 @@
 // Point d'entrée HTTP du serveur MCP (transport Streamable HTTP, sans session) : /api/mcp
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { jetonValide } from "./securite";
 import { creerServeurMcp } from "./serveur";
 
 export async function POST(requete: Request): Promise<Response> {
@@ -8,7 +9,8 @@ export async function POST(requete: Request): Promise<Response> {
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
   });
-  await creerServeurMcp().connect(transport);
+  // La lecture est ouverte à tous ; l'écriture demande `Authorization: Bearer <MCP_JETON>`.
+  await creerServeurMcp({ ecritureAutorisee: jetonValide(requete) }).connect(transport);
   return transport.handleRequest(requete);
 }
 
