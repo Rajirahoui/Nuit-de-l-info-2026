@@ -7,3 +7,12 @@ export const GRADES: readonly Grade[] = ['Commune', 'Rare', 'Épique', 'Légenda
 export function gradeSuperieur(grade: Grade): Grade {
   return GRADES[Math.min(GRADES.indexOf(grade) + 1, GRADES.length - 1)];
 }
+
+/** Couleur de bordure d'une carte, en plus du grade écrit. */
+export const BORDURE: Record<Grade, string> = {
+  Commune: 'border-zinc-400',
+  Rare: 'border-sky-500',
+  Épique: 'border-violet-500',
+  Légendaire: 'border-amber-500',
+  Mythique: 'border-rose-500',
+};
