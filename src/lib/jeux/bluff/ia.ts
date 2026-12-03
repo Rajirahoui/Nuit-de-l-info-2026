@@ -68,3 +68,30 @@ export async function fabriquerBluff(demander: Demandeur | null, hasard: () => n
     return repli(hasard);
   }
 }
+
+/**
+ * Réserve de bluffs écrits par l'IA, remplie en arrière-plan. Un bluff IA met plusieurs secondes
+ * à venir : le servir à la demande trahirait la réponse (vraie carte = instantanée). La manche
+ * prend donc un bluff tout prêt dans la réserve, sinon le repli, et la réserve se remplit après coup.
+ */
+export function creerReserve(fabriquer: () => Promise<BluffFabrique>, max: number) {
+  const cartes: CarteBluff[] = [];
+  let enCours = false;
+
+  return {
+    prendre: (): CarteBluff | undefined => cartes.shift(),
+    taille: (): number => cartes.length,
+    async remplir(): Promise<void> {
+      if (enCours || cartes.length >= max) return;
+      enCours = true;
+      try {
+        const bluff = await fabriquer();
+        if (bluff.source === "ia") cartes.push(bluff.carte);
+      } catch {
+        // best-effort : la manche suivante prendra le repli
+      } finally {
+        enCours = false;
+      }
+    },
+  };
+}
