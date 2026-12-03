@@ -28,7 +28,7 @@ export default function PageCourse() {
 }
 
 // Les coureurs sont tirés à chaque requête : on attend la requête avant de lire le hasard (Cache Components).
-async function Piste() {
+export async function Piste() {
   await connection();
   const ids = choisirCoureurs(Math.random);
   const probabilites = new Map(cotes(coureursDe(ids)).map((c) => [c.id, c.probabilite]));

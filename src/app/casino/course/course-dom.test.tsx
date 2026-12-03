@@ -24,6 +24,7 @@ const coureurs = [
   { id: "velo-libre-service", titre: "Le vélo en libre-service", annee: 2007, grade: "Commune" as const, probabilite: 0.25 },
 ];
 const cartes = [{ id: "arbitrage-video", titre: "L'arbitrage vidéo", grade: "Commune" as const, quantite: 1 }];
+const titresDeTest = { "james-webb": "Le télescope spatial James Webb", "arbitrage-video": "L'arbitrage vidéo" };
 
 let conteneur: HTMLDivElement;
 
@@ -39,8 +40,7 @@ afterEach(() => {
 async function monter(props: Partial<Parameters<typeof Course>[0]> = {}) {
   conteneur = document.createElement("div");
   document.body.append(conteneur);
-  const titres = { "james-webb": "Le télescope spatial James Webb" };
-  await act(async () => createRoot(conteneur).render(<Course coureurs={coureurs} cartes={cartes} titres={titres} {...props} />));
+  await act(async () => createRoot(conteneur).render(<Course coureurs={coureurs} cartes={cartes} titres={titresDeTest} {...props} />));
 }
 
 const bouton = (texte: RegExp) => [...conteneur.querySelectorAll("button")].find((b) => texte.test(b.textContent ?? ""))!;
@@ -91,6 +91,40 @@ describe("écran de la course", () => {
     await cliquer(conteneur.querySelector('input[value="dart"]')!);
     await cliquer(bouton(/lancer/i));
     expect(conteneur.querySelector('[role="alert"]')?.textContent).toMatch(/plus cette carte/i);
+  });
+
+  it("dit que le croupier ne répond pas, sans planter, si l'action échoue", async () => {
+    indiceDuCroupier.mockRejectedValue(new Error("réseau"));
+    await monter();
+    await cliquer(bouton(/indice/i));
+    expect(conteneur.querySelector('[role="alert"]')?.textContent).toMatch(/croupier ne répond pas/i);
+  });
+
+  it("annonce la défaite et la carte laissée sur la table, puis relance une course", async () => {
+    courir.mockResolvedValue({ gagnant: "crispr-cas9", gagne: false, carteGagnee: null, cartePerdue: "arbitrage-video" });
+    commentaireDuCroupier.mockResolvedValue({
+      explication: { texte: "Le favori a gagné.", source: "repli" },
+      salle: { texte: "Salle Santé.", source: "repli" },
+    });
+    await monter();
+    await cliquer(conteneur.querySelector('input[value="dart"]')!);
+    await cliquer(bouton(/lancer/i));
+    expect(conteneur.textContent).toMatch(/perdu/i);
+    expect(conteneur.textContent).toContain("L'arbitrage vidéo");
+    expect(conteneur.textContent).toContain("Le favori a gagné.");
+    await cliquer(bouton(/nouvelle course/i));
+  });
+
+  it("transmet le niveau choisi au croupier", async () => {
+    indiceDuCroupier.mockResolvedValue({ texte: "ok", source: "ia" });
+    await monter();
+    const select = conteneur.querySelector("select")!;
+    await act(async () => {
+      select.value = "expert";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await cliquer(bouton(/indice/i));
+    expect(indiceDuCroupier).toHaveBeenCalledWith(expect.any(Array), "expert");
   });
 
   it("sans carte, invite à en tirer une au lieu de proposer la mise", async () => {
