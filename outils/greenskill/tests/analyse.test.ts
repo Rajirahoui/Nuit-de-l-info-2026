@@ -11,7 +11,7 @@ const fichier = (chemin: string, contenu: string) => ({ chemin, contenu });
 
 describe("GreenSkill : détections", () => {
   it("détecte un appel réseau dans une boucle, en critique", () => {
-    const rapport = analyser([fichier("produits.ts", exemple("gourmand.tsx"))]);
+    const rapport = analyser([fichier("produits.ts", exemple("gourmand.txt"))]);
     const boucle = rapport.detections.find(
       (d) => d.categorie === "réseau" && d.titre.includes("boucle"),
     );
@@ -22,14 +22,14 @@ describe("GreenSkill : détections", () => {
   });
 
   it("détecte un setState appelé pendant le rendu (re-rendus React)", () => {
-    const rapport = analyser([fichier("liste.tsx", exemple("gourmand.tsx"))]);
+    const rapport = analyser([fichier("liste.tsx", exemple("gourmand.txt"))]);
     const rendu = rapport.detections.find((d) => d.categorie === "re-rendus");
     expect(rendu).toBeDefined();
     expect(rendu!.occurrences).toBeGreaterThanOrEqual(1);
   });
 
   it("chaque détection porte une sévérité connue et un gain estimé", () => {
-    const rapport = analyser([fichier("liste.tsx", exemple("gourmand.tsx"))]);
+    const rapport = analyser([fichier("liste.tsx", exemple("gourmand.txt"))]);
     expect(rapport.detections.length).toBeGreaterThan(0);
     for (const d of rapport.detections) {
       expect(["critique", "majeure", "mineure"]).toContain(d.severite);
@@ -40,7 +40,7 @@ describe("GreenSkill : détections", () => {
   });
 
   it("la requête en boucle compte pour un gain de requêtes", () => {
-    const rapport = analyser([fichier("produits.ts", exemple("gourmand.tsx"))]);
+    const rapport = analyser([fichier("produits.ts", exemple("gourmand.txt"))]);
     const boucle = rapport.detections.find((d) => d.categorie === "réseau");
     expect(boucle!.gain.requetes).toBeGreaterThan(0);
   });
@@ -54,7 +54,7 @@ describe("GreenSkill : score et note", () => {
   });
 
   it("un dossier gourmand descend sous la note A", () => {
-    const rapport = analyser([fichier("produits.ts", exemple("gourmand.tsx"))]);
+    const rapport = analyser([fichier("produits.ts", exemple("gourmand.txt"))]);
     expect(rapport.score).toBeLessThan(100);
     expect(rapport.score).toBeGreaterThanOrEqual(0);
     expect(rapport.score).toBeLessThanOrEqual(100);
@@ -62,7 +62,7 @@ describe("GreenSkill : score et note", () => {
   });
 
   it("est reproductible : même entrée, même score et même note", () => {
-    const entree = [fichier("produits.ts", exemple("gourmand.tsx"))];
+    const entree = [fichier("produits.ts", exemple("gourmand.txt"))];
     const a = analyser(entree);
     const b = analyser(entree);
     expect(a.score).toBe(b.score);
@@ -73,7 +73,7 @@ describe("GreenSkill : score et note", () => {
 
 describe("GreenSkill : les 4 familles", () => {
   it("couvre réseau, re-rendus, poids et algorithmes/chaînes", () => {
-    const rapport = analyser([fichier("produits.ts", exemple("gourmand.tsx"))]);
+    const rapport = analyser([fichier("produits.ts", exemple("gourmand.txt"))]);
     const familles = new Set(rapport.detections.map((d) => d.categorie));
     expect(familles).toEqual(new Set(["réseau", "re-rendus", "poids", "algorithmes"]));
   });
