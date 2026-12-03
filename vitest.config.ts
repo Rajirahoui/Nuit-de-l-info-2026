@@ -6,7 +6,8 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}", "outils/**/*.{ts,tsx}"],
-      exclude: ["**/*.test.{ts,tsx}"],
+      // Rendu WebGL du musée 3D : tourne dans le navigateur, pas testable en unitaire (#72).
+      exclude: ["**/*.test.{ts,tsx}", "src/components/musee3d/moteur/**", "src/components/musee3d/zones/**"],
       // lcov.info : lu par SonarCloud (défi Toyota) ; text : résumé dans les logs de la CI
       reporter: ["lcov", "text"],
     },
