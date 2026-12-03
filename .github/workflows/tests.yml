@@ -49,3 +49,14 @@ jobs:
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: 1
+
+  image:
+    name: Image Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      # La même image que sur le VPS : un Dockerfile cassé se voit dans la PR, pas au déploiement.
+      - name: Construire l'image
+        if: hashFiles('Dockerfile') != ''
+        run: docker build --tag ndli-web:ci .
