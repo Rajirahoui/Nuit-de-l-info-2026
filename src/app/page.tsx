@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Accueil() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-24 text-center">
@@ -7,7 +9,9 @@ export default function Accueil() {
       <p className="max-w-xl text-lg">
         2006 → 2046 : les inventions, découvertes et aventures humaines qui ont façonné notre avenir.
       </p>
-      <p className="text-sm opacity-70">Ouverture des salles pendant la Nuit de l&apos;Info 2026.</p>
+      <Link href="/salles" className="rounded bg-foreground px-4 py-2 text-background">
+        Entrer dans le musée
+      </Link>
     </main>
   );
 }
