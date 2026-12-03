@@ -33,3 +33,16 @@ export function creerLimiteur({ max, fenetreMs, maintenant = Date.now }: Options
     taille: () => fenetres.size,
   };
 }
+
+/** Limiteur partagé par tout le code serveur qui appelle l'IA. */
+export const limiteurIA = creerLimiteur(QUOTA_PAR_DEFAUT);
+
+/**
+ * Identifie le visiteur par son adresse IP. On prend la dernière adresse de X-Forwarded-For :
+ * c'est celle qu'ajoute notre proxy (Vercel, ou Apache sur le VPS) ; les premières peuvent être inventées par le visiteur.
+ */
+export function identifierVisiteur(entetes: Headers): string {
+  const chaine = entetes.get("x-forwarded-for");
+  const derniere = chaine?.split(",").map((ip) => ip.trim()).filter(Boolean).at(-1);
+  return derniere ?? entetes.get("x-real-ip")?.trim() ?? "inconnu";
+}

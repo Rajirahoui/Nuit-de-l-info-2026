@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { creerLimiteur, QUOTA_PAR_DEFAUT } from "./quota";
+import { creerLimiteur, identifierVisiteur, limiteurIA, QUOTA_PAR_DEFAUT } from "./quota";
 
 function horloge(depart = 0) {
   let t = depart;
@@ -50,5 +50,23 @@ describe("creerLimiteur", () => {
 
   it("a un quota par défaut raisonnable", () => {
     expect(QUOTA_PAR_DEFAUT).toEqual({ max: 20, fenetreMs: 10 * 60_000 });
+  });
+});
+
+describe("identifierVisiteur", () => {
+  it("prend la dernière adresse de X-Forwarded-For, celle ajoutée par notre proxy", () => {
+    const entetes = new Headers({ "x-forwarded-for": "1.1.1.1, 203.0.113.7" });
+    expect(identifierVisiteur(entetes)).toBe("203.0.113.7");
+  });
+
+  it("se rabat sur X-Real-IP, puis sur une valeur commune", () => {
+    expect(identifierVisiteur(new Headers({ "x-real-ip": "198.51.100.2" }))).toBe("198.51.100.2");
+    expect(identifierVisiteur(new Headers())).toBe("inconnu");
+  });
+});
+
+describe("limiteurIA", () => {
+  it("est un limiteur partagé, réglé sur le quota par défaut", () => {
+    expect(limiteurIA.autoriser("test-partage")).toEqual({ ok: true, restant: QUOTA_PAR_DEFAUT.max - 1 });
   });
 });
