@@ -1,30 +1,51 @@
 "use server";
 
 import { randomInt } from "node:crypto";
+import { headers } from "next/headers";
+import { after } from "next/server";
 import { GRADES } from "../../cartes/grades";
 import { chercher } from "../../donnees/inventions";
 import type { Reglement } from "../course/course";
 import { BLUFFS, estAuMusee, regler, tirerManche, type CarteBluff, type MiseBluff } from "./bluff";
-import { fabriquerBluff, type Demandeur } from "./ia";
+import { connexionIA, demanderAClaude } from "../../ia/claude";
+import { identifierVisiteur, limiteurIA } from "../../ia/quota";
+import { creerReserve, fabriquerBluff } from "./ia";
 
 const VRAIES: CarteBluff[] = chercher({});
 const PARIS = ["vrai", "bluff"];
 const TITRE_MAX = 80;
-
-// shortcut: pas encore d'IA, les bluffs viennent du repli ; quand #14 est sur main,
-// brancher `demanderAClaude` de lib/ia/claude ici (même forme que `Demandeur`).
-const DEMANDEUR: Demandeur | null = null;
 
 /** Hasard du serveur, jamais du client. */
 function hasard(): number {
   return randomInt(2 ** 31) / 2 ** 31;
 }
 
+/** Bluffs écrits par Claude (lib/ia, #14), prêts à servir sans attente. Une réserve par instance du serveur. */
+const reserve = creerReserve(() => fabriquerBluff(demanderAClaude, hasard), 5);
+
+/**
+ * Remplit la réserve après la réponse (after), dans le quota IA du visiteur.
+ * Hors requête (tests) ou sans IA configurée : rien, le repli suffit.
+ */
+async function planifierRemplissage() {
+  if (connexionIA().mode === "absente") return;
+  try {
+    const visiteur = identifierVisiteur(await headers());
+    after(async () => {
+      if (limiteurIA.autoriser(visiteur).ok) await reserve.remplir();
+    });
+  } catch {
+    // pas de requête en cours : pas de remplissage
+  }
+}
+
 /** Une carte à juger. La vérité reste ici : seul le titre permet de la retrouver au moment de répondre. */
 export async function nouvelleManche(): Promise<CarteBluff> {
   const manche = tirerManche(VRAIES, BLUFFS, hasard);
-  if (manche.estVraie || !DEMANDEUR) return manche.carte;
-  return (await fabriquerBluff(DEMANDEUR, hasard)).carte;
+  if (manche.estVraie) return manche.carte;
+  await planifierRemplissage();
+  // Bluff de l'IA s'il y en a un de prêt, sinon bluff écrit à la main : la réponse est aussi rapide dans les deux cas.
+  return reserve.prendre() ?? manche.carte;
 }
 
 /** Juge la réponse du visiteur et règle sa mise. */

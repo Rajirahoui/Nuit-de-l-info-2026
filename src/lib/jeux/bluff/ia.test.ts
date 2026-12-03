@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { BLUFFS, type CarteBluff } from "./bluff";
-import { fabriquerBluff, type Demandeur } from "./ia";
+import { creerReserve, fabriquerBluff, type BluffFabrique, type Demandeur } from "./ia";
 
 const zero = () => 0;
 
@@ -76,5 +76,49 @@ describe("fabriquerBluff", () => {
   it("ne garde que les champs de la carte", async () => {
     const resultat = await fabriquerBluff(repondant(JSON.stringify({ ...inventee, vrai: false })), zero);
     expect(Object.keys(resultat.carte).sort()).toEqual(["annee", "salle", "texte", "titre"]);
+  });
+});
+
+describe("creerReserve", () => {
+  it("est vide au départ : la manche prend alors le repli", () => {
+    const reserve = creerReserve(async () => ({ carte: inventee, source: "ia" }), 3);
+    expect(reserve.prendre()).toBeUndefined();
+  });
+
+  it("garde les bluffs de l'IA et les sert un par un", async () => {
+    const reserve = creerReserve(async () => ({ carte: inventee, source: "ia" }), 3);
+    await reserve.remplir();
+    expect(reserve.taille()).toBe(1);
+    expect(reserve.prendre()).toEqual(inventee);
+    expect(reserve.prendre()).toBeUndefined();
+  });
+
+  it("ne garde pas les bluffs de repli (ils sont déjà disponibles sans attendre)", async () => {
+    const reserve = creerReserve(async () => ({ carte: BLUFFS[0], source: "repli" }), 3);
+    await reserve.remplir();
+    expect(reserve.taille()).toBe(0);
+  });
+
+  it("ne dépasse pas sa taille maximale", async () => {
+    const fabriquer = vi.fn(async (): Promise<BluffFabrique> => ({ carte: inventee, source: "ia" }));
+    const reserve = creerReserve(fabriquer, 2);
+    for (let i = 0; i < 5; i++) await reserve.remplir();
+    expect(reserve.taille()).toBe(2);
+    expect(fabriquer).toHaveBeenCalledTimes(2);
+  });
+
+  it("ne lance pas deux remplissages en même temps", async () => {
+    const fabriquer = vi.fn(async (): Promise<BluffFabrique> => ({ carte: inventee, source: "ia" }));
+    const reserve = creerReserve(fabriquer, 5);
+    await Promise.all([reserve.remplir(), reserve.remplir(), reserve.remplir()]);
+    expect(fabriquer).toHaveBeenCalledTimes(1);
+  });
+
+  it("survit à une erreur pendant le remplissage", async () => {
+    const reserve = creerReserve(async () => {
+      throw new Error("panne");
+    }, 2);
+    await expect(reserve.remplir()).resolves.toBeUndefined();
+    expect(reserve.taille()).toBe(0);
   });
 });
