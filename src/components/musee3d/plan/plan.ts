@@ -37,7 +37,6 @@ const JEUX: { id: IdJeu; nom: string }[] = [
   { id: "bluff", nom: "Bluff : vrai ou faux futur" },
   { id: "blackjack", nom: "Blackjack des dates" },
   { id: "jackpot", nom: "Jackpot de parcours" },
-  { id: "roue", nom: "Roue du Temps" },
   { id: "collection", nom: "Ma collection" },
 ];
 

@@ -9,7 +9,6 @@ describe("lienDe", () => {
     expect(lienDe({ type: "defi", id: "greenskill", nom: "GreenSkill", objectif: "" })).toBe("/defis/greenskill");
     expect(lienDe({ type: "produit", id: "342976", nom: "Vélo" })).toBe("/boutique/342976");
     expect(lienDe({ type: "jeu", id: "course", nom: "Course" })).toBe("/casino/course");
-    expect(lienDe({ type: "jeu", id: "roue", nom: "Roue" })).toBe("/casino/roue");
   });
 });
 

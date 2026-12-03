@@ -78,7 +78,7 @@ describe("planDuMusee", () => {
   it("place les défis, les produits et les jeux", () => {
     expect(ids(zones.defis.cadres)).toEqual(ids(defis));
     expect(ids(zones.boutique.objets).slice(0, 2)).toEqual(["300219", "342976"]);
-    expect(ids(zones.jeu.objets).toSorted()).toEqual(["blackjack", "bluff", "collection", "course", "jackpot", "roue"]);
+    expect(ids(zones.jeu.objets).toSorted()).toEqual(["blackjack", "bluff", "collection", "course", "jackpot"]);
   });
 
   it("donne un identifiant unique à chaque élément, pour ?voir=", () => {
