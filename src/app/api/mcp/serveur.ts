@@ -1,4 +1,5 @@
-// Serveur MCP du musée : lecture seule sur lib/donnees (issue #25).
+// Serveur MCP du musée : lecture sur lib/donnees (#25) ; les tools qui écrivent (#27) passent par
+// `ecriture(options.ecritureAutorisee, …)` de ./securite (#28).
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { chercher, trouverInvention, type InventionAvecGrade } from "../../../lib/donnees/inventions";
@@ -14,7 +15,13 @@ function resume({ id, titre, annee, salle, grade }: InventionAvecGrade) {
   return { id, titre, annee, salle, grade };
 }
 
-export function creerServeurMcp(): McpServer {
+export type OptionsServeur = {
+  /** Vrai seulement si la requête porte le bon jeton (voir `jetonValide`). */
+  ecritureAutorisee: boolean;
+};
+
+export function creerServeurMcp(options: OptionsServeur = { ecritureAutorisee: false }): McpServer {
+  void options; // utilisé par les tools d'écriture de #27
   const serveur = new McpServer({ name: "musee-2046", version: "1.0.0" });
 
   serveur.registerTool(

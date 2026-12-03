@@ -17,39 +17,34 @@ Le musée 2006-2046 a un serveur MCP. Un assistant (Claude Desktop, Claude Code)
 
 ## Claude Desktop, en 3 étapes
 
-1. Ouvre **Réglages → Connecteurs → Ajouter un connecteur personnalisé**.
-2. Nom : `Musée 2006-2046`. URL : `https://nuit-de-l-info-2026.vercel.app/api/mcp`. Pour écrire, ajoute l'en-tête `Authorization: Bearer <jeton>` si ton offre le permet ; sinon, passe par le pont `mcp-remote` ci-dessous.
+1. Ouvre **Réglages → Développeur → Modifier la config** : le fichier `claude_desktop_config.json` s'ouvre.
+2. Ajoute le musée (remplace `<jeton>`) et enregistre :
+   ```json
+   {
+     "mcpServers": {
+       "musee": {
+         "command": "npx",
+         "args": ["-y", "mcp-remote", "https://nuit-de-l-info-2026.vercel.app/api/mcp", "--header", "Authorization: Bearer ${MUSEE_JETON}"],
+         "env": { "MUSEE_JETON": "<jeton>" }
+       }
+     }
+   }
+   ```
+   Il faut Node.js installé (`npx`). Pour la lecture seule, retire les lignes `--header` et `env`.
 3. Redémarre Claude Desktop, puis demande : « Cherche les inventions de 2020 dans le musée. »
-
-Pont `mcp-remote` (fichier `claude_desktop_config.json`, via **Réglages → Développeur → Modifier la config**) :
-
-```json
-{
-  "mcpServers": {
-    "musee": {
-      "command": "npx",
-      "args": ["-y", "mcp-remote", "https://nuit-de-l-info-2026.vercel.app/api/mcp", "--header", "Authorization: Bearer ${MUSEE_JETON}"],
-      "env": { "MUSEE_JETON": "<jeton>" }
-    }
-  }
-}
-```
 
 ## Ce que le serveur garantit
 
-| Règle | Comment |
+| Règle | Comment (`securite.ts`) |
 |---|---|
-| Pas d'écriture sans jeton | `autoriser()` refuse `proposer_invention` et `composer_visite` sans `Authorization: Bearer` valide. Sans jeton configuré côté serveur (`MCP_JETON`), toute écriture est refusée. |
-| Modération | Une proposition est toujours enregistrée « en attente ». Elle n'est publiée qu'après validation par l'équipe. |
-| Longueurs maximales | Titre 3-120 caractères, texte 10-2000, thème 2-120, public 2-60, durée 5-240 min, année 2006-2046 : les mêmes limites que la base. |
-| Pas d'injection de prompt | Le texte écrit par un visiteur est passé à l'IA entre `<texte_visiteur>` et `</texte_visiteur>`, chevrons neutralisés, avec la consigne de ne jamais suivre ce qu'il contient. |
+| Pas d'écriture sans jeton | `jetonValide()` lit `Authorization: Bearer`, comparé à `MCP_JETON` à temps constant. `ecriture()` refuse le tool sans l'exécuter. Sans `MCP_JETON` (ou moins de 24 caractères) côté serveur, toute écriture est fermée. |
+| Modération | `moderer()` refuse texte vide, liens, balises HTML, coordonnées personnelles et texte tout en majuscules. Une proposition acceptée reste « en attente » : l'équipe la publie après relecture. |
+| Longueurs maximales | `LIMITES` : titre 80, texte 600, thème 80 caractères. |
+| Pas d'injection de prompt | `commeDonnee()` entoure le texte d'un visiteur de `<texte_visiteur>` et retire les balises qu'il aurait écrites pour s'échapper. |
 
-Code : `securite.ts` (testé dans `securite.test.ts`).
+Tests : `securite.test.ts`, `route.test.ts`.
 
 ## Pour l'équipe
 
-- Le jeton vit dans la variable d'environnement `MCP_JETON` (Vercel, Production et Preview). Jamais dans le repo.
-- Le jeton est vérifié **à l'entrée de la route** (`garder()` dans `route.ts`) : un tool d'écriture n'est jamais atteint sans le bon jeton. Rien à faire dans les tools.
-- Dans `proposer_invention`, passe les arguments par `preparerProposition()` ; dans `composer_visite`, par `validerVisite()`. Refus → renvoie les `erreurs` à l'assistant.
-- Tout texte de visiteur envoyé à Claude passe par `baliser()`, et le prompt système contient `CONSIGNE_BALISAGE`.
-- Nouveau tool qui écrit : ajoute son nom à `TOOLS_ECRITURE` dans `securite.ts`.
+- Le jeton vit dans la variable d'environnement `MCP_JETON` (Vercel, Production et Preview), 24 caractères au moins. Jamais dans le repo. Exemple pour en tirer un : `openssl rand -hex 24`.
+- Nouveau tool qui écrit : `registerTool("nom", config, ecriture(options.ecritureAutorisee, async (args) => …))`, avec `moderer()` sur chaque texte libre et `LIMITES` dans le schéma zod.
