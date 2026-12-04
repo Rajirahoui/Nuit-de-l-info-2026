@@ -1,0 +1,30 @@
+// Démo GreenSkill (#90) : code volontairement gourmand. Gardé en .txt pour ne pas fausser la Quality Gate.
+import { readFileSync } from "node:fs";
+
+// Entrées-sorties : une requête par carte (N+1) et un fichier relu à chaque tour.
+export async function chargerCollection(base, ids, fichiers) {
+  const cartes = [];
+  for (const id of ids) {
+    const { data } = await base.from("collection").select("*").eq("invention_id", id);
+    cartes.push(data);
+  }
+  for (const f of fichiers) {
+    const texte = readFileSync(f, "utf8");
+    cartes.push(texte);
+  }
+  return cartes;
+}
+
+// Mémoire : copie profonde qui sérialise tout l'objet en chaîne JSON.
+export function copier(etat) {
+  return JSON.parse(JSON.stringify(etat));
+}
+
+// CPU : une recherche linéaire dans une boucle (coût n × m).
+export function communs(a, b) {
+  const resultat = [];
+  for (const x of a) {
+    if (b.includes(x)) resultat.push(x);
+  }
+  return resultat;
+}

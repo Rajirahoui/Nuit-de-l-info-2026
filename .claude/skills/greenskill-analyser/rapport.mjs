@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const ORDRE_SEVERITE = { critique: 0, majeure: 1, mineure: 2 };
 const LIBELLE_STATUT = { a_traiter: "à traiter", traitee: "traitée", ignoree: "ignorée" };
-const LIBELLE_FAMILLE = { reseau: "Réseau", rendu: "Rendus", poids: "Poids", algo: "Algorithmes" };
+const LIBELLE_FAMILLE = { reseau: "Réseau", rendu: "Rendus", poids: "Poids", algo: "Algorithmes", memoire: "Mémoire", es: "Entrées-sorties" };
 const COULEUR_NOTE = { A: "#1a7f37", B: "#4c9a2a", C: "#b08800", D: "#c2410c", E: "#b91c1c" };
 
 export function statutDe(id, statuts) {

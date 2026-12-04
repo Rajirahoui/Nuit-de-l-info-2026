@@ -45,6 +45,14 @@ Une proposition passe par une modération (pas de lien, de HTML ni de coordonné
 
 Le skill `/greenskill-analyser` (`.claude/skills/greenskill-analyser/`) analyse le code, fait confirmer chaque détection, applique les corrections et chiffre le gain. Pour lancer l'analyse seule : `npm run greenskill`.
 
+### L'essayer (jury)
+
+1. Node 22, puis à la racine du repo : `npm ci`.
+2. Ouvrir Claude Code à la racine du repo (`claude`) : le skill est chargé depuis `.claude/skills/greenskill-analyser/`.
+3. Dire : « réduis la consommation de src/app/casino » (ou d'un fichier, ou d'une fonction). Le skill vise cette seule portion, montre l'avant et l'après de chaque correction ([modèles par règle](.claude/skills/greenskill-analyser/corrections.md)), l'applique sur accord, relance les tests et chiffre le gain.
+
+Sans Claude : `npm run greenskill -- src/app/casino` pour l'analyse seule, et `npm run greenskill -- --demo` pour la démo avant/après, où un code exemple passe de C à A ([docs/greenskill/demo.md](docs/greenskill/demo.md)).
+
 ### Passe du 3 décembre, 22h
 
 Le script note le code **100/100 (A)** : aucun motif gourmand dans le code (requêtes en boucle, setState pendant le rendu, imports entiers, boucles imbriquées). La revue humaine qui suit l'analyse a trouvé 3 gaspillages qu'aucun motif ne voit :
