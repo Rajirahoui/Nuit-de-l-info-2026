@@ -84,6 +84,33 @@ jobs:
           chmod 600 ~/.ssh/deploiement
           printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
+      # Le commit est figé ici, une seule fois : la pré-prod ou main peuvent avancer pendant le déploiement, et la
+      # vérification doit attendre exactement ce qui a été déployé (faux échec de la promotion prod de 3h51).
+      - name: Commit à déployer
+        if: steps.pret.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "$VERSION" ]; then
+            demande="$VERSION"
+          elif [ "$ENVIRONNEMENT" = prod ]; then
+            demande=$(curl -s --max-time 10 https://preprod.ndli.maxdevtech.fr/api/version | jq -r .commit 2>/dev/null || true)
+          else
+            demande=main
+          fi
+          # Ce que sert la pré-prod peut être un SHA court : on le résout en SHA complet, après l'avoir validé.
+          cible=""
+          if [ "$demande" = main ] || printf '%s' "$demande" | grep -Eq '^[0-9a-fA-F]{7,40}$'; then
+            cible=$(gh api "repos/$GITHUB_REPOSITORY/commits/$demande" --jq .sha 2>/dev/null || true)
+          fi
+          # Il part en argument d'une commande SSH : un SHA complet, rien d'autre (pré-prod injoignable, « inconnu »…).
+          if ! printf '%s' "$cible" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::Commit à déployer introuvable (« $cible ») : rien n'est déployé."
+            exit 1
+          fi
+          echo "Commit à déployer : $cible"
+          echo "VERSION=$cible" >> "$GITHUB_ENV"
+
       - name: Déployer sur le VPS
         if: steps.pret.outputs.ok == 'true'
         env:
@@ -98,22 +125,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Commit attendu : celui demandé, sinon main (preprod) ou celui servi par la pré-prod (prod).
-          if [ -n "$VERSION" ]; then
-            attendu=$(gh api "repos/$GITHUB_REPOSITORY/commits/$VERSION" --jq .sha)
-          elif [ "$ENVIRONNEMENT" = prod ]; then
-            attendu=$(curl -s --max-time 10 https://preprod.ndli.maxdevtech.fr/api/version | jq -r .commit)
-          else
-            attendu=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          fi
+          # Commit attendu : celui figé par l'étape « Commit à déployer », donc exactement celui qui a été déployé.
+          attendu="$VERSION"
           echo "Commit attendu : $attendu"
-          # Sans commit attendu fiable (pré-prod injoignable ou sans /api/version), « inconnu » = « inconnu » passerait pour un succès.
-          case "$attendu" in
-            "" | null | inconnu)
-              echo "::error::Commit attendu introuvable : le déploiement ne peut pas être vérifié."
-              exit 1
-              ;;
-          esac
           for essai in 1 2 3 4 5 6; do
             code=$(curl -s -o version.json -w '%{http_code}' --max-time 10 "$URL/api/version") || code=000
             servi=$(jq -r .commit version.json 2>/dev/null || echo "?")
@@ -135,5 +149,5 @@ jobs:
           {
             echo "### Déploiement $ENVIRONNEMENT"
             echo "- URL : $URL"
-            echo "- Version demandée : ${VERSION:-par défaut (preprod : main, prod : version de la pré-prod)}"
+            echo "- Commit déployé : ${VERSION:-non résolu (voir l'étape « Commit à déployer »)}"
           } >> "$GITHUB_STEP_SUMMARY"
