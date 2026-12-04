@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { SCRIPT_PREFS_A11Y } from "../components/a11y/avant-affichage";
-import RootLayout from "./layout";
+import RootLayout, { metadata } from "./layout";
 
 // next/font/google ne tourne que dans le build de Next : on le remplace par un faux
 // qui renvoie seulement le nom de la variable CSS.
@@ -11,6 +11,16 @@ vi.mock("next/font/google", () => ({
 }));
 
 describe("mise en page commune", () => {
+  it("met le nom du musée dans chaque onglet : modèle de titre pour les pages, titre complet par défaut (#126)", () => {
+    expect(metadata.title).toEqual({
+      template: "%s · Musée des réussites",
+      default: "Musée des réussites de l'Humanité",
+    });
+    // Next remplace %s par le titre de la page : « Boutique du musée · Musée des réussites ».
+    const { template } = metadata.title as { template: string };
+    expect(template.replace("%s", "Boutique du musée")).toBe("Boutique du musée · Musée des réussites");
+  });
+
   it("la page est en français et porte les variables des polices de la maquette", () => {
     const html = renderToStaticMarkup(
       <RootLayout params={Promise.resolve({})}>

@@ -104,7 +104,7 @@ Quatre détections sont **listées par la commande, marquées « ignorée »** :
 | `src/app/machine-404.tsx:68`, listes imbriquées dans le JSX | Les 15 symboles de la bande (`BANDE`, importée) affichés dans chacun des 3 rouleaux : une liste fixe, que le script ne voit pas parce qu'elle vient d'un autre module. |
 | `src/components/musee3d/interface/VueListe.tsx:44`, listes imbriquées dans le JSX | Les objets de chaque salle, affichés une fois chacun : un parcours parent → enfants. |
 
-**Ce que le tri du 4 décembre (5h-5h45) a changé.** À 5h, le script donnait **0/100 (E)** : les règles mémoire et entrées-sorties, le casino et le moteur 3D avaient ajouté 3 détections critiques et des dizaines de boucles imbriquées signalées.
+**Ce que le tri du 4 décembre (5h-5h45) a changé.** Historique du chiffre : **78/100 (B)** sur le code sans le moteur 3D, **48/100 (D)** à 1h15 juste après son arrivée, **0/100 (E)** à 5h40 (146 fichiers, 3 détections critiques, toutes fausses). Les règles mémoire et entrées-sorties, le casino et le moteur 3D avaient ajouté ces 3 critiques et des dizaines de boucles imbriquées signalées. La passe réelle du skill sur le moteur 3D les avait déjà triées une à une : 2 vrais gaspillages, 7 faux positifs, et 4 gaspillages de plus qu'aucun motif ne voit ([rapport et coût en tokens](docs/greenskill/passe-musee3d-tokens.md)).
 
 Corrigé dans le code :
 
