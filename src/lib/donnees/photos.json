@@ -1,168 +1,224 @@
 {
   "crispr-cas9": {
     "fichier": "/musee3d/photos/crispr-cas9.jpg",
+    "largeur": 1280,
+    "hauteur": 1280,
     "auteur": "Hiroshi Nishimasu, F. Ann Ran, Patrick D. Hsu et al. (Cell, 2014)",
     "licence": "CC BY-SA 3.0",
     "source": "https://commons.wikimedia.org/wiki/File:Crystal_Structure_of_Cas9_in_Complex_with_Guide_RNA_and_Target_DNA.jpg"
   },
   "vaccins-arnm": {
     "fichier": "/musee3d/photos/vaccins-arnm.jpg",
+    "largeur": 1280,
+    "hauteur": 853,
     "auteur": "U.S. Air Force, Senior Airman Madeline Herzog",
     "licence": "Public Domain",
     "source": "https://commons.wikimedia.org/wiki/File:A_vial_of_Moderna_COVID-19_vaccine_201229-F-ZB805-0008Y.jpg"
   },
   "alphafold": {
     "fichier": "/musee3d/photos/alphafold.jpg",
+    "largeur": 850,
+    "hauteur": 1280,
     "auteur": "AlphaFold (DeepMind / EMBL-EBI)",
     "licence": "Public Domain",
     "source": "https://commons.wikimedia.org/wiki/File:AlphaFold_predicted_structure_of_human_G3BP1.png"
   },
   "fusee-reutilisable": {
     "fichier": "/musee3d/photos/fusee-reutilisable.jpg",
+    "largeur": 1280,
+    "hauteur": 861,
     "auteur": "SpaceX Photos",
     "licence": "CC0",
     "source": "https://commons.wikimedia.org/wiki/File:Falcon_9_first_stage_at_LZ-1(two).jpg"
   },
   "james-webb": {
     "fichier": "/musee3d/photos/james-webb.jpg",
+    "largeur": 1280,
+    "hauteur": 852,
     "auteur": "NASA/MSFC/David Higginbotham",
     "licence": "Public Domain",
     "source": "https://commons.wikimedia.org/wiki/File:James_Webb_Primary_Mirror.jpg"
   },
   "smartphone-tactile": {
     "fichier": "/musee3d/photos/smartphone-tactile.jpg",
+    "largeur": 739,
+    "hauteur": 1280,
     "auteur": "Marcus Sümnick",
     "licence": "CC BY 3.0",
     "source": "https://commons.wikimedia.org/wiki/File:HTC_Dream_(front_view).jpg"
   },
   "ia-generative": {
     "fichier": "/musee3d/photos/ia-generative.jpg",
+    "largeur": 1280,
+    "hauteur": 850,
     "auteur": "BalticServers.com",
     "licence": "CC BY-SA 3.0",
     "source": "https://commons.wikimedia.org/wiki/File:BalticServers_data_center.jpg"
   },
   "capture-co2": {
     "fichier": "/musee3d/photos/capture-co2.jpg",
+    "largeur": 1280,
+    "hauteur": 960,
     "auteur": "PutTheKettleOn",
     "licence": "CC BY 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Heidelberg_Brevik_Carbon_Capture.jpg"
   },
   "velo-libre-service": {
     "fichier": "/musee3d/photos/velo-libre-service.jpg",
+    "largeur": 1024,
+    "hauteur": 768,
     "auteur": "Chabe01",
     "licence": "CC BY-SA 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Station_V%C3%A9lib%27_M%C3%A9tropole_Vanne_Saussaies_-_Cachan_(FR94)_-_2022-05-19_-_5.jpg"
   },
   "fusion-reseau": {
     "fichier": "/musee3d/photos/fusion-reseau.jpg",
+    "largeur": 1024,
+    "hauteur": 682,
     "auteur": "EUROfusion",
     "licence": "CC BY 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:JET_vessel_internal_view.jpg"
   },
   "solaire-moins-cher": {
     "fichier": "/musee3d/photos/solaire-moins-cher.jpg",
+    "largeur": 1280,
+    "hauteur": 1079,
     "auteur": "Dennis Schroeder / National Renewable Energy Laboratory",
     "licence": "Public Domain",
     "source": "https://commons.wikimedia.org/wiki/File:Perovskite_solar_cell.jpg"
   },
   "pancreas-artificiel": {
     "fichier": "/musee3d/photos/pancreas-artificiel.jpg",
+    "largeur": 581,
+    "hauteur": 523,
     "auteur": "MailariX",
     "licence": "CC BY-SA 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Medtronic_Guardian_Sensor_3_glucose_sensor_and_Guardian_Link_3_transmitter_attached_to_the_skin.jpg"
   },
   "vaccin-universel-grippe": {
     "fichier": "/musee3d/photos/vaccin-universel-grippe.jpg",
+    "largeur": 1280,
+    "hauteur": 822,
     "auteur": "Prefeitura Campinas",
     "licence": "Public Domain",
     "source": "https://commons.wikimedia.org/wiki/File:Flu_vaccine_vial_(2021)_A.jpg"
   },
   "accord-de-paris": {
     "fichier": "/musee3d/photos/accord-de-paris.jpg",
+    "largeur": 1280,
+    "hauteur": 685,
     "auteur": "Presidencia de la República Mexicana",
     "licence": "CC BY 2.0",
     "source": "https://commons.wikimedia.org/wiki/File:COP21_participants_-_30_Nov_2015_(23430273715).jpg"
   },
   "ignition-fusion": {
     "fichier": "/musee3d/photos/ignition-fusion.jpg",
+    "largeur": 1280,
+    "hauteur": 852,
     "auteur": "Lawrence Livermore National Security",
     "licence": "CC BY-SA 3.0",
     "source": "https://commons.wikimedia.org/wiki/File:National_Ignition_Facility%27s_target_chamber.jpg"
   },
   "dart": {
     "fichier": "/musee3d/photos/dart.jpg",
+    "largeur": 1280,
+    "hauteur": 1284,
     "auteur": "NASA/Johns Hopkins APL",
     "licence": "Public Domain",
     "source": "https://commons.wikimedia.org/wiki/File:Dimorphos_from_DART_aprox._3_sec_before_impact.jpg"
   },
   "retour-lune": {
     "fichier": "/musee3d/photos/retour-lune.jpg",
+    "largeur": 1280,
+    "hauteur": 853,
     "auteur": "NASA/STEVEN SEIPEL",
     "licence": "Public Domain",
     "source": "https://commons.wikimedia.org/wiki/File:Launch_of_Artemis_1_(KSC_20221115_Artemis_I_Launch-2).jpg"
   },
   "base-lunaire": {
     "fichier": "/musee3d/photos/base-lunaire.jpg",
+    "largeur": 960,
+    "hauteur": 960,
     "auteur": "NASA / Harrison H. Schmitt",
     "licence": "Public Domain",
     "source": "https://commons.wikimedia.org/wiki/File:NASA_Apollo_17_Lunar_Roving_Vehicle.jpg"
   },
   "lecteur-ecran-mobile": {
     "fichier": "/musee3d/photos/lecteur-ecran-mobile.jpg",
+    "largeur": 1280,
+    "hauteur": 848,
     "auteur": "Mbengisu",
     "licence": "CC BY-SA 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:VBReader.jpg"
   },
   "traduction-universelle": {
     "fichier": "/musee3d/photos/traduction-universelle.jpg",
+    "largeur": 1280,
+    "hauteur": 853,
     "auteur": "European Parliament",
     "licence": "CC BY 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Headphones_used_for_simultaneous_interpretation_in_the_European_Parliament.jpg"
   },
   "exosquelette-coup-envoi": {
     "fichier": "/musee3d/photos/exosquelette-coup-envoi.jpg",
+    "largeur": 1280,
+    "hauteur": 960,
     "auteur": "Soltanbekova Gulsezim",
     "licence": "CC BY-SA 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:%D0%AD%D0%BA%D0%B7%D0%BE%D2%9B%D0%B0%D2%A3%D2%9B%D0%B0.jpg"
   },
   "arbitrage-video": {
     "fichier": "/musee3d/photos/arbitrage-video.jpg",
+    "largeur": 960,
+    "hauteur": 1522,
     "auteur": "Biser Todorov",
     "licence": "CC BY 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:VAR_by_BISO0074.jpg"
   },
   "jeux-paritaires": {
     "fichier": "/musee3d/photos/jeux-paritaires.jpg",
+    "largeur": 1280,
+    "hauteur": 960,
     "auteur": "Daieuxetdailleurs",
     "licence": "CC BY 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Athletics_at_the_2024_Summer_Olympics_%E2%80%93_Women%27s_100_metres_hurdles_semi-final_3_-_04.jpg"
   },
   "prothese-sensible": {
     "fichier": "/musee3d/photos/prothese-sensible.jpg",
+    "largeur": 960,
+    "hauteur": 1490,
     "auteur": "New York-air",
     "licence": "CC BY-SA 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:%22Cheetah_Extreme%22_prosthesis_by_Markus_Rehm,_2018.jpg"
   },
   "jeux-zero-carbone": {
     "fichier": "/musee3d/photos/jeux-zero-carbone.jpg",
+    "largeur": 1280,
+    "hauteur": 960,
     "auteur": "Ilan Costica",
     "licence": "CC0",
     "source": "https://commons.wikimedia.org/wiki/File:Stade_de_France_5_August_2024.jpg"
   },
   "paiement-mobile": {
     "fichier": "/musee3d/photos/paiement-mobile.jpg",
+    "largeur": 1000,
+    "hauteur": 667,
     "auteur": "Rosenfeld Media",
     "licence": "CC BY 2.0",
     "source": "https://commons.wikimedia.org/wiki/File:M-Pesa_on_Nokia_1100_20120430.jpg"
   },
   "alerte-seisme": {
     "fichier": "/musee3d/photos/alerte-seisme.jpg",
+    "largeur": 1280,
+    "hauteur": 960,
     "auteur": "Lesless",
     "licence": "CC BY-SA 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:%22%D0%A1%D0%B5%D0%B9%D1%81%D0%BC%D0%BE%D0%B3%D1%80%D0%B0%D1%84%22_Seismometer_in_Moscow_Institute_of_Physics_and_Technology_20260330_133932.jpg"
   },
   "ecole-ouverte": {
     "fichier": "/musee3d/photos/ecole-ouverte.jpg",
+    "largeur": 1280,
+    "hauteur": 960,
     "auteur": "Mike Lee",
     "licence": "CC BY 2.0",
     "source": "https://commons.wikimedia.org/wiki/File:A_class_with_One-Laptop-Per-Child_laptops.jpg"

@@ -1,11 +1,16 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { listerDefis, trouverDefi } from "./defis";
+import { listerDefis, titreDefis, trouverDefi } from "./defis";
 
 describe("défis de la Nuit de l'Info", () => {
   it("liste nos 5 défis, avec les identifiants attendus par la salle 3D", () => {
     expect(listerDefis().map((d) => d.id)).toEqual(["greenskill", "mcp", "ux", "tps", "cameleon"]);
+  });
+
+  it("titre la rubrique avec le nombre de défis des données", () => {
+    expect(titreDefis()).toBe("Nos 5 défis");
+    expect(titreDefis()).toBe(`Nos ${listerDefis().length} défis`);
   });
 
   it("trouve un défi par son id", () => {
