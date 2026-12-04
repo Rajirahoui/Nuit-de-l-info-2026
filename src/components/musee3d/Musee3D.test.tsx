@@ -62,9 +62,12 @@ describe("musée 3D de l'accueil", () => {
   it("affiche l'interface de la maquette : salles, vue liste, chargement", async () => {
     const { conteneur } = await monter(<Musee3D plan={PLAN} demarrer={vi.fn(async () => fauxMusee())} />);
     const salles = [...conteneur.querySelectorAll("nav[aria-label='Salles'] button")].map((b) => b.textContent);
-    expect(salles).toEqual(["Atrium", "Jeu", "Défis", "Boutique", "Santé", "Espace", "Numérique", "Climat", "Vue liste"]);
+    expect(salles).toEqual(["Atrium", "Jeu", "Défis", "Boutique", "Santé", "Espace", "Numérique", "Climat", "Toute la visite"]);
     expect(conteneur.querySelector("#loader")?.textContent).toContain("Accrochage des tableaux");
-    expect(conteneur.querySelector("canvas#scene")?.getAttribute("aria-label")).toContain("La vue liste donne accès aux mêmes œuvres sans 3D");
+    // le canvas nomme les salles de l'appli que le plan y range, et le bouton qui ouvre « Toute la visite » (#127)
+    const nom = conteneur.querySelector("canvas#scene")?.getAttribute("aria-label");
+    expect(nom).toBe("Visite en 3D du Musée 2046 : les salles atrium, sante, espace, numerique, climat, boutique, le casino des inventions et la salle des défis. Le bouton « Toute la visite » donne accès aux mêmes œuvres sans 3D.");
+    expect(conteneur.querySelector("#loader-list")?.textContent).toBe("Voir toute la visite en attendant");
     // avant le moteur, le HUD porte déjà le nom de la salle de l'appli accueillie dans l'atrium
     expect(conteneur.querySelector("#room-name")?.textContent).toBe("Atrium · salle atrium");
     // un canvas n'a pas de rôle : sans role="img", son nom n'est pas annoncé de façon fiable
@@ -150,7 +153,7 @@ describe("musée 3D de l'accueil", () => {
     const { conteneur } = await monter(<Musee3D plan={PLAN} demarrer={demarrer} />);
     await laisserDemarrer();
     expect(alerte).toHaveBeenCalledWith("Musée 3D indisponible, la vue liste reste accessible.", expect.any(Error));
-    expect(conteneur.querySelector("#open-list")?.textContent).toBe("Vue liste");
+    expect(conteneur.querySelector("#open-list")?.textContent).toBe("Toute la visite");
     // sans moteur, personne d'autre ne lève l'écran de chargement, qui recouvre tout le musée
     expect(conteneur.querySelector("#loader")?.hasAttribute("hidden")).toBe(true);
     // les crédits des photos et modèles 3D, que seul le moteur connaît, ne restent pas sur « Chargement… »
