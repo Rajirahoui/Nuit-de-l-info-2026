@@ -3,10 +3,10 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { messageCarte } from '@/lib/cartes/celebration';
-import { expliquer, nouvelleManche, repondre } from '@/lib/jeux/bluff/actions';
-import type { CarteBluff, Pari } from '@/lib/jeux/bluff/bluff';
-import type { ReponseCroupier } from '@/lib/jeux/croupier/actions';
+import { messageCarte } from '../../../lib/cartes/celebration';
+import { expliquer, nouvelleManche, repondre } from '../../../lib/jeux/bluff/actions';
+import type { CarteBluff, Pari } from '../../../lib/jeux/bluff/bluff';
+import type { ReponseCroupier } from '../../../lib/jeux/croupier/actions';
 import type { CarteMisable } from '../course/course';
 
 type Resultat = Awaited<ReturnType<typeof repondre>>;
