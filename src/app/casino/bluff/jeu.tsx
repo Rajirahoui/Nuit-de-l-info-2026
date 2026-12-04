@@ -38,6 +38,8 @@ export function Jeu({
   const [erreur, setErreur] = useState('');
   const [enAttente, demarrer] = useTransition();
   const titre = (id: string | null) => (id ? (titres[id] ?? id) : '');
+  // La fiche de la carte jouée : montrée après la réponse seulement, et si l'invention existe (#94).
+  const fiche = resultat?.etaitVraie && Object.keys(titres).find((id) => titres[id] === carte.titre);
   const peutMiser = cartes !== null && cartes.length > 0;
   // Après une défaite, la carte perdue peut avoir quitté la collection : on retombe sur la première qui reste.
   const miseValide = cartes?.some((c) => c.id === mise) ? mise : (cartes?.[0]?.id ?? '');
@@ -94,6 +96,11 @@ export function Jeu({
       {resultat ? (
         <>
           <p className="font-medium">{phrase(resultat)}</p>
+          {fiche && (
+            <Link className="w-fit underline" href={`/inventions/${fiche}`}>
+              Voir sa fiche au musée
+            </Link>
+          )}
           {resultat.carteGagnee && messageCarte(resultat.carteGagnee) && (
             <p className="text-lg font-bold">{messageCarte(resultat.carteGagnee)}</p>
           )}

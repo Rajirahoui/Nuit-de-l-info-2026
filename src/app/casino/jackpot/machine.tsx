@@ -1,8 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
-import type { Salle } from '@/lib/donnees/inventions';
-import { jackpot, tirerRouleaux, type CarteJackpot, type Resultat, type Rouleaux } from '@/lib/jeux/jackpot/jackpot';
+import type { Salle } from '../../../lib/donnees/inventions';
+import { jackpot, tirerRouleaux, type CarteJackpot, type Resultat, type Rouleaux } from '../../../lib/jeux/jackpot/jackpot';
 
 type Tirage = { rouleaux: Rouleaux; resultat: Resultat };
 
@@ -34,7 +35,10 @@ export function Machine({ musee, salles }: { musee: CarteJackpot[]; salles: Pick
               <ol className="flex w-full flex-col gap-2">
                 {tirage.resultat.visite.map((inv) => (
                   <li key={inv.id} className="rounded border p-3">
-                    <span className="font-medium">{inv.titre}</span> · {inv.annee}
+                    <Link className="font-medium underline" href={`/inventions/${inv.id}`}>
+                      {inv.titre}
+                    </Link>{' '}
+                    · {inv.annee}
                   </li>
                 ))}
               </ol>
