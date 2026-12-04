@@ -155,6 +155,7 @@ export async function construire(a) {
   }
 
   /* ===== SALLE DE JEU (nord-ouest) : roulette, machines à sous, blackjack, Roue du Temps, course d'inventions ===== */
+  let crewTick, raceTick;
   {
     const GH = 6;
     floor(M.carpet, -26, -28, -10, -10.4);
@@ -237,10 +238,10 @@ export async function construire(a) {
       const c = makeCroupier(i); c.g.position.set(x, 0, z); c.g.rotation.y = Math.atan2(lx - x, lz - z); scene.add(c.g); markClick(c.g, "ux"); crew.push(c); casinoCircles.push([x, z, 0.35]);
     });
     // geste du croupier : il distribue d'une main, regarde la table, respire
-    window.__crewTick = (t) => { if (reduceMotion) return; crew.forEach((c, i) => { const p = t * 0.9 + i * 1.9; c.body.scale.y = 1 + Math.sin(t * 1.6 + i) * 0.004; c.head.rotation.y = Math.sin(p * 0.45) * 0.28; c.head.rotation.x = 0.06 + Math.sin(p * 0.3) * 0.04; const a = c.arms[i % 2]; a.el.rotation.x = -0.95 + Math.max(0, Math.sin(p * 1.3)) * 0.35; a.sh.rotation.y = a.s * Math.sin(p * 1.3) * 0.12; }); };
+    crewTick = (t) => { if (reduceMotion) return; crew.forEach((c, i) => { const p = t * 0.9 + i * 1.9; c.body.scale.y = 1 + Math.sin(t * 1.6 + i) * 0.004; c.head.rotation.y = Math.sin(p * 0.45) * 0.28; c.head.rotation.x = 0.06 + Math.sin(p * 0.3) * 0.04; const a = c.arms[i % 2]; a.el.rotation.x = -0.95 + Math.max(0, Math.sin(p * 1.3)) * 0.35; a.sh.rotation.y = a.s * Math.sin(p * 1.3) * 0.12; }); };
     const raceState = { p: [0, 0, 0, 0, 0], v: [0, 0, 0, 0, 0], pause: 2 };
-    window.__raceTick = (dt) => { if (reduceMotion) return; if (raceState.pause > 0) { raceState.pause -= dt; if (raceState.pause <= 0) { raceState.p = [0, 0, 0, 0, 0]; raceState.v = [0.45, 0.35, 0.22, 0.12, 0.3].map((w2) => 0.12 + alea() * 0.12 + w2 * 0.3); } } else { let done = false; raceState.p = raceState.p.map((p2, i) => { const np = Math.min(1, p2 + raceState.v[i] * dt * (0.7 + alea() * 0.6)); if (np >= 1) done = true; return np; }); if (done) raceState.pause = 3.5; } tokens.forEach((tk, i) => (tk.position.x = -1.25 + raceState.p[i] * 2.45)); };
+    raceTick = (dt) => { if (reduceMotion) return; if (raceState.pause > 0) { raceState.pause -= dt; if (raceState.pause <= 0) { raceState.p = [0, 0, 0, 0, 0]; raceState.v = [0.45, 0.35, 0.22, 0.12, 0.3].map((w2) => 0.12 + alea() * 0.12 + w2 * 0.3); } } else { let done = false; raceState.p = raceState.p.map((p2, i) => { const np = Math.min(1, p2 + raceState.v[i] * dt * (0.7 + alea() * 0.6)); if (np >= 1) done = true; return np; }); if (done) raceState.pause = 3.5; } tokens.forEach((tk, i) => (tk.position.x = -1.25 + raceState.p[i] * 2.45)); };
   }
 
-  return { casinoTick, wheel, spindle, ball };
+  return { casinoTick, wheel, spindle, ball, crewTick, raceTick };
 }

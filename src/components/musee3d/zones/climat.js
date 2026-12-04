@@ -6,6 +6,7 @@ import * as THREE from "three";
 export async function construire(a) {
   const { M, V, ceiling, extraCircles, floor, hang, inv, place, plant, scene, strip, wall } = a;
   /* ===== CLIMAT & MOBILITÉ (sud-ouest) : salle claire sous verrière, éolienne au centre ===== */
+  const rotor = new THREE.Group();
   {
     const KH = 6.5;
     floor(M.oakFloor, -26, 2.4, -10, 20);
@@ -28,14 +29,13 @@ export async function construire(a) {
     turb.add(place(new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.0, 0.5, 48), new THREE.MeshStandardMaterial({ color: "#D9D2C5", roughness: 0.6 })), { position: V(0, 0.25, 0) }));
     turb.add(place(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.11, 3.6, 24), white), { position: V(0, 2.3, 0) }));
     turb.add(place(new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.32, 6, 16), white), { position: V(0, 4.15, 0.02), rotation: new THREE.Euler(Math.PI / 2, 0, 0) }));
-    const rotor = new THREE.Group(); rotor.position.set(0, 4.15, 0.24); turb.add(rotor);
+    rotor.position.set(0, 4.15, 0.24); turb.add(rotor);
     rotor.add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 14), white));
     for (let k = 0; k < 3; k++) { const bl2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.55, 0.025), white); bl2.geometry.translate(0, 0.82, 0); bl2.scale.set(1, 1, 1); const pv = new THREE.Group(); pv.rotation.z = (k * Math.PI * 2) / 3; pv.add(bl2); rotor.add(pv); }
-    window.__rotor = rotor;
     if (plant) [[-24.8, 3.4, 1.8], [-11.2, 3.2, 1.6], [-24.8, 19.0, 2.2], [-11.2, 19.0, 2.0], [-16.2, 9.2, 1.0], [-19.8, 12.8, 1.0], [-19.8, 9.2, 1.1], [-16.2, 12.8, 1.1]].forEach(([x, z, sc]) => { const p4 = plant.clone(); p4.scale.multiplyScalar(sc); p4.position.set(x, 0, z); scene.add(p4); extraCircles.push([x, z, 0.5]); });
     [[-22, 11], [-14, 11]].forEach(([x, z]) => { const pl = new THREE.PointLight("#FFF6EA", 12, 12, 2); pl.position.set(x, KH - 0.6, z); scene.add(pl); });
     extraCircles.push([-18, 11, 1.25]);
   }
 
-  return {};
+  return { rotor };
 }

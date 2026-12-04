@@ -61,7 +61,6 @@ export async function construire(a) {
 
   // tableaux du salon
   // Accrochage façon salon : grands formats à hauteur d'œil, petits formats variés au-dessus
-  const top = { noSpot: true, noCartel: true };
   hang(inv("smartphone"), "N", -5.7, -14, 2.65, 1.3, 2.0, { style: "ornate" });
   hang(inv("ia"), "N", 5.7, -14, 2.7, 2.4, 1.6, { style: "ornate" });
 
@@ -79,6 +78,7 @@ export async function construire(a) {
   if (!isTouch) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03; sun.shadow.radius = 5; sun.shadow.camera.near = 8; sun.shadow.camera.far = 26; }
 
   /* ===== ATRIUM D'ENTRÉE V9 : vrai jardin intérieur sous la verrière (arbres, massifs, bancs, coins salon) ===== */
+  let sway;
   {
     const [sofaM, armM, ottoM, sideM, vaseM, urnM, sconceM, succM2] = await Promise.all(["sofa", "armchair", "ottoman", "side_table", "ceramic_vase", "brass_urn", "wall_sconce", "succulent_pot"].map((k) => model([k], null)));
     const mk = Object.keys(manifest.models || {});
@@ -117,7 +117,7 @@ export async function construire(a) {
       add(new THREE.Mesh(new RoundedBoxGeometry(w, 0.5, d, 3, 0.04), stoneP), cx, 0.25, cz);
       add(new THREE.Mesh(new THREE.PlaneGeometry(w - 0.16, d - 0.16), soil), cx, 0.502, cz).rotation.x = -Math.PI / 2;
       const along2 = benchSide === "z" ? [cx, z2 + 0.22, w - 0.4, 0.42] : [x2 + 0.22, cz, 0.42, d - 0.4];
-      const seat = add(new THREE.Mesh(new RoundedBoxGeometry(along2[2], 0.06, along2[3], 2, 0.02), M.oakFloor), along2[0], 0.46, along2[1]);
+      add(new THREE.Mesh(new RoundedBoxGeometry(along2[2], 0.06, along2[3], 2, 0.02), M.oakFloor), along2[0], 0.46, along2[1]);
       treeK(tk, cx + (benchSide === "z" ? -w * 0.18 : -w * 0.05), cz + (benchSide === "z" ? -d * 0.08 : -d * 0.18), th, 0.5);
       [[0.32, 0.3], [-0.36, 0.28], [0.36, -0.3], [-0.1, -0.34], [0.05, 0.05]].forEach(([fx, fz], k) => shrub(cx + fx * w, cz + fz * d, k === 4 ? 1.5 : 1.0 + (k % 2) * 0.35, 0.5));
       extraRects.push([x1 - 0.05, z1 - 0.05, x2 + 0.05 + (benchSide === "x" ? 0.45 : 0), z2 + 0.05 + (benchSide === "z" ? 0.45 : 0)]);
@@ -144,8 +144,8 @@ export async function construire(a) {
     const shaftMat = new THREE.MeshBasicMaterial({ map: tex(shc2), transparent: true, opacity: isTouch ? 0.05 : 0.075, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
     [[-5, -9, 0.2], [-1.5, -6, 0.15], [3, -8, 0.22], [5.5, -1, 0.18], [-4, 1.5, 0.2], [1.5, 3, 0.16]].forEach(([x, z, tilt], i) => { const sp2 = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 7.2), shaftMat); sp2.position.set(x, 3.5, z); sp2.rotation.set(0, 0.6 + i * 0.9, tilt); scene.add(sp2); });
     // les feuillages bougent très légèrement (courant d'air sous la verrière)
-    window.__sway = (t) => { if (reduceMotion) return; greenery.forEach((o, i) => { o.rotation.z = Math.sin(t * 0.6 + i) * 0.006; }); };
+    sway = (t) => { if (reduceMotion) return; greenery.forEach((o, i) => { o.rotation.z = Math.sin(t * 0.6 + i) * 0.006; }); };
   }
 
-  return { hourHand, minHand };
+  return { hourHand, minHand, sway };
 }
