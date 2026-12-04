@@ -23,3 +23,15 @@ it('renvoie la session renouvelée au navigateur', async () => {
   expect(reponse.cookies.get('session')?.value).toBe('neuve');
   expect(reponse.headers.get('cache-control')).toBe('no-store');
 });
+
+it("répond 404 (page introuvable) pour une fiche de la boutique qui n'existe pas, avant l'affichage (#97)", async () => {
+  const reponse = await proxy(new NextRequest('http://localhost/boutique/999'));
+  expect(reponse.headers.get('x-middleware-rewrite')).toContain('/boutique-introuvable');
+  expect(getClaims).not.toHaveBeenCalled();
+});
+
+it('laisse passer les vraies fiches de la boutique', async () => {
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '');
+  const reponse = await proxy(new NextRequest('http://localhost/boutique/342976'));
+  expect(reponse.headers.get('x-middleware-rewrite')).toBeNull();
+});

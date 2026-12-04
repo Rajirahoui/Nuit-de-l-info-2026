@@ -3,6 +3,10 @@ import chaussettesJson from "./decathlon/chaussettes.json";
 import {
   CHAUSSETTES,
   avisDe,
+  estEpuise,
+  guideTaillesDe,
+  lienDecathlon,
+  produitInconnu,
   VELO,
   gabaritDe,
   listerProduits,
@@ -57,9 +61,70 @@ describe("taillesDe", () => {
 });
 
 describe("prixDe", () => {
-  it("donne le prix le plus bas et le plus haut de tous les modèles", () => {
-    expect(prixDe(trouverProduit(CHAUSSETTES)!)).toEqual({ min: 3, max: 3.99 });
+  it("donne le prix le plus bas et le plus haut des tailles disponibles", () => {
     expect(prixDe(trouverProduit(VELO)!)).toEqual({ min: 1149.99, max: 1149.99 });
+  });
+
+  it("ignore le lot noir à 3 € : toutes ses tailles sont épuisées", () => {
+    expect(prixDe(trouverProduit(CHAUSSETTES)!)).toEqual({ min: 3.79, max: 3.99 });
+  });
+
+  it("garde tous les prix si plus rien n'est disponible", () => {
+    const toutEpuise = { ...chaussettes, models: [chaussettes.models[0]] };
+    expect(prixDe(toutEpuise)).toEqual({ min: 3, max: 3 });
+  });
+});
+
+describe("estEpuise", () => {
+  it("dit qu'un modèle est épuisé quand aucune de ses tailles n'est disponible", () => {
+    expect(chaussettes.models.map(estEpuise)).toEqual([true, false, false, false]);
+  });
+});
+
+describe("lienDecathlon", () => {
+  it("complète une adresse relative du JSON avec decathlon.fr", () => {
+    expect(lienDecathlon("p-a/chaussettes-de-sport-hautes-rs-100/_/N-0?mc=962376")).toBe(
+      "https://www.decathlon.fr/p-a/chaussettes-de-sport-hautes-rs-100/_/N-0?mc=962376",
+    );
+    expect(lienDecathlon("/p/x")).toBe("https://www.decathlon.fr/p/x");
+  });
+
+  it("laisse une adresse complète telle quelle, et ne donne rien sans adresse", () => {
+    expect(lienDecathlon("https://cdn.decathlon-share.com/notice.pdf")).toBe("https://cdn.decathlon-share.com/notice.pdf");
+    expect(lienDecathlon(null)).toBeUndefined();
+    expect(lienDecathlon("")).toBeUndefined();
+  });
+});
+
+describe("guideTaillesDe", () => {
+  it("lit les tranches et le conseil du guide des tailles du JSON Decathlon", () => {
+    const guide = guideTaillesDe(trouverProduit(VELO)!)!;
+    expect(guide.lignes).toEqual([
+      { taille: "XS", min: 154, max: 165 },
+      { taille: "S", min: 165, max: 173 },
+      { taille: "M", min: 173, max: 180 },
+      { taille: "L", min: 180, max: 188 },
+      { taille: "XL", min: 188, max: 200 },
+    ]);
+    expect(guide.conseil).toMatch(/entre 2 tailles, en prenant la plus petite/);
+  });
+
+  it("ne donne rien quand le JSON n'a pas de guide des tailles", () => {
+    expect(guideTaillesDe(trouverProduit(CHAUSSETTES)!)).toBeUndefined();
+  });
+});
+
+describe("produitInconnu", () => {
+  it("repère une adresse de fiche qui ne correspond à aucun produit", () => {
+    expect(produitInconnu("/boutique/999")).toBe(true);
+    expect(produitInconnu("/boutique/999/")).toBe(true);
+  });
+
+  it("laisse passer les vrais produits et les autres pages", () => {
+    expect(produitInconnu(`/boutique/${VELO}`)).toBe(false);
+    expect(produitInconnu(`/boutique/${CHAUSSETTES}/`)).toBe(false);
+    expect(produitInconnu("/boutique")).toBe(false);
+    expect(produitInconnu("/salles/sport")).toBe(false);
   });
 });
 

@@ -48,6 +48,8 @@ export function BlocsNiveau2({ supermodelId }: { supermodelId: string }) {
             ))}
           </tbody>
         </table>
+        {guideTailles.conseil && <p>Le conseil de Decathlon : {guideTailles.conseil}</p>}
+        {guideTailles.remarque && <p className="text-sm">{guideTailles.remarque}</p>}
         <ChercheurTaille supermodelId={supermodelId} mesure={guideTailles.mesure} />
       </Bloc>
 
