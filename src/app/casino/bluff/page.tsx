@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { connection } from 'next/server';
-import { chercher, listerSalles } from '@/lib/donnees/inventions';
-import { nouvelleManche } from '@/lib/jeux/bluff/actions';
-import { clientVisiteur, joueurConnecte } from '@/lib/supabase/serveur';
+import { chercher, listerSalles } from '../../../lib/donnees/inventions';
+import { nouvelleManche } from '../../../lib/jeux/bluff/actions';
+import { clientVisiteur, joueurConnecte } from '../../../lib/supabase/serveur';
 import { trierCartes } from '../collection/cartes';
 import type { CarteMisable } from '../course/course';
 import { Jeu } from './jeu';
@@ -27,7 +27,7 @@ export default function BluffPage() {
 
 // La carte est tirée à chaque requête : on attend la requête avant de lire le hasard,
 // sinon Next figerait la carte au build (cacheComponents). La règle du jeu est dans lib/jeux/bluff.
-async function PremiereCarte() {
+export async function PremiereCarte() {
   await connection();
   const salles = Object.fromEntries(listerSalles().map((s) => [s.id, s.nom]));
   // Seuls les titres partent au navigateur, pour nommer la carte gagnée (pas les textes : GreenSkill #30).
