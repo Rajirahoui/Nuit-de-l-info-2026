@@ -19,6 +19,7 @@ import { construire as zone_jeu } from "../zones/jeu.js";
 import { construire as zone_boutique } from "../zones/boutique.js";
 import { construire as zone_numerique } from "../zones/numerique.js";
 import { construire as zone_climat } from "../zones/climat.js";
+import { lienDe } from "../plan/liens";
 
 export async function demarrerMusee(canvasEl, plan, rappels = {}) {
 const ac = new AbortController();
@@ -106,9 +107,27 @@ const ID_APPLI = { crispr: "crispr-cas9", arn: "vaccins-arnm", alphafold: "alpha
 const SALLE_DU_THEME = { "Santé": "sante", Communication: "numerique", Fabrication: "numerique", Climat: "climat", "Énergie": "climat", "Mobilité": "climat", Espace: "espace", Science: "espace" };
 function lienPour(id) {
   const it = byId[id]; if (!it) return null;
+  if (it.lien) return it.lien;
   if (it.kind === "invention") return ID_APPLI[id] ? `/inventions/${ID_APPLI[id]}` : `/salles/${SALLE_DU_THEME[it.theme] || ""}`.replace(/\/$/, "");
   if (it.kind === "defi") return id === "ux" ? "/casino/course" : `/defis/${id}`;
   return "/boutique";
+}
+// Éléments du plan (plan/types.ts) traduits au format des cadres de la maquette, enregistrés pour le clic, l'étiquette et ?voir=
+const PALETTES = { Commune: ["#24312A", "#3E5A49", "#9CC5A1", "#F4EFE7"], Rare: ["#1A2A44", "#2F4C7A", "#8EB4FF", "#F4EFE7"], "Épique": ["#2E1A44", "#55307A", "#C59BFF", "#F4EFE7"], "Légendaire": ["#3A2A0E", "#7A5A1C", "#F5B301", "#F4EFE7"], Mythique: ["#2A0E14", "#6B1424", "#F5B301", "#F4EFE7"] };
+const MOTIFS_INVENTION = ["phone", "helix", "rocket", "vial", "battery", "waves", "atom", "heart", "leaf", "gears"];
+const MOTIF_DEFI = { greenskill: "leaf", mcp: "plug", ux: "cards", tps: "gears", cameleon: "chameleon" };
+function versItem(e) {
+  if (!e || !e.type) return e;
+  const id = e.type === "salle" || e.type === "jeu" ? `${e.type}-${e.id}` : e.id;
+  const base = { id, lien: lienDe(e), name: e.titre ?? e.nom, pal: PALETTES[e.grade] ?? PALETTES.Rare, motif: MOTIFS_INVENTION[hashStr(id) % MOTIFS_INVENTION.length] };
+  const it = e.type === "invention" ? { ...base, kind: "invention", year: e.annee, grade: e.grade, theme: "" }
+    : e.type === "defi" ? { ...base, kind: "defi", goal: e.objectif, motif: MOTIF_DEFI[e.id] ?? "cards" }
+    : e.type === "salle" ? { ...base, kind: "salle", sub: e.accroche }
+    : e.type === "jeu" ? { ...base, kind: "jeu", sub: "Casino des inventions", motif: "cards" }
+    : { ...base, kind: "produit", rayon: "Boutique Decathlon", motif: "backpack" };
+  byId[id] = it;
+  if (e.type === "invention" && e.image) IMG[id] = e.image;
+  return it;
 }
 const ZONE_VERS_SALLE = { atrium: "hall", numerique: "comm" }, SALLE_VERS_ZONE = { hall: "atrium", comm: "numerique" };
 
@@ -499,7 +518,8 @@ async function build3D(saved) {
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(iw + 2 * pr.F + 0.16, ih + 2 * pr.F + 0.16), FR.shadow); sh.position.set(0.0, -0.04, 0.0015); grp.add(sh);
     return F;
   }
-  function hang(item, side, x, z, y, w, h, opts = {}) {
+  function hang(element, side, x, z, y, w, h, opts = {}) {
+    const item = versItem(element);
     const o = WALL[side], grp = new THREE.Group(), off = opts.offset ?? 0.13;
     const shape = opts.shape || "rect", style = opts.style || "ornate";
     const F = opts.legacy ? buildFrame(grp, shape, style, w, h) : buildFrame7(grp, shape, style, w, h);
@@ -510,7 +530,7 @@ async function build3D(saved) {
     art.position.z = opts.legacy ? 0.045 : 0.012; grp.add(art);
     (paintMeshes[item.id] ||= []).push({ mesh: art, aspect: w / h, fallback });
     // cartel
-    const sub = item.kind === "invention" ? `${item.year} · ${item.grade}` : item.kind === "defi" ? `Défi · objectif ${item.goal}` : item.rayon;
+    const sub = item.sub ?? (item.kind === "invention" ? `${item.year} · ${item.grade}` : item.kind === "defi" ? `Défi · objectif ${item.goal}` : item.rayon);
     const plaque = textCanvas([{ text: item.name, font: '600 30px "Fraunces", Georgia, serif', color: "#1C1917", y: 44 }, { text: sub, font: '600 22px "Inter", system-ui, sans-serif', color: "#57534E", y: 92 }], 560, 130, { bg: "#F4F0E8" });
     const plaqueEdge = new THREE.MeshStandardMaterial({ color: "#E9E4DA", roughness: 0.4 }), plaqueFace = new THREE.MeshStandardMaterial({ map: tex(plaque), roughness: 0.35 });
     const cartel = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.0975, 0.008), [plaqueEdge, plaqueEdge, plaqueEdge, plaqueEdge, plaqueFace, plaqueEdge]);
@@ -540,7 +560,7 @@ async function build3D(saved) {
 
   /* ===== Outils partagés (la boutique V9 est construite plus bas) ===== */
   function productTag(item, x, y, z, rotY) { const c = textCanvas([{ text: item.name, font: '700 34px "Inter", system-ui, sans-serif', color: "#1C1917", y: 46 }, { text: `${item.coins} coins · voir la fiche`, font: '600 28px "Inter", system-ui, sans-serif', color: "#1F5FBF", y: 98 }], 640, 140, { bg: "#FFFFFF" }); const m = sign(c, 0.8, 0.175, x, y, z, rotY, { metalness: 0, transparent: false }); m.userData.item = item.id; clickables.push(m); }
-  const markClick = (obj, id) => obj.traverse((m) => { if (m.isMesh) { m.userData.item = id; clickables.push(m); } });
+  const markClick = (obj, cible) => { const id = typeof cible === "object" ? versItem(cible).id : cible; obj.traverse((m) => { if (m.isMesh) { m.userData.item = id; clickables.push(m); } }); };
   // bancs devant les défis
   const bench = await model(["bench", "banc"], 0.89); if (bench) [[-19.6, -7.2, 0], [-19.6, -0.8, Math.PI], [-13.0, -4, Math.PI / 2]].forEach(([x, z, r], i) => { const b = i ? bench.clone() : bench; b.position.set(x, 0, z); b.rotation.y = r; scene.add(b); });
   const plant = await model(["plant"], 0.95);
@@ -616,7 +636,7 @@ async function build3D(saved) {
   const extraCircles = [], extraRects = [];
 
   /* ===== Zones : une par fichier (src/components/musee3d/zones/), construites dans cet ordre ===== */
-  const a = { LOGO_W, M, V, add, alea, blockers, bust, byId, canvas, casinoCircles, ceiling, clickables, extraCircles, extraRects, floor, floors, hang, inv, isTouch, logoCanvas, manifest, markClick, model, normalFrom, place, plant, productTag, reduceMotion, rng, scene, sign, strip, tex, textCanvas, wall, worldUV };
+  const a = { plan, LOGO_W, M, V, add, alea, blockers, bust, byId, canvas, casinoCircles, ceiling, clickables, extraCircles, extraRects, floor, floors, hang, inv, isTouch, logoCanvas, manifest, markClick, model, normalFrom, place, plant, productTag, reduceMotion, rng, scene, sign, strip, tex, textCanvas, wall, worldUV };
   for (const construire of [zone_atrium, zone_defis, zone_sante, zone_espace, zone_jeu, zone_boutique, zone_numerique, zone_climat]) Object.assign(a, await construire(a));
   const { hourHand, minHand, colPos, orbits, casinoTick, wheel, spindle, ball } = a;
 
