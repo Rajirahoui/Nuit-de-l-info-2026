@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LIMITES, commeDonnee, ecriture, jetonValide, moderer } from "./securite";
+import { LIMITES, codeConfirmation, codeValide, commeDonnee, ecriture, jetonValide, moderer } from "./securite";
 
 const JETON = "jeton-de-test-assez-long-pour-le-musee";
 const env = { MCP_JETON: JETON };
@@ -93,5 +93,32 @@ describe("commeDonnee", () => {
     const balise = commeDonnee(piege);
     expect(balise.match(/<\/?texte_visiteur>/g)).toHaveLength(2);
     expect(balise).toContain("[balise retirée]");
+  });
+});
+
+describe("codeConfirmation et codeValide (#91)", () => {
+  const SECRET = "secret-de-test-assez-long-pour-signer";
+  const args = { theme: "climat", duree_minutes: 10, public_vise: "collégien" };
+  const t0 = Date.UTC(2026, 11, 4, 3, 0);
+
+  it("accepte le code pour les mêmes arguments, quel que soit leur ordre", () => {
+    const code = codeConfirmation(SECRET, "composer_visite", args, t0);
+    const memes = { public_vise: "collégien", duree_minutes: 10, theme: "climat" };
+    expect(codeValide(code, SECRET, "composer_visite", memes, t0 + 60_000)).toBe(true);
+  });
+
+  it("refuse un code modifié, d'autres arguments, un autre tool ou un autre secret", () => {
+    const code = codeConfirmation(SECRET, "composer_visite", args, t0);
+    const modifie = code.slice(0, -1) + (code.endsWith("0") ? "1" : "0");
+    expect(codeValide(modifie, SECRET, "composer_visite", args, t0)).toBe(false);
+    expect(codeValide(code, SECRET, "composer_visite", { ...args, duree_minutes: 240 }, t0)).toBe(false);
+    expect(codeValide(code, SECRET, "proposer_invention", args, t0)).toBe(false);
+    expect(codeValide(code, "un-autre-secret-assez-long-aussi", "composer_visite", args, t0)).toBe(false);
+    expect(codeValide("n'importe quoi", SECRET, "composer_visite", args, t0)).toBe(false);
+  });
+
+  it("refuse un code périmé (plus de 10 minutes)", () => {
+    const code = codeConfirmation(SECRET, "composer_visite", args, t0);
+    expect(codeValide(code, SECRET, "composer_visite", args, t0 + 10 * 60_000 + 1)).toBe(false);
   });
 });
