@@ -22,7 +22,7 @@ import { canvas, casinoCarpet, concrete, darkPlanks, hashStr, lightPlanks, marbl
 import { fermerPanneau, ouvrirPanneau } from "../panneaux";
 import { lienDe } from "../plan/liens";
 import { creerCadence } from "./cadence";
-import { HALL, nomDeSalle, prochaineSalle, sallesVisibles } from "./salles";
+import { HALL, conseilsAudioguide, nomDeSalle, prochaineSalle, sallesVisibles } from "./salles";
 import { regrouperFaces } from "./geometrie";
 
 export async function demarrerMusee(canvasEl, plan, rappels = {}) {
@@ -726,16 +726,8 @@ async function build3D() {
   on(window, "keyup", (e) => keys.delete(e.code));
   on(window, "blur", () => keys.clear());
 
-  const TIPS = [
-    ["Au nord-ouest, la salle de jeu : roulette, machines à sous, blackjack des dates et course d’inventions.", "jeu"],
-    ["Au nord-est, Communication & Fabrication : robot collaboratif, Raspberry Pi, 5G et imprimante 3D.", "comm"],
-    ["Au sud-ouest, Climat & Mobilité, sous sa verrière : train à hydrogène, capture du CO₂, éoliennes en mer.", "climat"],
-    ["Au nord, sous l’horloge, l’aile Santé : CRISPR, le vaccin à ARN, AlphaFold et l’organe imprimé de 2045.", "sante"],
-    ["Au sud, derrière toi en entrant, l’aile Espace & Énergie : le premier trou noir photographié, James-Webb et la fusion.", "espace"],
-    ["À l’ouest, la salle sombre des cinq défis de la Nuit de l’Info.", "defis"],
-    ["À l’est, la boutique Decathlon, partenaire du défi Caméléon : chaque fiche produit s’adapte à l’article.", "boutique"],
-    ["Ici, dans l’atrium, la salle Société : le paiement par SMS, le vélo en libre-service et l’école ouverte de 2030.", "hall"],
-  ];
+  // L'audioguide ne cite que ce que le plan accroche dans chaque salle (#127), plus jamais les inventions de la maquette absentes du musée.
+  const TIPS = conseilsAudioguide(plan.zones, (salle) => ROOMS[salle].label);
   let tipI = 0, tipRoom = null;
   function guide() { const [txt, room] = TIPS[tipI++ % TIPS.length]; tipRoom = room; $("#bubble-text").textContent = txt; $("#bubble").hidden = false; }
   on($("#bubble-close"), "click", () => ($("#bubble").hidden = true));

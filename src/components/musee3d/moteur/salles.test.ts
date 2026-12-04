@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { APPROCHE, HALL, nomDeSalle, prochaineSalle, sallesVisibles, type Porte } from "./salles";
+import type { ZonePlan } from "../plan/types";
+import { APPROCHE, HALL, conseilsAudioguide, nomDeSalle, prochaineSalle, sallesVisibles, type Porte } from "./salles";
 
 // Les portes du musée : une par salle, toutes sur l'atrium (positions de demarrer.js).
 const portes = (ouvertes: Record<string, number> = {}): Porte[] => [
@@ -94,5 +95,38 @@ describe("noms des salles (#127)", () => {
     expect(nomDeSalle("comm", zones, "Communication")).toBe("Communication");
     expect(nomDeSalle("espace", zones, "Aile Espace")).toBe("Aile Espace");
     expect(nomDeSalle("constructor", zones, "Ailleurs")).toBe("Ailleurs");
+  });
+});
+
+describe("audioguide (#127)", () => {
+  const invention = (id: string, titre: string) => ({ type: "invention" as const, id, titre, annee: 2020, grade: "Rare" as const, image: null, credit: null });
+  const sante: ZonePlan = {
+    nom: "Santé",
+    cadres: [invention("a", "A"), invention("b", "B"), invention("c", "C"), invention("d", "D"), invention("e", "E"), { type: "salle", id: "sante", nom: "Santé", accroche: "" }],
+    objets: [invention("hors-mur", "Hors du mur")],
+  };
+  const conseils = conseilsAudioguide(
+    {
+      sante,
+      atrium: { nom: "Société", cadres: [invention("p", "Paiement mobile"), { type: "salle", id: "societe", nom: "Société", accroche: "" }], objets: [] },
+      jeu: { nom: "Salle de jeu", cadres: [], objets: [{ type: "jeu", id: "course", nom: "Course" }, { type: "jeu", id: "bluff", nom: "Bluff" }] },
+      defis: { nom: "Salle des défis", cadres: [{ type: "defi", id: "ux", nom: "UX", objectif: "Podium" }], objets: [] },
+    },
+    (salle) => `[${salle}]`,
+  );
+
+  it("un conseil par salle, dans l'ordre du tour, avec la salle où aller", () => {
+    expect(conseils.map(([, salle]) => salle)).toEqual(["jeu", "comm", "climat", "sante", "espace", "defis", "boutique", HALL]);
+  });
+
+  it("cite au plus quatre œuvres accrochées, sans le cartel ni ce qui reste hors du mur", () => {
+    expect(conseils[3][0]).toBe("[sante], au nord, sous l’horloge : A, B, C et D.");
+    expect(conseils[7][0]).toBe("[hall], ici même : Paiement mobile.");
+    expect(conseils[5][0]).toBe("[defis], à l’ouest : UX.");
+  });
+
+  it("cite les jeux du casino, et seulement la direction d'une salle vide", () => {
+    expect(conseils[0][0]).toBe("[jeu], au nord-ouest : Course et Bluff.");
+    expect(conseils[1][0]).toBe("[comm], au nord-est.");
   });
 });

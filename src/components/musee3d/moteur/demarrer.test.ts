@@ -839,7 +839,7 @@ describe("moteur du musée 3D", () => {
     expect(conteneur.querySelector("#room-name")?.textContent).toBe("Espace");
   }, 60_000);
 
-  it("nomme les salles comme l'appli (#127)", async () => {
+  it("nomme les salles comme l'appli et l'audioguide ne cite que ce qui est accroché (#127)", async () => {
     const { conteneur } = await lancer((q) => q.includes("reduce"));
     // HUD et annonce aux lecteurs d'écran : le nom de la salle de l'appli
     cam(0, -20, 0);
@@ -859,6 +859,20 @@ describe("moteur du musée 3D", () => {
     expect(carte.map((t) => t.textContent)).toEqual(salles);
     expect(carte.every((t) => Number(t.getAttribute("font-size")) <= 1.5)).toBe(true);
     await clic(conteneur.querySelector("#close-plan"));
+    // audioguide : huit conseils, un par salle, qui ne citent que des œuvres du plan
+    const conseils: string[] = [];
+    for (let i = 0; i < 8; i++) {
+      touche("KeyE");
+      conseils.push(conteneur.querySelector("#bubble-text")?.textContent ?? "");
+    }
+    const titres = PLAN.zones.sante.cadres.flatMap((e) => (e.type === "invention" ? [e.titre] : [])).slice(0, 4);
+    expect(conseils).toContain(`Santé, au nord, sous l’horloge : ${titres.slice(0, -1).join(", ")} et ${titres.at(-1)}.`);
+    expect(conseils.join(" ")).not.toMatch(/organe|Raspberry|5G|trou noir|hydrogène|Communication/i);
+    expect(conseils.find((c) => c.startsWith("Casino des inventions"))).toContain("Course d'inventions");
+    // « Y aller » mène à la salle du conseil
+    await clic(conteneur.querySelector("#bubble-go"));
+    await images(2);
+    expect(conteneur.querySelector("#room-name")?.textContent).toBe("Atrium · salle Société");
   }, 60_000);
 
   it("plan et carte postale : Échap les referme et rend le focus d'où l'on venait", async () => {
