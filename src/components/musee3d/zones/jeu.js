@@ -143,7 +143,8 @@ export async function construire(a) {
   }
   // (V8) la végétation de l'atrium est construite plus bas
   function casinoTick(dt, t) {
-    const blink = Math.floor(t * 3) % 2 === 0;
+    // mouvement réduit : les ampoules restent allumées une sur deux, sans clignoter
+    const blink = reduceMotion || Math.floor(t * 3) % 2 === 0;
     for (const sm of slots) {
       sm.bA.forEach((b) => (b.material = blink ? bulbOn : bulbOff)); sm.bB.forEach((b) => (b.material = blink ? bulbOff : bulbOn));
       if (reduceMotion) continue;

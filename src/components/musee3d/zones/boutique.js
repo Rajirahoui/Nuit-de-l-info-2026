@@ -5,7 +5,7 @@ import * as THREE from "three";
 
 /** Construit la zone dans la scène ; reçoit le moteur commun (`Atelier`), rend ce que la boucle anime. */
 export async function construire(a) {
-  const { LOGO_W, M, V, add, byId, canvas, ceiling, clickables, extraCircles, extraRects, floor, logoCanvas, markClick, model, normalFrom, place, plant, productTag, rng, scene, sign, strip, tex, textCanvas, wall } = a;
+  const { LOGO_W, M, V, add, byId, canvas, ceiling, clickables, extraCircles, extraRects, floor, lampes, logoCanvas, markClick, model, normalFrom, place, plantes, productTag, rng, scene, sign, strip, tex, textCanvas, wall } = a;
   /* ===== BOUTIQUE SPORT V9 : vrai magasin de sport (18 × 14 m), gondoles, îlots, bacs à ballons, estrade camping, vélos, caisses ===== */
   {
     const SX1 = 10, SX2 = 28, SZ1 = -10, SZ2 = 4, SH2 = 5;
@@ -39,7 +39,7 @@ export async function construire(a) {
     const ledMat = new THREE.MeshStandardMaterial({ color: "#FFFFFF", emissive: "#FFF8EE", emissiveIntensity: 1.1 });
     for (let z = -8; z <= 2.5; z += 2.6) { add(new THREE.Mesh(new THREE.BoxGeometry(SX2 - SX1 - 2, 0.06, 0.14), ledMat), (SX1 + SX2) / 2, SH2 - 0.25, z); for (const x of [SX1 + 2, (SX1 + SX2) / 2, SX2 - 2]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.22, 4), darkMetal), x, SH2 - 0.11, z); }
     const shopRect = new THREE.RectAreaLight("#FFF8F0", 1.5, SX2 - SX1 - 2, SZ2 - SZ1 - 2); shopRect.position.set((SX1 + SX2) / 2, SH2 - 0.3, (SZ1 + SZ2) / 2); shopRect.lookAt((SX1 + SX2) / 2, 0, (SZ1 + SZ2) / 2); scene.add(shopRect);
-    [[14, -5], [20, -5], [25, -1]].forEach(([x, z]) => { const pl = new THREE.PointLight("#FFF6EC", 14, 12, 2); pl.position.set(x, SH2 - 0.7, z); scene.add(pl); });
+    lampes([[14, -5], [20, -5], [25, -1]], SH2 - 0.7, "#FFF6EC", 14, 12);
 
     // --- modèles réels (V9) : sacs, tentes, vélos, ballons, fitness… (CC BY / CC BY-SA, crédités dans « Toute la visite ») ---
     const P9 = {};
@@ -269,7 +269,7 @@ export async function construire(a) {
       const w9 = Math.max(1.3, t9.length * 0.13); for (const ry of [0, Math.PI]) sign(c9, w9, 0.32, x, 3.95, z + (ry ? -0.012 : 0.012), ry, { metalness: 0, transparent: false });
       [-w9 / 2 + 0.08, w9 / 2 - 0.08].forEach((dx) => add(new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, SH2 - 4.11, 4), darkMetal), x + dx, (SH2 + 4.11) / 2, z));
     });
-    if (plant) [[10.8, 3.4], [10.75, -7.0]].forEach(([x, z]) => { const p5 = plant.clone(); p5.scale.multiplyScalar(1.5); p5.position.set(x, 0, z); scene.add(p5); extraCircles.push([x, z, 0.45]); });
+    plantes([[10.8, 3.4], [10.75, -7.0]], 1.5, 0.45);
     flushInst();
   }
 
