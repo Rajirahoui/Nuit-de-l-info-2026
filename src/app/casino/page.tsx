@@ -3,17 +3,12 @@ import Link from "next/link";
 
 export const metadata: Metadata = { title: "Casino des inventions" };
 
-/** Les jeux du casino : chacun mise des cartes d'inventions, jamais d'argent. */
+/** Les jeux du casino : chacun mise des cartes d'inventions, jamais d'argent. La roulette n'est pas listée : on la trouve dans la salle de jeu du musée 3D (#117). */
 export const JEUX = [
   {
     href: "/casino/course",
     nom: "Course d'inventions",
     texte: "Quatre inventions s'affrontent, cotes affichées. Le croupier IA te donne un indice, puis t'explique la course.",
-  },
-  {
-    href: "/casino/roulette",
-    nom: "Roulette des inventions",
-    texte: "Mise une carte sur rouge, noir ou un numéro. La couleur fait monter ta carte d'un grade, le numéro en rapporte 5.",
   },
   {
     href: "/casino/bluff",
