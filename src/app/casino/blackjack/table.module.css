@@ -1,0 +1,9 @@
+/* La table du blackjack : chaque carte piochée arrive retournée, puis se retourne face visible. */
+@media (prefers-reduced-motion: no-preference) {
+  .carte { animation: retourne 0.45s ease-out both }
+}
+@keyframes retourne {
+  from { transform: perspective(600px) rotateY(90deg) translateY(-12px); opacity: 0.4 }
+  to { transform: none; opacity: 1 }
+}
+.tapis { background: radial-gradient(ellipse at center, #1f7a46 0%, #0f4d2b 100%) }
