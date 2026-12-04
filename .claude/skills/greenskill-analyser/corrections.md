@@ -142,6 +142,26 @@ const parId = new Map(inventions.map((i) => [i.id, i]));
 for (const carte of cartes) afficher(parId.get(carte.invention_id));
 ```
 
+## `listes-imbriquees-dans-le-jsx`
+
+Des listes imbriquées dans le JSX affichent des éléments ; ce n'est pas forcément un calcul quadratique. Pour une petite liste bornée, garder le rendu et ignorer la détection. Pour une grande liste, paginer ou ne rendre que les éléments visibles.
+
+**Avant**
+```tsx
+{lots.map((lot) => (
+  <section key={lot.id}>
+    {lot.couleurs.map((couleur) => <span key={couleur}>{couleur}</span>)}
+  </section>
+))}
+```
+
+**Après** : si les listes sont petites et bornées, le rendu est déjà proportionnel au nombre d'éléments affichés. Ignorer cette détection dans `.greenskill/statuts.json` plutôt que changer le JSX sans gain.
+```json
+{
+  "listes-imbriquees-dans-le-jsx:src/components/Grille.tsx:12": "ignoree"
+}
+```
+
 ## `chaine-concatenee-dans-une-boucle`
 
 Chaque `+=` ou `s = s + …` recrée toute la chaîne.
