@@ -28,7 +28,7 @@ export function Navigation() {
 export function Menu({ chemin }: { chemin: string }) {
   return (
     <nav aria-label="Menu principal">
-      <ul className="flex flex-wrap gap-x-2">
+      <ul className="flex flex-wrap gap-x-1">
         {SECTIONS.map((s) => {
           const actif = estActif(s.href, chemin);
           return (
@@ -36,7 +36,7 @@ export function Menu({ chemin }: { chemin: string }) {
               <Link
                 href={s.href}
                 aria-current={actif ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center rounded px-2 underline-offset-4 hover:underline ${actif ? "font-semibold underline" : ""}`}
+                className={`inline-flex min-h-11 items-center rounded-lg px-4 font-semibold underline-offset-4 ${actif ? "bg-gold text-ink" : "text-white hover:underline"}`}
               >
                 {s.libelle}
               </Link>
