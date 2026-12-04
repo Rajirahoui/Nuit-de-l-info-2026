@@ -7,7 +7,7 @@ import Accueil from "./page";
 vi.mock("../components/musee3d/Musee3D", () => ({
   Musee3D: ({ plan }: { plan: PlanMusee }) => {
     const elements = Object.values(plan.zones).flatMap((z) => [...z.cadres, ...z.objets]);
-    return <div data-testid="musee3d" data-inventions={elements.filter((e) => e.type === "invention").length} data-produits={elements.filter((e) => e.type === "produit").map((e) => e.id).join(",")} />;
+    return <div data-testid="musee3d" data-inventions={elements.filter((e) => e.type === "invention").length} data-produits={elements.filter((e) => e.type === "produit").map((e) => e.id).join(",")} data-defis={elements.filter((e) => e.type === "defi").map((e) => e.id).join(",")} />;
   },
 }));
 
@@ -24,6 +24,14 @@ describe("page d'accueil", () => {
 
   it("met les 2 produits Decathlon dans la boutique 3D", () => {
     expect(renderToStaticMarkup(<Accueil />)).toContain('data-produits="300219,342976"');
+  });
+
+  it("met nos 5 défis dans la salle des défis du musée", () => {
+    expect(renderToStaticMarkup(<Accueil />)).toContain('data-defis="greenskill,mcp,ux,tps,cameleon"');
+  });
+
+  it("garde l'ancre de la visite sans 3D, que le musée propose dans sa barre", () => {
+    expect(renderToStaticMarkup(<Accueil />)).toMatch(/<h2 id="sans-3d"/);
   });
 
   it("affiche le titre du musée en titre principal", () => {

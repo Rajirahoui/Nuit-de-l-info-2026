@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Musee3D } from "../components/musee3d/Musee3D";
 import { planDuMusee } from "../components/musee3d/plan/plan";
 import { listerProduits } from "../lib/boutique/produits";
+import { listerDefis } from "../lib/donnees/defis";
 import { chercher, listerSalles } from "../lib/donnees/inventions";
 import photos from "../lib/donnees/photos.json";
 
@@ -27,11 +28,11 @@ const ENTREES = [
 const POLICES_MUSEE = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap";
 
 // Le plan du musée (#73) : chaque zone 3D y trouve ses cadres (inventions de sa salle, défis) et ses objets (produits, jeux).
-// Les défis rejoindront le plan avec #79 ; les zones l'utilisent au fur et à mesure de leur branchement (#75 à #79).
+// Le musée 3D s'en sert pour sa vue liste et pour ?voir= ; ses zones l'utilisent au fur et à mesure de leur branchement (#75 à #79).
 const PLAN = planDuMusee({
   salles: listerSalles(),
   inventions: chercher({}),
-  defis: [],
+  defis: listerDefis(),
   produits: listerProduits().map((p) => ({ id: p.supermodelId, nom: p.webLabel })),
   photos,
 });
