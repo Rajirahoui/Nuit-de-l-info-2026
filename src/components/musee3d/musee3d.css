@@ -237,3 +237,11 @@
 
 /* #83 : compteur d'images par seconde (?fps=1), pour mesurer sur un vrai téléphone */
 .musee3d .musee-ips { position: absolute; bottom: .5rem; left: .5rem; z-index: 40; padding: .2rem .45rem; border-radius: .3rem; background: rgb(0 0 0 / .72); color: #FFFFFF; font: 600 12px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; pointer-events: none; }
+/* Au doigt (#131) : le musée laisse voir la suite de l'accueil, et un glissement vertical fait défiler la page
+   (un glissement horizontal tourne toujours la vue ; le moteur gère déjà pointercancel). */
+@media (pointer: coarse) {
+.musee3d {
+ height: min(calc(100dvh - 4rem), 72dvh); }
+.musee3d #scene {
+ touch-action: pan-y; }
+}
