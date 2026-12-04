@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { photoDe } from '../../lib/boutique/disponibilite';
 import { creditPhotoDe, gabaritDe, listerProduits, prixDe } from '../../lib/boutique/produits';
 import { aPartirDe, note } from './format';
 
@@ -19,14 +20,14 @@ export default function Boutique() {
         {listerProduits().map((p) => {
           // Une fiche sans modèle (ou sans photo) reste une carte : seulement le texte.
           const modele = p.models.find((m) => m.image);
-          const image = modele?.image;
+          const image = modele && photoDe(modele);
           // Photos du musée (fiches d'exemple) : l'auteur et la licence suivent la photo, jusque sur la carte.
           const credit = modele && creditPhotoDe(modele);
           return (
             <li key={p.supermodelId}>
               <Link href={`/boutique/${p.supermodelId}`} className="carte carte-lien">
                 {image && (
-                  // Image déjà réduite (serveur de Decathlon, ou photo du musée) : pas d'optimisation next/image nécessaire.
+                  // Image réduite par photoDe (640 px, format choisi par le serveur de Decathlon ; photo du musée telle quelle).
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={image} alt="" width={640} height={640} loading="lazy" className="aspect-square w-full rounded-lg bg-white object-contain" />
                 )}
