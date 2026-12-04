@@ -23,18 +23,15 @@ import { Machine } from "./jackpot/machine";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 beforeEach(() => faux.jouer.mockReset());
-afterEach(() => {
-  document.body.innerHTML = "";
-  vi.restoreAllMocks();
-});
+afterEach(() => void vi.restoreAllMocks());
 
-async function monter(jeu: ReactNode) {
-  const conteneur = document.createElement("div");
-  document.body.append(conteneur);
-  await act(async () => createRoot(conteneur).render(jeu));
-}
-const cliquer = (texte: string) =>
-  act(async () => [...document.querySelectorAll("button")].find((b) => b.textContent === texte)!.click());
+/** Affiche un jeu seul sur la page. */
+const monter = (jeu: ReactNode) => {
+  document.body.replaceChildren(document.createElement("div"));
+  return act(async () => createRoot(document.body.firstElementChild!).render(jeu));
+};
+const bouton = (texte: string) => [...document.querySelectorAll("button")].find((b) => b.textContent === texte);
+const cliquer = (texte: string) => act(async () => bouton(texte)?.click());
 
 it("le blackjack fait le son d'une carte à chaque pioche", async () => {
   await monter(<Table cartes={chercher({}).slice(0, 5).map(carteDeBlackjack)} />);
@@ -68,7 +65,6 @@ it("le bluff fait tinter les jetons sur une bonne réponse, pas sur une mauvaise
   await cliquer("Bluff");
   expect(faux.jouer).not.toHaveBeenCalled();
 
-  document.body.innerHTML = "";
   faux.repondre.mockResolvedValue({ gagne: true, etaitVraie: true, carteGagnee: null, cartePerdue: null });
   await monter(jeu);
   await cliquer("Vrai");
