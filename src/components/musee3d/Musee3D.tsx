@@ -4,32 +4,47 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import type { Musee, demarrerMusee } from "./moteur/demarrer";
+import { idVoir } from "./plan/liens";
 import type { PlanMusee } from "./plan/types";
 import "./musee3d.css";
 
 type Props = { plan: PlanMusee; demarrer?: typeof demarrerMusee };
+
+/**
+ * Le moteur n'a pas pu se charger : personne d'autre ne lèvera l'écran de chargement.
+ * On montre la vue liste et son avis, sans bouton « Retour en 3D » (il n'y a pas de 3D) ni dialogue modal.
+ */
+function montrerSans3D(canvas: HTMLCanvasElement) {
+  const piece = (id: string) => (canvas.parentElement as HTMLElement).querySelector(`#${id}`) as HTMLElement;
+  piece("loader").hidden = true;
+  piece("no3d").hidden = false;
+  piece("close-list").hidden = true;
+  piece("list").removeAttribute("aria-modal");
+  piece("list").setAttribute("role", "region");
+  piece("list").hidden = false;
+}
 
 export function Musee3D({ plan, demarrer }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const router = useRouter();
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    // Dans un effet, le canvas rendu plus bas est toujours là.
+    const canvas = canvasRef.current as HTMLCanvasElement;
     let annule = false;
     let musee: Musee | null = null;
-    // Un tour de boucle avant de démarrer : en mode strict, le premier montage est annulé avant de lancer le moteur.
+    // Un tour de boucle avant de démarrer : en mode strict, le premier montage est annulé (minuteur retiré) avant de lancer le moteur.
     const minuteur = setTimeout(async () => {
-      if (annule) return;
       try {
         const lancer = demarrer ?? (await import("./moteur/demarrer")).demarrerMusee;
         const m = await lancer(canvas, plan, { ouvrir: (lien) => router.push(lien) });
         if (annule) return m.arreter();
         musee = m;
-        const voir = new URLSearchParams(window.location.search).get("voir");
+        const voir = idVoir(window.location.search);
         if (voir) m.allerA(voir);
       } catch (erreur) {
         console.warn("Musée 3D indisponible, la vue liste reste accessible.", erreur);
+        if (!annule) montrerSans3D(canvas);
       }
     }, 0);
     return () => {
@@ -44,6 +59,7 @@ export function Musee3D({ plan, demarrer }: Props) {
       <canvas
         id="scene"
         ref={canvasRef}
+        role="img"
         aria-label="Visite en 3D du Musée 2046 : un grand salon musée et casino, la salle des défis et la boutique Decathlon. La vue liste donne accès aux mêmes œuvres sans 3D."
       />
       <header className="hud-top">
