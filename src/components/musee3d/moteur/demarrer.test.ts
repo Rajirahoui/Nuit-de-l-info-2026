@@ -353,7 +353,7 @@ describe("moteur du musée 3D", () => {
     expect(await viser(-14.2, -23.6, 0, -0.4)).toBe("/casino/blackjack"); // table de blackjack
     expect(await viser(-14.2, -23, 0, 0)).toBe("/casino/course"); // croupier derrière la table
     expect(await viser(-13.4, -18.2, Math.PI, -0.3)).toBe("/casino/bluff"); // table de poker
-    expect(await viser(-18, -16.6, 0, -0.3)).toBe("/casino/course"); // roulette : la Roue du Temps est abandonnée
+    expect(await viser(-18, -16.6, 0, -0.3)).toBe("/casino/roulette"); // roulette : la roulette des inventions (#117)
   }, 60_000);
 
   it("se pilote au clavier : marche, audioguide, plan, photo, fiche visée, portes", async () => {
@@ -442,6 +442,18 @@ describe("moteur du musée 3D", () => {
     const { cadres } = PLAN.zones.atrium;
     expect(cadres).toHaveLength(5);
     expect(cadres.filter((c) => !musee.allerA(c.id))).toEqual([]);
+  }, 60_000);
+
+  it("ouvre la page de chaque défi depuis son cadre de la salle des défis (#79)", async () => {
+    const { musee, rappels } = await lancer((q) => q.includes("reduce"));
+    const { cadres } = PLAN.zones.defis;
+    expect(cadres).toHaveLength(5);
+    for (const { id } of cadres) {
+      expect(musee.allerA(id)).toBe(true);
+      await images(2);
+      touche("KeyR");
+      expect(rappels.ouvrir).toHaveBeenLastCalledWith(`/defis/${id}`);
+    }
   }, 60_000);
 
   it("accroche les inventions Sport dans la boutique et ouvre la fiche des 2 vrais produits (#78)", async () => {

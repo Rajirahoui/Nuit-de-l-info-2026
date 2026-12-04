@@ -2,6 +2,7 @@
 
 const NOMS = {
   course: "Course d'inventions",
+  roulette: "Roulette des inventions",
   blackjack: "Blackjack des dates",
   jackpot: "Jackpot de parcours",
   bluff: "Bluff : vrai ou faux futur",

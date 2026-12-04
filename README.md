@@ -24,6 +24,55 @@ Le musée a un serveur MCP branché sur le site : `https://ndli.maxdevtech.fr/ap
 
 Brancher Claude Code, Claude Desktop ou claude.ai, et ce que le serveur garantit : [`src/app/api/mcp/README.md`](src/app/api/mcp/README.md).
 
+## Boutique : la fiche produit Caméléon (défi Decathlon)
+
+- **Page déployée :** https://ndli.maxdevtech.fr/boutique
+  - produit simple (chaussettes en lot) : https://ndli.maxdevtech.fr/boutique/300219
+  - équipement technique (vélo gravel) : https://ndli.maxdevtech.fr/boutique/342976
+- **Code source :** https://github.com/Rajirahoui/Nuit-de-l-info-2026. Pages dans `src/app/boutique/`, données et règles dans `src/lib/boutique/`, IA dans `src/lib/ia/boutique/`.
+
+### Lancer le projet
+
+1. Node 22, puis à la racine du repo : `npm ci`.
+2. Copier `.env.example` en `.env.local`. Pour la boutique, seule `ANTHROPIC_API_KEY` compte : sans elle, la fiche marche quand même, avec le texte de Decathlon à la place du texte de l'IA et les avis dans leur ordre d'origine. Les clés Supabase ne servent qu'au compte et à l'achat de la carte sport.
+3. `npm run dev`, puis http://localhost:3000/boutique.
+4. Tests de la boutique : `npx vitest run src/app/boutique src/lib/boutique src/lib/ia/boutique`.
+
+### Ce que fait la fiche
+
+| Niveau du défi | Réalisation |
+|---|---|
+| 1 · mise en page à géométrie variable | Le gabarit se lit dans le JSON (`gabaritDe`) : `MATERIEL`, ou 5 fonctionnalités et plus, donne un **équipement technique** (géométrie, guide des tailles, composants, atelier : entretien, notice, garantie, pièces détachées). Sinon, c'est un **produit simple** (lot, prix à la paire, résistance, entretien). Chaque gabarit a son thème visuel et son ordre de blocs. |
+| 2 · créativité UX et sport | Chercheur de taille selon la stature (guide lu dans la fiche Decathlon), accessoires, seconde vie, mise en situation « Sur le terrain » (route, gravier, boue). Chaque produit renvoie aussi vers une salle du musée, et sa carte sport s'achète avec les coins gagnés au casino. |
+| 3 · accessibilité (bonus) | Une section titrée par bloc, tableau des tailles avec en-têtes, boutons `aria-pressed`, zones `aria-live` pendant les appels à l'IA, navigation au clavier, panneau d'accessibilité du site (contrastes, lecture à voix haute). |
+| 4 · IA contextuelle, pas un chatbot (bonus) | Le visiteur choisit « Je débute » ou « Je pratique déjà ». Toute la fiche suit ce choix : le texte réécrit par l'IA (80 mots simples, ou environ 200 mots qui citent les composants), les caractéristiques mises en avant, et les **avis clients triés par l'IA** du plus utile au moins utile pour ce niveau, avec un résumé des points forts et faibles. |
+
+### Nos choix techniques
+
+- **Next.js 16 et React 19 (TypeScript).** Les deux fiches sont prérendues au build. Seuls le choix du niveau et les avis triés appellent le serveur.
+- **Les JSON du défi, gardés tels quels.** Ils sont réduits aux champs affichés, avec les noms de champs Decathlon (`webLabel`, `productBenefits`, `functionalities`…). Les balises `<p>` sont retirées à l'import et les liens relatifs complétés vers decathlon.fr. Un troisième produit se classerait seul, car rien n'est écrit en dur par numéro.
+- **L'IA côté serveur seulement** (Server Actions). La clé ne va jamais au navigateur.
+
+### Notre usage de l'IA
+
+- **Modèle :** Claude (`claude-opus-5-5`), via l'API Messages d'Anthropic (`@anthropic-ai/sdk`), dans `src/lib/ia/boutique/boutique.ts`.
+- **Deux usages :**
+  - réécrire la fiche pour le niveau choisi, sans rien inventer d'absent de la fiche ;
+  - trier les avis, en réponse JSON validée par zod (ordre des avis et résumé de 40 mots au plus).
+- **Garde-fous :**
+  - le texte Decathlon et les avis partent comme **données**, jamais comme consignes (contre l'injection de prompt) ;
+  - quota de 20 appels par visiteur toutes les 10 minutes ;
+  - une réponse trop longue ou invalide est remplacée par le **repli sans IA** : les phrases de Decathlon, les avis dans leur ordre d'origine.
+- **Coût maîtrisé :** une réponse réussie est gardée en mémoire (la fiche et les avis ne changent pas), une panne pendant une minute. Deux visiteurs qui demandent la même chose en même temps partagent un seul appel.
+- **Pendant la nuit,** nous avons aussi codé avec Claude Code : découpage des tâches, revue des PR, tests.
+
+### Difficultés rencontrées
+
+- **Deux produits très différents dans un seul modèle de données.** Il a fallu trouver dans le JSON un critère fiable pour le gabarit (nature du produit, nombre de fonctionnalités) plutôt que de tester l'identifiant.
+- **Une IA qui ne doit jamais bloquer la page.** Chaque appel a un repli, et une panne est gardée en mémoire pour ne pas rappeler une IA en panne à chaque visite.
+- **Un « débutant » et un « confirmé » vraiment différents.** Au départ, l'IA réécrivait seulement le texte. Nous avons fait suivre le niveau à toute la fiche, avis compris, pour que l'adaptation se voie.
+- **Next.js et les Server Actions.** Tout ce qu'exporte un fichier `"use server"` devient appelable depuis le navigateur. La logique (prompts, tri, mémoire) vit donc dans des fichiers à part, et seules deux actions sont exposées.
+
 ## Sobriété : passe GreenSkill (défi GreenSkill)
 
 Le skill `/greenskill-analyser` (`.claude/skills/greenskill-analyser/`) analyse le code, fait confirmer chaque détection, applique les corrections et chiffre le gain. Pour lancer l'analyse seule : `npm run greenskill`.
