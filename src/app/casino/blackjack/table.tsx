@@ -1,8 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
-import type { CarteBlackjack } from '@/lib/jeux/blackjack/blackjack';
-import { SEUIL, melanger, nouvellePartie, rester, tirer, type Partie } from '@/lib/jeux/blackjack/blackjack';
+import type { CarteBlackjack } from '../../../lib/jeux/blackjack/blackjack';
+import { SEUIL, melanger, nouvellePartie, rester, tirer, type Partie } from '../../../lib/jeux/blackjack/blackjack';
 
 const messageFin = (partie: Partie): string => {
   if (partie.etat === 'perdu') return `Perdu : ${partie.total} ans, au-delà de ${SEUIL}.`;
@@ -55,7 +56,10 @@ export function Table({ cartes }: { cartes: CarteBlackjack[] }) {
           const ecart = precedente ? Math.abs(carte.annee - precedente.annee) : 0;
           return (
             <li key={carte.id} className="rounded border p-3">
-              <span className="font-medium">{carte.titre}</span> · {carte.annee}
+              <Link className="font-medium underline" href={`/inventions/${carte.id}`}>
+                {carte.titre}
+              </Link>{' '}
+              · {carte.annee}
               {precedente && <span className="ml-2 text-sm opacity-70">(+{ecart})</span>}
             </li>
           );

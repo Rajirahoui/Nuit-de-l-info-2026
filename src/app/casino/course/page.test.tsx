@@ -32,7 +32,7 @@ describe("page de la course", () => {
     const { props } = (await Piste()) as ReactElement<PropsCourse>;
     expect(props.coureurs).toHaveLength(4);
     expect(props.coureurs.reduce((s, c) => s + c.probabilite, 0)).toBeCloseTo(1);
-    expect(Object.keys(props.coureurs[0]).sort()).toEqual(["annee", "grade", "id", "probabilite", "titre"]);
+    expect(Object.keys(props.coureurs[0]).sort()).toEqual(["annee", "grade", "id", "probabilite", "salle", "titre"]);
     expect(Object.values(props.titres).length).toBe(30);
   });
 
