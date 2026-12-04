@@ -40,3 +40,4 @@ yarn-error.log*
 next-env.d.ts
 .greenskill/
 rapport-greenskill.html
+.greenskill-demo/
