@@ -233,6 +233,21 @@ describe("moteur du musée 3D", () => {
     expect(conteneur.querySelector("#list")?.hasAttribute("hidden")).toBe(true);
   }, 60_000);
 
+  it("ouvre le jeu du casino de l'objet visé dans la salle de jeu (#77)", async () => {
+    const { rappels } = await lancer();
+    const viser = async (x: number, z: number, yaw: number, pitch: number) => {
+      cam(x, z, yaw, pitch);
+      await images(4);
+      touche("KeyR");
+      return rappels.ouvrir.mock.lastCall?.[0];
+    };
+    expect(await viser(-24.2, -21.8, Math.PI / 2, 0)).toBe("/casino/jackpot"); // machine à sous
+    expect(await viser(-14.2, -23.6, 0, -0.4)).toBe("/casino/blackjack"); // table de blackjack
+    expect(await viser(-14.2, -23, 0, 0)).toBe("/casino/course"); // croupier derrière la table
+    expect(await viser(-13.4, -18.2, Math.PI, -0.3)).toBe("/casino/bluff"); // table de poker
+    expect(await viser(-18, -16.6, 0, -0.3)).toBe("/casino/course"); // roulette : la Roue du Temps est abandonnée
+  }, 60_000);
+
   it("se pilote au clavier : marche, audioguide, plan, photo, fiche visée, portes", async () => {
     const { conteneur, rappels } = await lancer();
     cam(0, 4.5, 0);
