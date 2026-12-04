@@ -53,6 +53,22 @@ describe("écran de la roulette", () => {
     expect(ecran.texte()).toContain("Gagné : tu gardes ta carte et tu gagnes « AlphaFold », « GPS »");
   });
 
+  it("montre la carte misée en TCG, puis les cartes gagnées, chacune une fois", async () => {
+    const tcg = Object.fromEntries(["dart", "velo", "alpha", "gps"].map((id) => [id, <i key={id}>{`tcg-${id}`}</i>]));
+    faux.lancerBille.mockResolvedValue({ ...base, gagne: true, cartesGagnees: ["alpha", "gps", "alpha"] });
+    const ecran = await afficher(<Roulette cartes={cartes} titres={titres} cartesTcg={tcg} />);
+    const vues = (libelle: string) => [...(ecran.conteneur.querySelector(`[aria-label="${libelle}"]`)?.querySelectorAll("i") ?? [])].map((i) => i.textContent);
+    expect(vues("Ta carte misée")).toEqual(["tcg-dart"]);
+    await act(async () => {
+      const select = ecran.conteneur.querySelector("select")!;
+      select.value = "velo";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(vues("Ta carte misée")).toEqual(["tcg-velo"]);
+    await ecran.appuyer("Lancer la bille");
+    expect(vues("Tes cartes gagnées")).toEqual(["tcg-alpha", "tcg-gps"]);
+  });
+
   it("perdu sur le noir : la carte reste sur la table, sans son", async () => {
     faux.lancerBille.mockResolvedValue({ ...base, tombee: 0, couleur: "vert", gagne: false, cartePerdue: "dart" });
     const { ecran, lancer: go } = await lancer();
