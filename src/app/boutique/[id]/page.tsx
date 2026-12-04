@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { urlVoir } from '../../../components/musee3d/plan/liens';
 import { gabaritDe, listerProduits, trouverProduit } from '../../../lib/boutique/produits';
 import { carteSportDe } from '../../../lib/cartes/achat/carte-sport';
 import { AchatCarte } from './achat-carte';
@@ -36,7 +37,10 @@ export default async function FicheProduit({ params }: Props) {
         <Link href="/boutique" className="underline">
           Boutique
         </Link>{' '}
-        / {produit.natureLabel}
+        / {produit.natureLabel} ·{' '}
+        <Link href={urlVoir(produit.supermodelId)} className="underline">
+          Voir dans le musée
+        </Link>
       </nav>
       <FicheAuNiveau>
         {gabaritDe(produit) === 'technique' ? <FicheTechnique produit={produit} /> : <FicheSimple produit={produit} />}
