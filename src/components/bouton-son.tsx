@@ -20,7 +20,7 @@ export function BoutonSon() {
   };
 
   return (
-    <button type="button" aria-pressed={actif} onClick={basculer} className="rounded border px-3 py-1">
+    <button type="button" aria-pressed={actif} onClick={basculer} className="min-h-11 rounded border px-3 py-1">
       {actif ? "Son activé" : "Son coupé"}
     </button>
   );

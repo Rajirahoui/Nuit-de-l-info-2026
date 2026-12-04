@@ -9,7 +9,7 @@ import { Menu, Navigation } from "./navigation";
 export function Entete() {
   return (
     <header className="border-b border-zinc-500/30">
-      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-3">
+      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-6 py-3">
         <Link href="/" className="font-semibold tracking-tight">
           Musée 2006 → 2046
         </Link>
