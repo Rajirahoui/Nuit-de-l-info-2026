@@ -6,12 +6,15 @@ export type RappelsMusee = {
   ouvrir(lien: string): void;
   /** Le visiteur entre dans une zone. */
   zone(id: IdZone): void;
-  /** Part des modèles chargés, de 0 à 1. */
+  /** Part des modèles 3D chargés (ou en échec), de 0 à 1 : appelé à chaque modèle, puis avec 1 à la fin. Plus rien après `arreter()`. */
   progression(part: number): void;
 };
 
 export type Musee = {
-  /** Va devant l'élément ; `false` si l'identifiant est inconnu (ou si la 3D n'a pas démarré). */
+  /**
+   * Va devant l'élément quand il est accroché sous cet identifiant, sinon à l'entrée de la zone
+   * où le plan le range ; `false` si l'identifiant est inconnu du musée et du plan (ou si la 3D n'a pas démarré).
+   */
   allerA(id: string): boolean;
   allerZone(id: IdZone): void;
   /** Réapplique les images des tableaux ; une seule image par tableau pour l'instant, les deux modes donnent le même rendu. */
