@@ -2,12 +2,26 @@
 
 import { useState } from 'react';
 import type { Lot, TailleEnVente } from '../../../lib/boutique/disponibilite';
+import type { CreditPhoto } from '../../../lib/boutique/produits';
 import { euros } from '../format';
 
-export function Photo({ src, alt }: { src: string; alt: string }) {
-  // Image déjà réduite par le serveur de Decathlon : pas d'optimisation next/image nécessaire.
+/** Une photo du musée (#121) porte son crédit : auteur, licence et lien vers la source. */
+export function Photo({ src, alt, credit }: { src: string; alt: string; credit?: CreditPhoto }) {
+  // Image déjà réduite (serveur de Decathlon, ou photo du musée en 1280 px) : pas d'optimisation next/image nécessaire.
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} width={640} height={640} className="h-auto w-full max-w-sm rounded border bg-white" />;
+  const image = <img src={src} alt={alt} width={640} height={640} className="h-auto w-full max-w-sm rounded border bg-white" />;
+  if (!credit) return image;
+  return (
+    <figure className="flex flex-col gap-1">
+      {image}
+      <figcaption className="text-xs opacity-80">
+        Photo : {credit.author}, {credit.license},{' '}
+        <a href={credit.source} className="underline" rel="noopener noreferrer" target="_blank">
+          {credit.title} sur Wikimedia Commons
+        </a>
+      </figcaption>
+    </figure>
+  );
 }
 
 /** Le stock et le délai de la taille choisie. */
@@ -33,9 +47,10 @@ export function ChoixTaille({ tailles }: { tailles: TailleEnVente[] }) {
   );
 }
 
-/** « 3,99 €, soit 1,33 € la paire » ; le seul prix pour un article vendu à l'unité. */
+/** « 3,99 €, soit 1,33 € la paire » ; le seul prix pour un article vendu à l'unité, « dès » s'il dépend de la taille. */
 function prixDuLot(lot: Lot): string {
-  return lot.paires > 1 ? `${euros(lot.prix)}, soit ${euros(lot.prixParPaire)} la paire` : euros(lot.prix);
+  if (lot.paires > 1) return `${euros(lot.prix)}, soit ${euros(lot.prixParPaire)} la paire`;
+  return lot.prixVariable ? `Dès ${euros(lot.prix)}` : euros(lot.prix);
 }
 
 /** Les lots d'un produit simple : le lot choisi change la photo et le stock, un lot épuisé est grisé. */
@@ -45,7 +60,7 @@ export function ChoixLot({ lots }: { lots: Lot[] }) {
 
   return (
     <div className="grid items-start gap-4 md:grid-cols-2">
-      <Photo src={choisi.photo} alt={choisi.nom} />
+      <Photo src={choisi.photo} alt={choisi.nom} credit={choisi.credit} />
       <div className="flex flex-col gap-3">
         {lots.map((lot) => (
           <label key={lot.id} className={`flex items-center gap-3 rounded border p-3 ${lot.epuise ? 'opacity-60' : 'cursor-pointer'}`}>
