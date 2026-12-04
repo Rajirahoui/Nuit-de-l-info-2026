@@ -1,5 +1,6 @@
 "use client";
 
+import { ApercuCartes, type CartesTcg } from "../apercu-cartes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -30,7 +31,18 @@ export function phrase(r: Resultat, titre: (id: string) => string): string {
 }
 
 /** Écran de la roulette (#117) : le cylindre de la salle de jeu 3D, une carte misée sur une couleur ou un numéro. */
-export function Roulette({ cartes, titres, connecte = true }: { cartes: CarteMisable[]; titres: Record<string, string>; connecte?: boolean }) {
+export function Roulette({
+  cartes,
+  titres,
+  connecte = true,
+  cartesTcg = {},
+}: {
+  cartes: CarteMisable[];
+  titres: Record<string, string>;
+  connecte?: boolean;
+  /** Les cartes au design TCG, dessinées par la page. */
+  cartesTcg?: CartesTcg;
+}) {
   const router = useRouter();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [carte, setCarte] = useState(cartes[0]?.id ?? "");
@@ -111,6 +123,7 @@ export function Roulette({ cartes, titres, connecte = true }: { cartes: CarteMis
               ))}
             </select>
           </label>
+          <ApercuCartes ids={[miseValide]} cartes={cartesTcg} libelle="Ta carte misée" />
           <fieldset className="flex flex-wrap items-center gap-4">
             <legend className="text-sm">Ta mise</legend>
             {(["rouge", "noir", "numero"] as const).map((c) => (
@@ -143,6 +156,7 @@ export function Roulette({ cartes, titres, connecte = true }: { cartes: CarteMis
       <div aria-live="polite">
         {erreur && <p role="alert">{erreur}</p>}
         {resultat && !erreur && <p className="font-medium">{phrase(resultat, (id) => titres[id] ?? id)}</p>}
+        {resultat && !erreur && <ApercuCartes ids={resultat.cartesGagnees} cartes={cartesTcg} libelle="Tes cartes gagnées" />}
       </div>
     </section>
   );

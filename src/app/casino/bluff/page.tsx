@@ -6,6 +6,7 @@ import { nouvelleManche } from '../../../lib/jeux/bluff/actions';
 import { clientVisiteur, joueurConnecte } from '../../../lib/supabase/serveur';
 import { cartesMisables, COLLECTION_INDISPONIBLE } from '../collection/cartes';
 import { Jeu } from './jeu';
+import { cartesTcg } from '../cartes-tcg';
 
 export const metadata: Metadata = { title: 'Bluff : vrai ou faux futur' };
 
@@ -37,5 +38,5 @@ export async function PremiereCarte() {
 
   const { data } = await (await clientVisiteur()).from('collection').select('invention_id, quantite');
   if (!data) return <p role="alert">{COLLECTION_INDISPONIBLE}</p>;
-  return <Jeu premiereManche={manche} salles={salles} titres={titres} cartes={cartesMisables(data)} />;
+  return <Jeu cartesTcg={cartesTcg()} premiereManche={manche} salles={salles} titres={titres} cartes={cartesMisables(data)} />;
 }

@@ -12,6 +12,7 @@ import type { Niveau } from "../../../lib/jeux/croupier/repli";
 import { Bulle, ZoneCroupier } from "../croupier";
 import { useFocusSurDemande } from "../focus";
 import { largeurBarre, messageErreur, pourcentage } from "./etat";
+import { ApercuCartes, type CartesTcg } from "../apercu-cartes";
 import { Piste } from "./piste";
 import styles from "./piste.module.css";
 
@@ -60,12 +61,15 @@ export function Course({
   cartes,
   titres,
   connecte = true,
+  cartesTcg = {},
 }: {
   coureurs: CoureurAffiche[];
   cartes: CarteMisable[];
   titres: Record<string, string>;
   /** Sans compte, on ne peut pas miser : un seul message le dit (#96). */
   connecte?: boolean;
+  /** Les cartes au design TCG, dessinées par la page. */
+  cartesTcg?: CartesTcg;
 }) {
   const router = useRouter();
   const ids = coureurs.map((c) => c.id);
@@ -188,6 +192,7 @@ export function Course({
                 ))}
               </select>
             </label>
+            <ApercuCartes ids={[carteValide]} cartes={cartesTcg} libelle="Ta carte misée" />
             <div role="radiogroup" aria-label="Ton favori" className="flex flex-col gap-1">
               {coureurs.map((c) => (
                 <label key={c.id} className="flex items-center gap-2">
@@ -223,6 +228,7 @@ export function Course({
             {phraseResultat(resultat, titre)}
           </p>
           {resultat.celebration && <p className="text-lg font-bold">{resultat.celebration}</p>}
+          {resultat.carteGagnee && <ApercuCartes ids={[resultat.carteGagnee]} cartes={cartesTcg} libelle="Ta nouvelle carte" />}
           {resultat.carteGagnee && (
             <Link className="self-start underline" href={`/inventions/${resultat.carteGagnee}`}>
               Voir la fiche de ta nouvelle carte
