@@ -61,6 +61,11 @@
  background: var(--gold); color: var(--ink); }
 .musee3d .seg .list-btn {
  border: 1px solid var(--glass-line); }
+/* lien vers la suite de la page, à côté des boutons des salles */
+.musee3d .seg a {
+ min-height: 44px; padding: 0 14px; border-radius: 8px; box-sizing: border-box; color: #FFFFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; }
+.musee3d .seg a:hover {
+ background: rgba(255, 255, 255, 0.1); }
 .musee3d .hint {
 
   position: absolute; z-index: 4; left: 50%; transform: translateX(-50%);
@@ -83,7 +88,7 @@
  font-size: 12px; color: var(--gold); font-weight: 600; }
 .musee3d .loader {
  position: absolute; inset: 0; z-index: 30; background: #0E0C0B; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px; }
-.musee3d .loader h1 {
+.musee3d .loader h2 {
  margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(32px, 6vw, 56px); }
 .musee3d .loader p {
  margin: 0; color: #D6D3D1; }
@@ -153,19 +158,24 @@
  min-height: 20px; margin: 0; font-size: 14px; font-weight: 600; color: #166534; }
 .musee3d .list {
  position: absolute; inset: 0; z-index: 15; background: rgba(14, 12, 11, 0.94); overflow-y: auto; }
+/* la vue liste s'ouvre aussi pendant le chargement : elle passe au-dessus de son écran */
+.musee3d #list {
+ z-index: 31; }
 .musee3d .list-inner {
  max-width: 960px; margin: 0 auto; box-sizing: border-box; padding-block: calc(env(safe-area-inset-top, 0px) + 20px) calc(env(safe-area-inset-bottom, 0px) + 40px); padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 28px; }
-.musee3d .list h1 {
- margin: 0; font-family: var(--display); font-weight: 400; font-size: 36px; }
 .musee3d .list h2 {
+ margin: 0; font-family: var(--display); font-weight: 400; font-size: 36px; }
+.musee3d .list h3 {
  margin: 0 0 10px; font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
 .musee3d .list ul {
  list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
-.musee3d .list li button {
+.musee3d .list li button, .musee3d .list li a {
  width: 100%; min-height: 64px; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--glass-line); background: rgba(255, 255, 255, 0.05); color: #FFFFFF; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 4px; font-size: 15px; font-weight: 600; }
-.musee3d .list li button small {
+.musee3d .list li a {
+ box-sizing: border-box; text-decoration: none; }
+.musee3d .list li button small, .musee3d .list li a small {
  color: #D6D3D1; font-weight: 500; font-size: 13px; }
-.musee3d .list li button:hover {
+.musee3d .list li button:hover, .musee3d .list li a:hover {
  background: rgba(255, 255, 255, 0.1); }
 .musee3d .list .notice {
  margin: 0; padding: 14px 16px; border-radius: 10px; background: rgba(245, 179, 1, 0.14); color: #FDE68A; }
@@ -214,7 +224,7 @@
 @media (max-width: 640px) {
 .musee3d .brand strong {
  font-size: 17px; }
-.musee3d .seg button {
+.musee3d .seg button, .musee3d .seg a {
  padding: 0 10px; font-size: 13px; }
 .musee3d .seg .seg-label {
  display: none; }

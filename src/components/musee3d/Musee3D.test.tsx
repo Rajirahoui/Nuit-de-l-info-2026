@@ -17,6 +17,24 @@ const ZONES: IdZone[] = ["atrium", "sante", "espace", "numerique", "climat", "de
 type Demarrer = (canvas: HTMLCanvasElement, plan: PlanMusee, rappels: Partial<RappelsMusee>) => Promise<Musee>;
 const zone = (nom: string): ZonePlan => ({ nom, cadres: [], objets: [] });
 const PLAN: PlanMusee = { zones: Object.fromEntries(ZONES.map((z) => [z, zone(z)])) as Record<IdZone, ZonePlan> };
+/** Un plan avec un élément de chaque type, pour la vue liste. */
+const PLAN_GARNI: PlanMusee = {
+  zones: {
+    ...PLAN.zones,
+    sante: {
+      nom: "Santé",
+      cadres: [
+        { type: "invention", id: "crispr-cas9", titre: "CRISPR-Cas9", annee: 2012, grade: "Rare", image: "/musee3d/photos/crispr-cas9.jpg", credit: "Ada Photographe (CC BY 4.0)" },
+        { type: "invention", id: "sans-photo", titre: "Invention sans photo", annee: 2020, grade: "Commune", image: null, credit: null },
+        { type: "salle", id: "sante", nom: "Santé", accroche: "Soigner mieux." },
+      ],
+      objets: [],
+    },
+    defis: { nom: "Salle des défis", cadres: [{ type: "defi", id: "greenskill", nom: "GreenSkill", objectif: "Un skill." }], objets: [] },
+    jeu: { nom: "Salle de jeu", cadres: [], objets: [{ type: "jeu", id: "course", nom: "Course d'inventions" }] },
+    boutique: { nom: "Sport", cadres: [], objets: [{ type: "produit", id: "342976", nom: "Vélo de ville" }] },
+  },
+};
 
 function fauxMusee(): Musee {
   return { allerA: vi.fn(() => true), allerZone: vi.fn(), mode: vi.fn(), arreter: vi.fn() };
@@ -125,6 +143,8 @@ describe("musée 3D de l'accueil", () => {
     expect(conteneur.querySelector("#open-list")?.textContent).toBe("Vue liste");
     // sans moteur, personne d'autre ne lève l'écran de chargement, qui recouvre tout le musée
     expect(conteneur.querySelector("#loader")?.hasAttribute("hidden")).toBe(true);
+    // les crédits des photos et modèles 3D, que seul le moteur connaît, ne restent pas sur « Chargement… »
+    expect(conteneur.querySelector("#credits-3d")?.hasAttribute("hidden")).toBe(true);
     expect(conteneur.querySelector("#no3d")?.hasAttribute("hidden")).toBe(false);
     const liste = conteneur.querySelector("#list");
     expect(liste?.hasAttribute("hidden")).toBe(false);
@@ -132,6 +152,9 @@ describe("musée 3D de l'accueil", () => {
     expect(conteneur.querySelector("#close-list")?.hasAttribute("hidden")).toBe(true);
     expect(liste?.getAttribute("role")).toBe("region");
     expect(liste?.hasAttribute("aria-modal")).toBe(false);
+    // sans bouton de retour, Échap ne referme pas la seule vue qui reste
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(liste?.hasAttribute("hidden")).toBe(false);
   });
 
   it("ne touche pas à la page quand un moteur échoue après avoir été remplacé", async () => {
@@ -181,5 +204,52 @@ describe("musée 3D de l'accueil", () => {
     await monter(<Musee3D plan={PLAN} />);
     await laisserDemarrer();
     expect(demarrerModule).toHaveBeenCalledTimes(1);
+  });
+
+  it("rend la vue liste à partir du plan, sans attendre le moteur : de vrais liens, par zone, avec le crédit des photos", async () => {
+    const { conteneur } = await monter(<Musee3D plan={PLAN_GARNI} demarrer={() => new Promise<Musee>(() => {})} />);
+    expect([...conteneur.querySelectorAll("#list-groups h3")].map((h) => h.textContent)).toEqual(["Santé", "Salle des défis", "Salle de jeu", "Sport"]);
+    const liens = [...conteneur.querySelectorAll("#list-groups a")].map((a) => [a.getAttribute("href"), a.firstChild?.textContent, a.querySelector("small")?.textContent]);
+    expect(liens).toEqual([
+      ["/inventions/crispr-cas9", "CRISPR-Cas9", "2012 · Rare · Photo : Ada Photographe (CC BY 4.0)"],
+      ["/inventions/sans-photo", "Invention sans photo", "2020 · Commune"],
+      ["/salles/sante", "Santé", "La salle et son parcours"],
+      ["/defis/greenskill", "GreenSkill", "Défi de la Nuit de l’Info"],
+      ["/casino/course", "Course d'inventions", "Casino des inventions"],
+      ["/boutique/342976", "Vélo de ville", "Fiche produit Decathlon"],
+    ]);
+  });
+
+  it("ouvre et ferme la vue liste sans moteur, pendant le chargement aussi, et rend le focus au bouton", async () => {
+    const { conteneur } = await monter(<Musee3D plan={PLAN_GARNI} demarrer={() => new Promise<Musee>(() => {})} />);
+    const liste = conteneur.querySelector("#list") as HTMLElement;
+    const retour = conteneur.querySelector("#close-list") as HTMLElement;
+    const echap = () => act(async () => { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    for (const id of ["#open-list", "#loader-list"]) {
+      const bouton = conteneur.querySelector(id) as HTMLElement;
+      await act(async () => bouton.click());
+      expect(liste.hasAttribute("hidden"), id).toBe(false);
+      expect(document.activeElement).toBe(retour);
+      await act(async () => retour.click());
+      expect(liste.hasAttribute("hidden"), id).toBe(true);
+      expect(document.activeElement).toBe(bouton);
+      await act(async () => bouton.click());
+      await echap();
+      expect(liste.hasAttribute("hidden"), id).toBe(true);
+      expect(document.activeElement).toBe(bouton);
+    }
+    // rien d'ouvert : Échap et les autres touches ne font rien
+    await echap();
+    await act(async () => { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true })); });
+    expect(liste.hasAttribute("hidden")).toBe(true);
+  });
+
+  it("garde un seul titre principal à la page et mène à la suite sans 3D", async () => {
+    const { conteneur } = await monter(<Musee3D plan={PLAN} demarrer={() => new Promise<Musee>(() => {})} />);
+    // le <h1> est celui de la page : chargement, vue liste, plan et carte postale sont des <h2>
+    expect(conteneur.querySelectorAll("h1")).toHaveLength(0);
+    expect([...conteneur.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Plan du musée", "Ta carte postale", "Musée 2046", "Toute la visite"]);
+    expect(conteneur.querySelector("nav[aria-label='Salles'] a")?.getAttribute("href")).toBe("#sans-3d");
+    expect(conteneur.querySelector("#hint")?.textContent).toContain("Tab portes (souris capturée)");
   });
 });
