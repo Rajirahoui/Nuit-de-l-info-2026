@@ -157,11 +157,12 @@ describe("GreenSkill : une boucle intérieure de taille fixe ou sur l'élément 
     expect(imbriquees(code)).toEqual([]);
   });
 
-  it("ignore des bornes constantes : nombre, CONSTANTE, const numérique du fichier, while borné", () => {
+  it("ignore des bornes constantes : nombre, const numérique ou table écrite du fichier, while borné", () => {
     const code = [
       "const TAILLE = 512, n = 4;",
       "const NOM_MAX = 63;",
-      "function texture(F, trouves) {",
+      "const F = [[0, 1, 0], [1, 0, 0]];",
+      "function texture(trouves) {",
       "  for (let y = 0; y < TAILLE; y++) {",
       "    for (let x = 0; x < TAILLE / 2; x++) {",
       "      for (let f = 0; f < F.length; f++) comparer(x, y, f);",
@@ -178,7 +179,8 @@ describe("GreenSkill : une boucle intérieure de taille fixe ou sur l'élément 
 
   it("ignore le parcours parent → enfants : chaque élément n'est vu qu'une fois (boutique, cadres 3D, JSX)", () => {
     const code = [
-      "function lots(produit, strips, BANDE) {",
+      "const BANDE = [\"7\", \"BAR\", \"cerise\"];",
+      "function lots(produit, strips) {",
       "  for (const st of strips) {",
       "    st.forEach((q) => pousser(q));",
       "    for (let i = 0; i < st.length - 1; i++) relier(st, i);",
@@ -224,5 +226,23 @@ describe("GreenSkill : chercher dans l'élément courant ou dans une liste fixe 
   it("détecte toujours une recherche dans une autre liste à chaque tour", () => {
     const code = ["function communs(a, b) {", "  for (const x of a) {", "    if (b.includes(x)) garder(x);", "  }", "}"].join("\n");
     expect(recherches(code)).toHaveLength(1);
+  });
+});
+
+describe("GreenSkill : les assouplissements ne masquent pas les vraies doubles boucles (revue #118)", () => {
+  const signalees = (lignes: string[]) =>
+    analyser([{ chemin: "src/x.js", contenu: lignes.join("\n") }]).detections.filter((d) => d.titre.startsWith("Boucles") || d.titre.startsWith("Listes"));
+
+  it.each([
+    ["une MAJUSCULE qui n'est pas une constante numérique", ["function f(points) {", "  const N = points.length;", "  for (let i = 0; i < N; i++) {", "    for (let j = i + 1; j < N; j++) comparer(points[i], points[j]);", "  }", "}"]],
+    ["un triangle dont l'index vient de entries()", ["function f(arr) {", "  for (const [i, a] of arr.entries()) {", "    for (let j = 0; j < i; j++) comparer(a, arr[j]);", "  }", "}"]],
+    ["une méthode à argument numérique (slice(1))", ["function f(points) {", "  for (const a of points) {", "    points.slice(1).forEach((b) => comparer(a, b));", "  }", "}"]],
+    ["une copie étalée [...liste]", ["function f(points) {", "  for (const a of points) {", "    [...points].forEach((b) => comparer(a, b));", "  }", "}"]],
+    ["un for…of sur une copie étalée", ["function f(points) {", "  for (const a of points) {", "    for (const c of [...points]) comparer(a, c);", "  }", "}"]],
+    ["new Array(n).fill(0).map", ["function f(lignes, n) {", "  for (const l of lignes) {", "    new Array(n).fill(0).map((_, k) => l * k);", "  }", "}"]],
+    ["un nom déclaré const numérique ailleurs, mais variable ici", ["const n = 0;", "function f(items) {", "  let n = items.length;", "  for (let i = 0; i < n; i++) {", "    for (let j = 0; j < n; j++) comparer(i, j);", "  }", "}"]],
+    ["un paramètre homonyme d'une const numérique", ["const n = 4;", "function f(n) {", "  for (let i = 0; i < n; i++) {", "    for (let j = 0; j < n; j++) comparer(i, j);", "  }", "}"]],
+  ])("signale %s", (_, lignes) => {
+    expect(signalees(lignes as string[])).toHaveLength(1);
   });
 });

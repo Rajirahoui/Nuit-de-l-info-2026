@@ -85,19 +85,21 @@ Le skill `/greenskill-analyser` (`.claude/skills/greenskill-analyser/`) analyse 
 
 Sans Claude : `npm run greenskill -- src/app/casino` pour l'analyse seule, et `npm run greenskill -- --demo` pour la démo avant/après, où un code exemple passe de C à A ([docs/greenskill/demo.md](docs/greenskill/demo.md)).
 
-### Score du script (4 décembre, 5h30)
+### Score du script (4 décembre, 5h45)
 
-`npm run greenskill` note le code **100/100 (A)** (144 fichiers de `src/`). Le script cherche des motifs ligne à ligne (requêtes en boucle, setState pendant le rendu, imports entiers, boucles imbriquées, chaînes concaténées en boucle, fichiers lus en boucle, écouteurs jamais retirés) : il ne mesure ni le poids des pages ni la consommation réelle. Le chiffre change à chaque fusion : relancer la commande pour celui du jour.
+`npm run greenskill` note le code **92/100 (A)** (144 fichiers de `src/`). Le script cherche des motifs ligne à ligne (requêtes en boucle, setState pendant le rendu, imports entiers, boucles imbriquées, chaînes concaténées en boucle, fichiers lus en boucle, écouteurs jamais retirés) : il ne mesure ni le poids des pages ni la consommation réelle. Le chiffre change à chaque fusion : relancer la commande pour celui du jour.
 
-Trois détections restent **listées par la commande, marquées « ignorée »** : l'équipe les a jugées fausses avec `/greenskill-analyser`, et ce jugement est versionné dans [`.greenskill/statuts.json`](.greenskill/statuts.json). Elles sortent du score, pas de la sortie. Sans ce fichier, le score est de 81/100 (B).
+**La détection qui compte encore est un vrai coût** : `src/components/musee3d/zones/boutique.js:79`, boucles imbriquées (majeure). La texture du ballon de la boutique 3D est calculée pixel par pixel au chargement : 1024 × 512 pixels × 32 faces, soit environ 16,7 millions de tours. Une texture plus petite ou précalculée allégerait le démarrage. Elle n'est pas touchée avant le gel, parce que c'est le rendu d'un autre membre. Le même groupe contient la ligne 108 (les étagères de chaque rayon, au plus 4), qui n'est pas un gaspillage.
+
+Trois détections sont **listées par la commande, marquées « ignorée »** : l'équipe les a jugées fausses avec `/greenskill-analyser`, et ce jugement est versionné dans [`.greenskill/statuts.json`](.greenskill/statuts.json). Elles sortent du score, pas de la sortie. Sans ce fichier, le score est de 78/100 (B). Une clé de statut vaut pour toute la règle dans le fichier (c'est le grain du regroupement) : une nouvelle boucle ajoutée dans ces fichiers serait couverte par le même jugement.
 
 | Détection ignorée | Pourquoi ce n'est pas un gaspillage |
 |---|---|
-| `src/components/musee3d/moteur/demarrer.js:436`, boucles imbriquées | Chaque point d'un bord de cadre × chaque point du profil de la moulure : c'est le nombre de sommets du maillage, calculé une fois. Le script ne peut pas savoir que `pts`, un paramètre, est un profil de quelques points. |
-| `src/components/musee3d/zones/boutique.js:108`, boucles imbriquées | Les étagères de chaque rayon : `levels` vient de la table `LEV`, au plus 4 étagères. |
+| `src/components/musee3d/moteur/demarrer.js:436-437`, boucles imbriquées | Chaque point d'un bord de cadre × chaque point du profil de la moulure, puis les triangles de cette même grille : c'est le nombre de sommets du maillage, calculé une fois. Le script ne peut pas savoir que `pts`, un paramètre, est un profil de quelques points. |
+| `src/app/machine-404.tsx:68`, listes imbriquées dans le JSX | Les 15 symboles de la bande (`BANDE`, importée) affichés dans chacun des 3 rouleaux : une liste fixe, que le script ne voit pas parce qu'elle vient d'un autre module. |
 | `src/components/musee3d/interface/VueListe.tsx:44`, listes imbriquées dans le JSX | Les objets de chaque salle, affichés une fois chacun : un parcours parent → enfants. |
 
-**Ce que le tri du 4 décembre (5h-5h30) a changé.** À 5h, le script donnait **0/100 (E)** : les règles mémoire et entrées-sorties, le casino et le moteur 3D avaient ajouté 3 détections critiques et des dizaines de boucles imbriquées signalées.
+**Ce que le tri du 4 décembre (5h-5h45) a changé.** À 5h, le script donnait **0/100 (E)** : les règles mémoire et entrées-sorties, le casino et le moteur 3D avaient ajouté 3 détections critiques et des dizaines de boucles imbriquées signalées.
 
 Corrigé dans le code :
 
@@ -106,15 +108,15 @@ Corrigé dans le code :
 
 Faux positifs corrigés dans le script, chacun avec son test (`outils/greenskill/tests/faux-positifs.test.ts`) :
 
-- **Lecture d'un flux** (`src/app/api/ia/route.ts`) : lire le corps morceau par morceau avec `reader.read()`, en s'arrêtant à la taille maximale, est le même idiome que `for await`, déjà accepté. Ce n'est pas une requête par tour.
-- **Support de test** (`src/lib/supabase/base-de-test.ts`, Postgres embarqué des tests) : il n'est jamais exécuté pour un visiteur, et il est exclu comme les `.test.ts` (nom en `-test.ts`).
+- **Lecture d'un flux** (`src/app/api/ia/route.ts`) : lire le corps morceau par morceau avec `reader.read()` (dans un fichier qui ouvre un flux avec `getReader()`), en s'arrêtant à la taille maximale, est le même idiome que `for await`, déjà accepté.
+- **Support de test** (`src/lib/supabase/base-de-test.ts`, Postgres embarqué des tests) : il n'est jamais exécuté pour un visiteur, et il est exclu comme les `.test.ts` (nom en `-de-test.ts`).
 - **Incrément numérique** (`y += 2` dans `demarrer.js`, `textures.js`, `boutique.js`) : ce n'est pas une chaîne concaténée. Un `+=` ne compte que si un texte entre guillemets suit dans la même instruction.
-- **Boucle intérieure de taille fixe** : sur un tableau écrit dans le code (`[-0.6, 0.6].forEach`), avec une borne en nombre, en CONSTANTE ou en const numérique (`x < TW`, `k < n`, `< NOM_MAX`), ou via un appel à arguments numériques (`along(3)`). Le coût est linéaire, pas quadratique. Exemples : les rayons de la boutique 3D, la texture du ballon, le parquet, la détection de domaine de `securite.ts`.
-- **Parcours parent → enfants** : `m.skus.map` dans `produit.models.map((m) => …)`, `sm.bA.forEach` dans `for (const sm of slots)`. Chaque élément n'est vu qu'une fois, le coût est linéaire. Même chose pour une recherche : `p.models.find(…)` dans la liste des produits (`src/app/boutique/page.tsx`), ou `["a", "b"].includes(x)` sur une liste fixe.
+- **Boucle intérieure de taille fixe** : sur un tableau écrit en entier dans le code (`[-0.6, 0.6].forEach`, sans copie `...liste`), avec une borne en nombre ou en const numérique du fichier (`x < TW` avec `const TW = 1024`, `< NOM_MAX`), sur une table `const T = [a, b]`, ou via une fonction appelée avec des nombres (`along(3)`, mais pas une méthode comme `liste.slice(1)`). Le coût est linéaire, pas quadratique. Le nom ne suffit jamais : une MAJUSCULE n'est une constante que déclarée avec un littéral, et un nom lié ailleurs (let, paramètre) ne compte pas.
+- **Parcours parent → enfants** : `m.skus.map` dans `produit.models.map((m) => …)`, `sm.bA.forEach` dans `for (const sm of slots)`. Chaque élément n'est vu qu'une fois, le coût est linéaire. Même chose pour une recherche : `p.models.find(…)` dans la liste des produits (`src/app/boutique/page.tsx`).
 
-Ces assouplissements ne masquent pas les vraies doubles boucles. Le script signale toujours une liste comparée à elle-même, une boucle triangulaire (`j < i`), une recherche lancée à chaque tour (`for (const i of chercher(...))`) et une ligne où une seule des boucles est de taille fixe.
+Le script signale toujours une liste comparée à elle-même, une boucle triangulaire (`j < i`, même quand l'index vient de `entries()`), une recherche lancée à chaque tour (`for (const i of chercher(...))`), une copie étalée (`[...liste].forEach`), `liste.slice(1).forEach`, et une ligne où une seule des boucles est de taille fixe. Ces cas, trouvés par la revue de code, ont chacun un test.
 
-Pistes réelles qui restent, hors motifs : la texture du ballon de la boutique 3D est calculée pixel par pixel au chargement (1024 × 512 pixels × 32 faces). Une texture plus petite ou précalculée allégerait le démarrage. Le casino 3D réassigne aussi le matériau des ampoules à chaque image, même quand le clignotement ne change pas.
+Autre piste réelle, hors motifs : le casino 3D réassigne le matériau des ampoules à chaque image, même quand le clignotement ne change pas.
 
 Avant la première correction de faux positifs, le script affichait 44/100 (D) : des setState dans des fonctions de clic étaient comptés comme setState pendant le rendu, et des listes du JSX comme des boucles d'algorithme.
 
