@@ -84,7 +84,7 @@ export function MachineASous({ police, titre, rouleaux, arrets, enCours, descrip
               <div key={r.id} className={`flex ${hauteur} flex-col items-center overflow-hidden rounded-[10px] border-[3px] border-[#1A1030] bg-white`}>
                 {arrets[i] ? (
                   <span
-                    className={`${styles.atterrit} ${police} flex ${hauteur} items-center px-1 text-center leading-tight ${mots ? "text-lg" : "text-[72px] leading-none"} ${r.rouge ? "text-[#D7263D]" : "text-[#1A1030]"}`}
+                    className={`${styles.atterrit} ${police} flex ${hauteur} items-center px-1 text-center leading-tight ${mots ? "text-[11px] break-words sm:text-lg" : "text-[72px] leading-none"} ${r.rouge ? "text-[#D7263D]" : "text-[#1A1030]"}`}
                   >
                     {r.valeur}
                   </span>

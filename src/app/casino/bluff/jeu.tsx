@@ -180,7 +180,7 @@ export function Jeu({
           {peutMiser && (
             <label className="flex items-center gap-2">
               Carte misée
-              <select value={miseValide} onChange={(e) => setMise(e.target.value)} disabled={enAttente} className="rounded border px-2 py-1">
+              <select value={miseValide} onChange={(e) => setMise(e.target.value)} disabled={enAttente} className="min-w-0 flex-1 rounded border px-2 py-1">
                 {cartes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.titre} ({c.grade}, ×{c.quantite})

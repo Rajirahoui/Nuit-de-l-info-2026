@@ -102,7 +102,7 @@ export function Roulette({ cartes, titres, connecte = true }: { cartes: CarteMis
         >
           <label className="flex flex-col text-sm">
             Carte misée
-            <select className="rounded border px-2 py-1" value={miseValide} onChange={(e) => setCarte(e.target.value)}>
+            <select className="w-full rounded border px-2 py-1" value={miseValide} onChange={(e) => setCarte(e.target.value)}>
               {cartes.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.titre} ({c.grade}
