@@ -7,8 +7,8 @@ import photos from "./photos.json";
 type Photo = { fichier: string; largeur: number; hauteur: number; auteur: string; licence: string; source: string };
 const PHOTOS = photos as Record<string, Photo>;
 
-// « Public Domain » : la forme déjà utilisée par les 11 photos du socle (#15).
-const LICENCES = ["CC0", "CC BY 2.0", "CC BY 3.0", "CC BY 4.0", "CC BY-SA 2.0", "CC BY-SA 3.0", "CC BY-SA 4.0", "Domaine public", "Public Domain"];
+// Les noms de licence Creative Commons restent tels quels ; le domaine public s'affiche en français (#126).
+const LICENCES = ["CC0", "CC BY 2.0", "CC BY 3.0", "CC BY 4.0", "CC BY-SA 2.0", "CC BY-SA 3.0", "CC BY-SA 4.0", "Domaine public"];
 const IDS = new Set(chercher({}).map((i) => i.id));
 const chemin = (fichier: string) => join(process.cwd(), "public", fichier);
 
@@ -52,6 +52,12 @@ describe("photos des inventions (#82)", () => {
       const { largeur, hauteur } = dimensionsJpeg(octets);
       expect(Math.max(largeur, hauteur), id).toBeLessThanOrEqual(1600);
     }
+  });
+
+  it("affiche « Domaine public » en français, jamais « Public Domain » (#126)", () => {
+    const licences = Object.values(PHOTOS).map((p) => p.licence);
+    expect(licences).not.toContain("Public Domain");
+    expect(licences.filter((l) => l === "Domaine public")).toHaveLength(8);
   });
 
   it("donne la largeur et la hauteur réelles de chaque fichier (la page réserve la place de l'image)", () => {
