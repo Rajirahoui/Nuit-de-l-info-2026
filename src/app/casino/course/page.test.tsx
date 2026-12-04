@@ -14,7 +14,6 @@ import PageCourse, { metadata, Piste } from "./page";
 import { Course } from "./course";
 
 type PropsCourse = Parameters<typeof Course>[0];
-type Fragment = ReactElement<{ children: ReactElement[] }>;
 
 beforeEach(() => {
   session.joueur = null;
@@ -47,10 +46,9 @@ describe("page de la course", () => {
     expect(props.cartes).toEqual([{ id: "dart", titre: "DART dévie un astéroïde", grade: "Rare", quantite: 2 }]);
   });
 
-  it("sans compte : l'écran sans cartes et une invitation à se connecter", async () => {
-    const fragment = (await Piste()) as Fragment;
-    const [ecran, invitation] = fragment.props.children as [ReactElement<PropsCourse>, ReactElement];
+  it("sans compte : l'écran sans cartes, qui invite lui-même à se connecter (un seul message, #96)", async () => {
+    const ecran = (await Piste()) as ReactElement<PropsCourse>;
     expect(ecran.props.cartes).toEqual([]);
-    expect(invitation.type).toBe("p");
+    expect(ecran.props.connecte).toBe(false);
   });
 });

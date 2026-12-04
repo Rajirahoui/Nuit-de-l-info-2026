@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { chercher, trouverInvention } from "../../../lib/donnees/inventions";
@@ -39,19 +38,8 @@ export async function Piste() {
   // Seuls les titres partent au navigateur, pour nommer la carte gagnée (pas les textes : GreenSkill #30).
   const titres = Object.fromEntries(chercher({}).map((i) => [i.id, i.titre]));
 
-  if (!(await joueurConnecte())) {
-    return (
-      <>
-        <Course coureurs={coureurs} cartes={[]} titres={titres} />
-        <p>
-          <Link className="underline" href="/compte">
-            Connecte-toi
-          </Link>{" "}
-          pour miser une carte de ta collection.
-        </p>
-      </>
-    );
-  }
+  // Sans compte : l'écran dit lui-même, une seule fois, qu'il faut se connecter pour miser (#96).
+  if (!(await joueurConnecte())) return <Course coureurs={coureurs} cartes={[]} titres={titres} connecte={false} />;
 
   const { data } = await (await clientVisiteur()).from("collection").select("invention_id, quantite");
   // Une Mythique est le plafond : la miser ne peut rien rapporter.
