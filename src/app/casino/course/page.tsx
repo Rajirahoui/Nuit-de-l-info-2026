@@ -8,6 +8,7 @@ import { clientVisiteur, joueurConnecte } from "../../../lib/supabase/serveur";
 import { cartesMisables, COLLECTION_INDISPONIBLE } from "../collection/cartes";
 import { Course, type CoureurAffiche } from "./course";
 import { choisirCoureurs } from "./coureurs";
+import { cartesTcg } from "../cartes-tcg";
 
 export const metadata: Metadata = { title: "Course d'inventions" };
 
@@ -46,5 +47,5 @@ export async function Piste() {
 
   const { data } = await (await clientVisiteur()).from("collection").select("invention_id, quantite");
   if (!data) return <p role="alert">{COLLECTION_INDISPONIBLE}</p>;
-  return <Course key={cle} coureurs={coureurs} cartes={cartesMisables(data)} titres={titres} />;
+  return <Course cartesTcg={cartesTcg()} key={cle} coureurs={coureurs} cartes={cartesMisables(data)} titres={titres} />;
 }

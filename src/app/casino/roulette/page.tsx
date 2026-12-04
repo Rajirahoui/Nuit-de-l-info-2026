@@ -5,6 +5,7 @@ import { chercher } from "../../../lib/donnees/inventions";
 import { clientVisiteur, joueurConnecte } from "../../../lib/supabase/serveur";
 import { cartesMisables, COLLECTION_INDISPONIBLE } from "../collection/cartes";
 import { Roulette } from "./roulette";
+import { cartesTcg } from "../cartes-tcg";
 
 export const metadata: Metadata = { title: "Roulette des inventions" };
 
@@ -33,5 +34,5 @@ export async function Table() {
 
   const { data } = await (await clientVisiteur()).from("collection").select("invention_id, quantite");
   if (!data) return <p role="alert">{COLLECTION_INDISPONIBLE}</p>;
-  return <Roulette cartes={cartesMisables(data)} titres={titres} />;
+  return <Roulette cartesTcg={cartesTcg()} cartes={cartesMisables(data)} titres={titres} />;
 }

@@ -13,6 +13,7 @@ import { Bulle, ZoneCroupier } from '../croupier';
 import { useFocusSurDemande } from '../focus';
 import { demanderExplication } from './demander-explication';
 import styles from './jeu.module.css';
+import { ApercuCartes, type CartesTcg } from '../apercu-cartes';
 
 type Resultat = Extract<Awaited<ReturnType<typeof repondre>>, { ok: true }>;
 
@@ -29,6 +30,7 @@ export function Jeu({
   salles,
   titres,
   cartes: cartesDeLaPage,
+  cartesTcg = {},
 }: {
   /** La carte à juger et le jeton de sa manche : la vérité reste sur le serveur. */
   premiereManche: MancheServie;
@@ -36,6 +38,8 @@ export function Jeu({
   titres: Record<string, string>;
   /** null : visiteur non connecté, il joue pour le score. */
   cartes: CarteMisable[] | null;
+  /** Les cartes au design TCG, dessinées par la page. */
+  cartesTcg?: CartesTcg;
 }) {
   const router = useRouter();
   const [manche, setManche] = useState(premiereManche);
@@ -151,6 +155,7 @@ export function Jeu({
             </Link>
           )}
           {resultat.celebration && <p className="text-lg font-bold">{resultat.celebration}</p>}
+          {resultat.carteGagnee && <ApercuCartes ids={[resultat.carteGagnee]} cartes={cartesTcg} libelle="Ta nouvelle carte" />}
           <ZoneCroupier reflechit={reflechit === jeton}>
             {explication && <Bulle reponse={explication} />}
           </ZoneCroupier>
@@ -189,6 +194,7 @@ export function Jeu({
               </select>
             </label>
           )}
+          {peutMiser && <ApercuCartes ids={[miseValide]} cartes={cartesTcg} libelle="Ta carte misée" />}
           <div className="flex gap-3">
             <button type="button" onClick={() => parier('vrai')} disabled={enAttente} className="rounded border px-4 py-2 disabled:opacity-50">
               Vrai
