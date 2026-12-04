@@ -1,8 +1,13 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { produitInconnu } from './lib/boutique/produits';
 
 /** Renouvelle la session du joueur avant l'affichage de la page. */
 export async function proxy(requete: NextRequest) {
+  // Fiche boutique inconnue (/boutique/999) : avec Cache Components, notFound() dans la page arrive après
+  // l'envoi d'un statut 200. On réécrit donc ici vers une adresse sans page : vrai 404, page « introuvable » (#97).
+  if (produitInconnu(requete.nextUrl.pathname)) return NextResponse.rewrite(new URL('/boutique-introuvable', requete.url));
+
   let reponse = NextResponse.next({ request: requete });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const cle = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;

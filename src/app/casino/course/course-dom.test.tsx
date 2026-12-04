@@ -145,6 +145,51 @@ describe("écran de la course", () => {
     expect(indiceDuCroupier).toHaveBeenCalledWith(expect.any(Array), "expert");
   });
 
+  it("signale par un badge « Croupier IA » le texte venu de l'IA (#96)", async () => {
+    indiceDuCroupier.mockResolvedValue({ texte: "Méfie-toi du favori.", source: "ia" });
+    await monter();
+    await cliquer(bouton(/indice/i));
+    expect(conteneur.querySelector(".casino-badge-ia")?.textContent).toBe("Croupier IA");
+  });
+
+  it("sans badge IA quand c'est le texte de repli qui parle", async () => {
+    indiceDuCroupier.mockResolvedValue({ texte: "Le favori a 40 % de chances.", source: "repli" });
+    await monter();
+    await cliquer(bouton(/indice/i));
+    expect(conteneur.querySelector(".casino-badge-ia")).toBeNull();
+    expect(conteneur.textContent).toContain("Le croupier :");
+  });
+
+  it("montre que le croupier réfléchit pendant l'appel, puis l'efface", async () => {
+    let repondre!: (r: unknown) => void;
+    indiceDuCroupier.mockReturnValue(new Promise((r) => (repondre = r)));
+    await monter();
+    await cliquer(bouton(/indice/i));
+    expect(conteneur.querySelector('[role="status"]')?.textContent).toMatch(/réfléchit/);
+    await act(async () => repondre({ texte: "Voilà.", source: "ia" }));
+    expect(conteneur.querySelector('[role="status"]')).toBeNull();
+    expect(conteneur.textContent).toContain("Voilà.");
+  });
+
+  it("montre que le croupier réfléchit à son explication après la course", async () => {
+    courir.mockResolvedValue({ gagnant: "dart", gagne: true, carteGagnee: "james-webb", cartePerdue: null });
+    let repondre!: (r: unknown) => void;
+    commentaireDuCroupier.mockReturnValue(new Promise((r) => (repondre = r)));
+    await monter();
+    await cliquer(conteneur.querySelector('input[value="dart"]')!);
+    await cliquer(bouton(/lancer/i));
+    expect(conteneur.querySelector('[role="status"]')?.textContent).toMatch(/réfléchit/);
+    await act(async () => repondre({ explication: { texte: "Explication.", source: "ia" }, salle: { texte: "Salle.", source: "ia" } }));
+    expect(conteneur.querySelector('[role="status"]')).toBeNull();
+  });
+
+  it("sans compte : un seul message pour se connecter, pas d'invitation à tirer une carte", async () => {
+    await monter({ cartes: [], connecte: false });
+    expect(conteneur.querySelectorAll('a[href="/compte"]')).toHaveLength(1);
+    expect(conteneur.querySelector('a[href="/casino/collection"]')).toBeNull();
+    expect(conteneur.textContent).toMatch(/croupier IA t'explique/);
+  });
+
   it("sans carte, invite à en tirer une au lieu de proposer la mise", async () => {
     await monter({ cartes: [] });
     expect(bouton(/lancer/i)).toBeUndefined();

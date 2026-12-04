@@ -1,9 +1,10 @@
 // Boutique niveau 2 (#31) : tailles, accessoires, seconde vie, mise en situation.
 // Repérés par le numéro Decathlon (supermodelId) des JSON du défi, importés par la #24.
-// Les faits (garantie, entretien, usage, tailles) viennent des JSON Decathlon ; les accessoires
-// et les mesures du vélo sont ajoutés par nous, et le guide le dit quand il est indicatif.
+// Les faits (garantie, entretien, usage, tailles) viennent des JSON Decathlon, le guide des tailles
+// du vélo compris (lu dans la fiche, pas recopié) ; seuls les accessoires sont choisis par nous.
 
 import { listerSalles, trouverInvention } from "../donnees/inventions";
+import { guideTaillesDe, taillesDe, trouverProduit } from "./produits";
 
 export const CHAUSSETTES = "300219";
 export const VELO = "342976";
@@ -12,13 +13,40 @@ export type LigneTaille = { taille: string; min: number; max: number };
 
 export type Niveau2 = {
   nom: string;
-  guideTailles: { mesure: string; unite: string; indicatif: boolean; lignes: LigneTaille[] };
+  guideTailles: {
+    mesure: string;
+    unite: string;
+    indicatif: boolean;
+    lignes: LigneTaille[];
+    /** Conseil de Decathlon, tel qu'écrit dans le JSON. */
+    conseil?: string;
+    /** Ce que le guide ne couvre pas (une taille en vente sans repère). */
+    remarque?: string;
+  };
   accessoires: { nom: string; pourquoi: string }[];
   secondeVie: { garantie: string; entretien: string; piecesDetachees: string; finDeVie: string };
   miseEnSituation: { titre: string; texte: string }[];
 };
 
 const DECATHLON = "https://www.decathlon.fr/";
+
+/** Guide des tailles du vélo, lu dans le JSON Decathlon ; signale une taille en vente sans repère. */
+function guideDuVelo(): Niveau2["guideTailles"] {
+  const produit = trouverProduit(VELO);
+  const guide = produit && guideTaillesDe(produit);
+  const sansRepere = produit && guide ? taillesDe(produit).filter((t) => !guide.lignes.some((l) => l.taille === t)) : [];
+  return {
+    mesure: "Votre taille en cm",
+    unite: "cm",
+    indicatif: false,
+    lignes: guide?.lignes ?? [],
+    conseil: guide?.conseil,
+    remarque:
+      sansRepere.length > 0
+        ? `La taille ${sansRepere.join(", ")} est en vente, mais le guide Decathlon ne lui donne pas de repère : demandez conseil en magasin.`
+        : undefined,
+  };
+}
 
 const PRODUITS: Record<string, Niveau2> = {
   [CHAUSSETTES]: {
@@ -58,22 +86,13 @@ const PRODUITS: Record<string, Niveau2> = {
   },
   [VELO]: {
     nom: "Vélo gravel GRVL AF, SRAM Apex 1x12v",
-    guideTailles: {
-      mesure: "Votre taille en cm",
-      unite: "cm",
-      indicatif: true,
-      lignes: [
-        { taille: "XS", min: 153, max: 162 },
-        { taille: "S", min: 162, max: 169 },
-        { taille: "M", min: 169, max: 177 },
-        { taille: "L", min: 177, max: 185 },
-        { taille: "XL", min: 185, max: 193 },
-        { taille: "XXL", min: 193, max: 201 },
-      ],
-    },
+    guideTailles: guideDuVelo(),
     accessoires: [
       { nom: "Casque de vélo", pourquoi: "Indispensable sur les chemins, où une chute arrive vite sur le gravier." },
-      { nom: "Éclairage avant et arrière", pourquoi: "Pour être vu au retour d'une sortie qui finit à la tombée de la nuit." },
+      {
+        nom: "Pédales automatiques",
+        pourquoi: "Le vélo est livré avec des pédales plates : Decathlon conseille des pédales automatiques pour exploiter pleinement ses qualités.",
+      },
       { nom: "Kit de réparation tubeless et mini-pompe", pourquoi: "Les pneus sont prêts pour le tubeless : on répare une crevaison sur place." },
       { nom: "Sacoche de cadre", pourquoi: "Pour partir à la journée avec de quoi manger et se couvrir." },
     ],
@@ -104,15 +123,12 @@ export function niveau2De(supermodelId: string): Niveau2 | undefined {
 
 /**
  * Taille conseillée d'après la pointure (chaussettes) ou la taille en cm (vélo).
- * Une mesure pile sur une limite partagée (177 cm entre M et L) va à la taille du dessus ;
- * sinon les bornes sont incluses (pointure 38, 201 cm).
+ * Entre deux tailles (mesure pile sur la limite), la plus petite, comme le conseille Decathlon.
  */
 export function tailleConseillee(supermodelId: string, mesure: number): string | undefined {
   const lignes = niveau2De(supermodelId)?.guideTailles.lignes;
   if (!lignes || !Number.isFinite(mesure)) return undefined;
-  const auDessus = lignes.find((l) => mesure >= l.min && mesure < l.max);
-  const bornesIncluses = lignes.find((l) => mesure >= l.min && mesure <= l.max);
-  return (auDessus ?? bornesIncluses)?.taille;
+  return lignes.find((l) => mesure >= l.min && mesure <= l.max)?.taille;
 }
 
 /** Volet « en 2046 » : l'invention du musée qui a transformé le produit, et sa salle. */
