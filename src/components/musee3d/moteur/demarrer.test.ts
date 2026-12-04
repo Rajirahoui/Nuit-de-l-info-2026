@@ -444,6 +444,18 @@ describe("moteur du musée 3D", () => {
     expect(cadres.filter((c) => !musee.allerA(c.id))).toEqual([]);
   }, 60_000);
 
+  it("ouvre la page de chaque défi depuis son cadre de la salle des défis (#79)", async () => {
+    const { musee, rappels } = await lancer((q) => q.includes("reduce"));
+    const { cadres } = PLAN.zones.defis;
+    expect(cadres).toHaveLength(5);
+    for (const { id } of cadres) {
+      expect(musee.allerA(id)).toBe(true);
+      await images(2);
+      touche("KeyR");
+      expect(rappels.ouvrir).toHaveBeenLastCalledWith(`/defis/${id}`);
+    }
+  }, 60_000);
+
   it("accroche les inventions Sport dans la boutique et ouvre la fiche des 2 vrais produits (#78)", async () => {
     const { musee, rappels } = await lancer();
     const { cadres, objets } = PLAN.zones.boutique;

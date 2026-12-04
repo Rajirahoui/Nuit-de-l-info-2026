@@ -116,12 +116,15 @@ function lienPour(id) {
 // Éléments du plan (plan/types.ts) traduits au format des cadres de la maquette, enregistrés pour le clic, l'étiquette et ?voir=
 const PALETTES = { Commune: ["#24312A", "#3E5A49", "#9CC5A1", "#F4EFE7"], Rare: ["#1A2A44", "#2F4C7A", "#8EB4FF", "#F4EFE7"], "Épique": ["#2E1A44", "#55307A", "#C59BFF", "#F4EFE7"], "Légendaire": ["#3A2A0E", "#7A5A1C", "#F5B301", "#F4EFE7"], Mythique: ["#2A0E14", "#6B1424", "#F5B301", "#F4EFE7"] };
 const MOTIFS_INVENTION = ["phone", "helix", "rocket", "vial", "battery", "waves", "atom", "heart", "leaf", "gears"];
-const MOTIF_DEFI = { greenskill: "leaf", mcp: "plug", ux: "cards", tps: "gears", cameleon: "chameleon" };
 // Ce que chaque type d'élément du plan ajoute au cadre ; un type inconnu s'accroche comme un produit. Table sans prototype.
 const PAR_TYPE = {
   __proto__: null,
   invention: (e) => ({ kind: "invention", year: e.annee, grade: e.grade, theme: "", ...(e.grade === "Mythique" && { motif: "cards" }) }),
-  defi: (e) => ({ kind: "defi", goal: e.objectif, motif: MOTIF_DEFI[e.id] ?? "cards" }),
+  // Chaque défi garde le dessin et les couleurs de la maquette.
+  defi: (e) => {
+    const { motif = "cards", pal = PALETTES.Rare } = DEFIS.find((d) => d.id === e.id) ?? {};
+    return { kind: "defi", goal: e.objectif, sub: "Défi de la Nuit de l’Info", motif, pal };
+  },
   salle: (e) => ({ kind: "salle", sub: e.accroche }),
   jeu: () => ({ kind: "jeu", sub: "Casino des inventions", motif: "cards" }),
   produit: () => ({ kind: "produit", rayon: "Boutique Decathlon", motif: "backpack" }),
