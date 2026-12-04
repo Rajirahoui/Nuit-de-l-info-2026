@@ -123,7 +123,7 @@ export function Jeu({
         key={jeton}
         className={`${styles.carte} relative overflow-hidden rounded-2xl border-4 border-[#C9A227] bg-[#FFF7E6] p-5 text-[#1A1030] shadow-[0_8px_0_rgba(0,0,0,0.35)]`}
       >
-        <h2 ref={carteRef} tabIndex={-1} className="text-xl font-medium outline-none">
+        <h2 ref={carteRef} tabIndex={-1} className="text-xl font-medium text-[#1A1030]! outline-none">
           {carte.titre}
         </h2>
         <p className="text-sm opacity-70">
@@ -180,7 +180,7 @@ export function Jeu({
           {peutMiser && (
             <label className="flex items-center gap-2">
               Carte misée
-              <select value={miseValide} onChange={(e) => setMise(e.target.value)} disabled={enAttente} className="rounded border px-2 py-1">
+              <select value={miseValide} onChange={(e) => setMise(e.target.value)} disabled={enAttente} className="min-w-0 flex-1 rounded border px-2 py-1">
                 {cartes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.titre} ({c.grade}, ×{c.quantite})

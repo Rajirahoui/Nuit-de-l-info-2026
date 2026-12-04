@@ -140,13 +140,13 @@ export function Course({
                     {c.titre}
                   </Link>{" "}
                   · {c.annee} · {c.grade}
-                  {gagnant && <strong className="ml-2">🏁 Gagnant</strong>}
+                  {gagnant && <strong className={`${styles.apresArrivee} ml-2`}>🏁 Gagnant</strong>}
                 </span>
                 <span className="shrink-0 whitespace-nowrap tabular-nums">{pourcentage(c.probabilite)}</span>
               </div>
               <div className="mt-2 h-2 w-full rounded bg-zinc-500/20" aria-hidden="true">
                 <div
-                  className="h-2 rounded bg-amber-500 motion-safe:transition-[width] motion-safe:duration-1000"
+                  className="h-2 rounded bg-amber-500 motion-safe:transition-[width] motion-safe:duration-1000 motion-safe:delay-[2200ms]"
                   style={{ width: largeurBarre(c.probabilite, resultat !== null, gagnant) }}
                 />
               </div>
@@ -179,7 +179,7 @@ export function Course({
             <legend className="px-1 font-medium">Ta mise</legend>
             <label className="flex flex-col text-sm">
               Carte misée
-              <select className="rounded border px-2 py-1" value={carteValide} onChange={(e) => setCarte(e.target.value)}>
+              <select className="w-full rounded border px-2 py-1" value={carteValide} onChange={(e) => setCarte(e.target.value)}>
                 {cartes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.titre} ({c.grade}
