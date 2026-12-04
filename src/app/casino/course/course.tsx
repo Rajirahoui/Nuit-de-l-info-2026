@@ -142,7 +142,7 @@ export function Course({
                   · {c.annee} · {c.grade}
                   {gagnant && <strong className="ml-2">🏁 Gagnant</strong>}
                 </span>
-                <span className="tabular-nums">{pourcentage(c.probabilite)}</span>
+                <span className="shrink-0 whitespace-nowrap tabular-nums">{pourcentage(c.probabilite)}</span>
               </div>
               <div className="mt-2 h-2 w-full rounded bg-zinc-500/20" aria-hidden="true">
                 <div

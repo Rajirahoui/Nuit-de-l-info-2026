@@ -89,18 +89,26 @@ Sans Claude : `npm run greenskill -- src/app/casino` pour l'analyse seule, et `n
 
 Une passe réelle du skill sur le musée 3D (4 décembre, 5h) a coûté **1,44 million de tokens d'entrée (88 % relus en cache), 23 197 tokens de sortie, 3,87 $**, en 29 tours. Elle a trouvé 6 vrais gaspillages, dont environ 160 ms de calcul et 7,2 Ko de JavaScript en moins par visite. Le détail est dans [docs/greenskill/passe-musee3d-tokens.md](docs/greenskill/passe-musee3d-tokens.md).
 
-### Score du script (4 décembre, 1h15)
+### Score du script (4 décembre, 5h40, `main` à `326d8a4`)
 
-`npm run greenskill` note le code **48/100 (D)** (100 fichiers de `src/`, après l'arrivée du musée 3D). Le chiffre change à chaque fusion : relancer la commande pour celui du jour. Le script cherche des motifs ligne à ligne (requêtes en boucle, setState pendant le rendu, imports entiers, boucles imbriquées, chaînes concaténées en boucle) : il ne mesure ni le poids des pages ni la consommation réelle. Aucune détection critique, 4 restent :
+`npm run greenskill` sur un clone neuf note le code **0/100 (E)** : 146 fichiers, 3 détections critiques, 9 majeures et 7 mineures. Le chiffre change à chaque fusion : relancer la commande pour celui du jour. Le script cherche des motifs ligne à ligne. Il ne mesure ni le poids des pages ni la consommation réelle, et il ne sait pas si une boucle tourne 3 fois ou 3 millions de fois.
 
-| Détection | Ce qu'il en est |
+Les 3 détections critiques sont **3 faux positifs**, vérifiés en lisant le code :
+
+| Détection critique | Pourquoi ce n'est pas un gaspillage |
 |---|---|
-| `src/app/api/mcp/actions.ts:43`, boucles imbriquées (majeure) | Vraie double boucle, mais petite : une recherche dans les 30 inventions par mot du thème. Seulement quand ni une salle ni une invention ne correspond au thème entier. |
-| `src/app/machine-404.tsx:19`, boucles imbriquées (majeure) | 3 arrêts × 3 rouleaux à chaque lancer : rien à gagner, le script ne connaît pas la taille des listes. |
-| `src/app/boutique/[id]/fiche-simple.tsx:32` (×2) et `src/app/machine-404.tsx:67`, listes imbriquées dans le JSX (mineures) | Des éléments affichés (couleurs d'un lot, symboles d'un rouleau), pas un calcul. |
-| `src/components/musee3d/moteur/demarrer.js:234, 247`, `zones/boutique.js:21, 73`, `zones/jeu.js:148` : chaînes concaténées en boucle (mineures), boucles imbriquées (majeures) | Moteur du musée 3D, arrivé le 4 décembre : prochaine passe du skill. |
+| `src/app/api/ia/route.ts:60`, await dans une boucle (×2) | Lecture du corps de la requête morceau par morceau, avec un plafond de taille. Un flux se lit forcément dans l'ordre : il n'y a pas de requête à regrouper. |
+| `src/components/musee3d/moteur/demarrer.js:367`, await dans une boucle | `loadTex` garde ses promesses dans `texCache` : une seule requête par image, quel que soit le nombre de cadres. |
+| `src/lib/supabase/base-de-test.ts:21`, requête et lecture de fichier dans une boucle | Base de test des tests automatiques, jamais envoyée au navigateur : les migrations SQL doivent s'appliquer une par une, dans l'ordre. |
 
-Sans le moteur 3D, le code faisait 78/100 (B). Avant la correction de ses faux positifs, le script affichait 44/100 (D) : des setState dans des fonctions de clic comptés comme setState pendant le rendu, et des listes du JSX comptées comme boucles d'algorithme. Une détection marquée `ignoree` avec `/greenskill-analyser` (fichier local `.greenskill/statuts.json`) sort du score : les chiffres ci-dessus sont ceux d'un clone neuf, sans statut.
+Sans ces 3 faux positifs, il reste surtout le moteur du musée 3D, arrivé dans la nuit (`zones/boutique.js:76` compte à lui seul 22 boucles imbriquées). La passe réelle du skill sur ce moteur les a triées une à une : 2 vrais gaspillages, 7 faux positifs, et 4 gaspillages de plus qu'aucun motif ne voit ([rapport et coût en tokens](docs/greenskill/passe-musee3d-tokens.md)).
+
+Historique du chiffre, pour la transparence :
+- **78/100 (B)** sur le code sans le moteur 3D ;
+- **48/100 (D)** le 4 décembre à 1h15, juste après son arrivée ;
+- **0/100 (E)** à 5h40, avec 46 fichiers de plus et ces 3 faux positifs critiques.
+
+Le détecteur n'a pas été corrigé avant le gel, pour ne pas toucher au code de `main` en fin de nuit. Une détection marquée `ignoree` avec `/greenskill-analyser` (fichier local `.greenskill/statuts.json`) sort du score. Les chiffres ci-dessus sont ceux d'un clone neuf, sans statut.
 
 ### Passe du 3 décembre, 22h
 
