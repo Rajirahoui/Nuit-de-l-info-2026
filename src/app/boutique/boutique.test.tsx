@@ -33,7 +33,8 @@ describe("fiche caméléon", () => {
     const html = renderToStaticMarkup(<FicheTechnique produit={velo} />);
     expect(html).toContain('data-gabarit="technique"');
     for (const titre of ["Caractéristiques", "Composants", "Géométrie et taille", "Atelier"]) expect(html).toContain(titre);
-    expect(html).toMatch(/choisir la taille de mon velo/);
+    // Le guide des tailles est un seul tableau, dans les blocs niveau 2 (#97) : la géométrie y renvoie.
+    expect(html).toMatch(/Guide des tailles Decathlon et taille conseillée/);
     expect(html).not.toMatch(/Lot de/);
   });
 
