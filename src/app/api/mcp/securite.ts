@@ -92,7 +92,7 @@ export function commeDonnee(texte: string): string {
 const VALIDITE_CODE_MS = 10 * 60 * 1000;
 
 function signer(secret: string, outil: string, args: Record<string, unknown>, expire: number): string {
-  const canon = JSON.stringify([outil, expire, Object.keys(args).sort().map((cle) => [cle, args[cle]])]);
+  const canon = JSON.stringify([outil, expire, Object.keys(args).sort((a, b) => a.localeCompare(b)).map((cle) => [cle, args[cle]])]);
   return createHmac("sha256", secret).update(canon).digest("hex").slice(0, 32);
 }
 
