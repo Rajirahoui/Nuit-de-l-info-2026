@@ -26,4 +26,9 @@ describe("explication du bluff", () => {
     expect(explicationBluffDeRepli(vraie, true)).toMatch(/Pas de bluff.*Santé/);
     expect(explicationBluffDeRepli(fausse, false)).toMatch(/^Bluff !/);
   });
+
+  it("le repli reste lisible si la salle renvoyée par le navigateur n'existe pas", () => {
+    // @ts-expect-error : la carte revient du navigateur, sa salle peut être n'importe quoi
+    expect(explicationBluffDeRepli({ ...vraie, salle: "cuisine" }, true)).toContain("dans la salle du musée.");
+  });
 });
