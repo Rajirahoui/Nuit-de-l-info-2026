@@ -71,6 +71,11 @@ async function depotParDefaut(): Promise<Depot> {
 
 const INDISPONIBLE = "Le musée n'arrive pas à enregistrer pour l'instant. Réessaie dans un moment.";
 
+/** La panne reste lisible dans les logs du serveur ; l'IA ne reçoit que la phrase ci-dessus. */
+function noterPanne(erreur: unknown) {
+  console.error(`[mcp] enregistrement impossible : ${erreur instanceof Error ? erreur.message : String(erreur)}`);
+}
+
 const SANS_ECRITURE: OptionsServeur = { ecritureAutorisee: false };
 
 type ArgsEcriture = Record<string, unknown> & { code_confirmation?: string };
@@ -196,10 +201,12 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
         "En deux temps : le premier appel renvoie un aperçu et un code, sans rien écrire ; montre l'aperçu et, " +
         "si l'utilisateur est d'accord, rappelle avec code_confirmation. Nécessite un jeton.",
       inputSchema: {
-        titre: z.string().min(3).max(LIMITES.titre).describe("Nom court de l'invention."),
+        // Longueurs vérifiées sans les espaces autour : c'est ce texte-là qui est enregistré. Sinon « ab  » passe ici,
+        // la base le refuse, et l'IA reçoit « réessaie dans un moment » pour une erreur qui ne passera jamais.
+        titre: z.string().trim().min(3).max(LIMITES.titre).describe("Nom court de l'invention."),
         annee: z.number().int().min(2006).max(2046).describe("Année de l'invention, de 2006 à 2046."),
         salle: z.enum(SALLES).describe("Salle du musée où elle irait."),
-        texte: z.string().min(10).max(LIMITES.texte).describe("Explication courte et accessible : ce que c'est, pourquoi c'est une réussite."),
+        texte: z.string().trim().min(10).max(LIMITES.texte).describe("Explication courte et accessible : ce que c'est, pourquoi c'est une réussite."),
         code_confirmation: CODE_CONFIRMATION,
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
@@ -220,7 +227,8 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
         try {
           const id = await (await depot()).ajouterProposition({ titre: titre.trim(), annee, salle_id: salle, texte: corps.trim() });
           return texte(`Proposition enregistrée (n° ${id}), en attente de modération : elle sera publiée après relecture par l'équipe du musée.`);
-        } catch {
+        } catch (erreur) {
+          noterPanne(erreur);
           return texte(INDISPONIBLE, true);
         }
       });
@@ -237,9 +245,9 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
         "Environ 2 minutes par invention. En deux temps : le premier appel renvoie le parcours et un code, sans rien " +
         "enregistrer ; montre-le et, si l'utilisateur est d'accord, rappelle avec code_confirmation. Nécessite un jeton.",
       inputSchema: {
-        theme: z.string().min(2).max(LIMITES.theme).describe("Salle (santé, climat, espace, numérique, sport, société) ou mot-clé."),
+        theme: z.string().trim().min(2).max(LIMITES.theme).describe("Salle (santé, climat, espace, numérique, sport, société) ou mot-clé."),
         duree_minutes: z.number().int().min(5).max(240).describe("Durée de la visite en minutes, de 5 à 240."),
-        public_vise: z.string().min(2).max(PUBLIC_MAX).describe("À qui s'adresse la visite, par exemple « collégien » ou « famille »."),
+        public_vise: z.string().trim().min(2).max(PUBLIC_MAX).describe("À qui s'adresse la visite, par exemple « collégien » ou « famille »."),
         code_confirmation: CODE_CONFIRMATION,
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
@@ -273,7 +281,8 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
             invention_ids: parcours.map((i) => i.id),
           });
           return texte({ lien: `${origine}/visites/${id}`, duree_minutes, inventions });
-        } catch {
+        } catch (erreur) {
+          noterPanne(erreur);
           return texte(INDISPONIBLE, true);
         }
       });
