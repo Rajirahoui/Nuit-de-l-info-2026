@@ -456,11 +456,11 @@ describe("moteur du musée 3D", () => {
     }
   }, 60_000);
 
-  it("accroche les inventions Sport dans la boutique et ouvre la fiche des 2 vrais produits (#78)", async () => {
+  it("accroche les inventions Sport dans la boutique et ouvre la fiche de ses 6 produits (#78, #121)", async () => {
     const { musee, rappels } = await lancer();
     const { cadres, objets } = PLAN.zones.boutique;
     const produits = objets.filter((o) => o.type === "produit");
-    expect([cadres.length, produits.length]).toEqual([5, 2]);
+    expect([cadres.length, produits.length]).toEqual([5, 6]);
     expect([...cadres, ...produits].filter((e) => !musee.allerA(e.id))).toEqual([]);
     const viser = async (x: number, z: number, yaw: number, pitch: number) => {
       cam(x, z, yaw, pitch);
