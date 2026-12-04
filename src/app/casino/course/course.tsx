@@ -13,7 +13,7 @@ import { messageErreur, pourcentage } from "./etat";
 
 export type CoureurAffiche = { id: string; titre: string; annee: number; grade: Grade; probabilite: number; salle: IdSalle };
 export type CarteMisable = { id: string; titre: string; grade: Grade; quantite: number };
-type Resultat = Awaited<ReturnType<typeof courir>>;
+type Resultat = Exclude<Awaited<ReturnType<typeof courir>>, { erreur: string }>;
 type Commentaire = Awaited<ReturnType<typeof commentaireDuCroupier>>;
 
 const NIVEAUX: { valeur: Niveau; libelle: string }[] = [
@@ -91,6 +91,10 @@ export function Course({
     demarrer(async () => {
       try {
         const r = await courir(ids, { carte, pari });
+        if ("erreur" in r) {
+          setErreur(messageErreur(new Error(r.erreur)));
+          return;
+        }
         setResultat(r);
         jouer("jeton");
         setErreur("");
