@@ -27,7 +27,7 @@ export default async function PageSalle({ params }: Props) {
   if (!salle) notFound();
 
   return (
-    <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-8 px-5 py-10 sm:px-6 sm:py-14">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-10 sm:py-14">
       <div className="flex flex-col gap-3">
         <div className="text-muted">
           <FilAriane etapes={[{ href: '/salles', libelle: 'Salles' }]} ici={salle.nom} />
