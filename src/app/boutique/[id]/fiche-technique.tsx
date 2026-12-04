@@ -69,7 +69,7 @@ export function FicheTechnique({ produit }: { produit: ProduitDecathlon }) {
   const modele = produit.models[0];
   const piecesDetachees = lienDecathlon(modele.sparePartsUrl);
   // Le tableau des tailles vit dans les blocs du niveau 2 : sans eux, pas de lien vers une ancre absente.
-  const versLeGuide = guideTailles.length > 0 && niveau2De(produit.supermodelId) !== undefined;
+  const versLeGuide = guideTailles.length > 0 && (niveau2De(produit.supermodelId)?.guideTailles.lignes.length ?? 0) > 0;
 
   return (
     <article className="flex flex-col gap-8" data-gabarit="technique">
