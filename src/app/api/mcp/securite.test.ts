@@ -32,6 +32,14 @@ describe("jetonValide", () => {
     expect(jetonValide(requete("Bearer undefined"), {})).toBe(false);
   });
 
+  it("accepte plusieurs jetons, un par personne : en retirer un ne coupe pas les autres (#122)", () => {
+    const autre = "un-autre-jeton-assez-long-pour-le-jury";
+    const deux = { MCP_JETON: `${JETON}, ${autre}` };
+    expect([JETON, autre, `${JETON},`, "court"].map((j) => jetonValide(requete(`Bearer ${j}`), deux))).toEqual([true, true, false, false]);
+    expect(jetonValide(requete(`Bearer ${autre}`), env)).toBe(false);
+    expect(jetonValide(requete("Bearer court"), { MCP_JETON: `${JETON},court` })).toBe(false);
+  });
+
   it("refuse un jeton configuré trop court pour être sûr", () => {
     expect(jetonValide(requete("Bearer court"), { MCP_JETON: "court" })).toBe(false);
   });

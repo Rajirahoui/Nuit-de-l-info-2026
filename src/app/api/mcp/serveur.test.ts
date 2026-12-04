@@ -91,6 +91,7 @@ describe("serveur MCP du musée", () => {
       expect(fiche.texte.length).toBeGreaterThan(0);
       expect(fiche.grade).toBeDefined();
       expect(fiche.lien).toBe(FICHE_CRISPR);
+      expect(fiche.voir_en_3d).toBe("https://ndli.maxdevtech.fr/?voir=crispr-cas9");
     });
 
     it("signale une erreur pour un id inconnu", async () => {
@@ -137,10 +138,20 @@ describe("serveur MCP du musée", () => {
       expect(verdict.inventions[0].id).toBe("claude");
     });
 
-    it("pas sous ce nom : propose les inventions proches", async () => {
-      const verdict = json(await appeler("demasquer_bobard", { titre: "crispr" }));
+    it.each([
+      ["crispr", "crispr-cas9"],
+      ["James Webb", "james-webb"],
+      ["l'accord de Paris", "accord-de-paris"],
+    ])("reconnaît « %s », le nom usuel d'une invention (#122)", async (titre, id) => {
+      const verdict = json(await appeler("demasquer_bobard", { titre }));
+      expect(verdict.verdict).toBe("vrai");
+      expect(verdict.inventions[0].id).toBe(id);
+    });
+
+    it.each([["Lune", "retour-lune"], ["jeux", "jeux-paritaires"]])("« %s » n'est pas une invention : propose celles qui en parlent", async (titre, id) => {
+      const verdict = json(await appeler("demasquer_bobard", { titre }));
       expect(verdict.verdict).toBe("proche");
-      expect(verdict.inventions.map((i: { id: string }) => i.id)).toContain("crispr-cas9");
+      expect(verdict.inventions.map((i: { id: string }) => i.id)).toContain(id);
     });
 
     it("refuse un titre vide", async () => {
