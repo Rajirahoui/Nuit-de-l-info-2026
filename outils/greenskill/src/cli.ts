@@ -27,7 +27,7 @@ const racine = process.cwd();
 
 const fichiers = (dossiers.length ? dossiers : ["src"])
   .flatMap((d) => lister(join(racine, d), racine))
-  .sort()
+  .sort((a, b) => a.localeCompare(b))
   .map((chemin) => ({ chemin, contenu: readFileSync(join(racine, chemin), "utf8").replaceAll("\r\n", "\n") }));
 
 const ignoree = estIgnoree(join(racine, ".greenskill", "statuts.json"));
