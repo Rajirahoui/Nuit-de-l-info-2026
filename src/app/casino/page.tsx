@@ -11,6 +11,11 @@ export const JEUX = [
     texte: "Quatre inventions s'affrontent, cotes affichées. Le croupier IA te donne un indice, puis t'explique la course.",
   },
   {
+    href: "/casino/roulette",
+    nom: "Roulette des inventions",
+    texte: "Mise une carte sur rouge, noir ou un numéro. La couleur fait monter ta carte d'un grade, le numéro en rapporte 5.",
+  },
+  {
     href: "/casino/bluff",
     nom: "Bluff : vrai ou faux futur",
     texte: "Cette invention est-elle au musée, ou le croupier bluffe-t-il ? Mise une carte sur ta réponse.",

@@ -2,21 +2,19 @@
 // Portée de la maquette V10 ; la tâche indiquée la branche sur le plan du musée (plan/types.ts).
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import * as THREE from "three";
+import { dessinerCylindre } from "./cylindre.js";
 import { cibleJeu } from "./jeux.js";
 
 /** Construit la zone dans la scène ; reçoit le moteur commun (`Atelier`), rend ce que la boucle anime. */
 export async function construire(a) {
   const { M, V, add, alea, canvas, casinoCircles, ceiling, extraCircles, extraRects, floor, floors, isTouch, markClick, model, place, reduceMotion, rng, scene, sign, strip, tex, textCanvas, wall } = a;
-  const course = cibleJeu(a, "course"), blackjack = cibleJeu(a, "blackjack"), jackpot = cibleJeu(a, "jackpot"), bluff = cibleJeu(a, "bluff");
-  // roulette géante (casino) : la Roue du Temps (#36) est abandonnée, elle mène à la course
+  const course = cibleJeu(a, "course"), blackjack = cibleJeu(a, "blackjack"), jackpot = cibleJeu(a, "jackpot"), bluff = cibleJeu(a, "bluff"), roulette = cibleJeu(a, "roulette");
+  // roulette géante (casino) : elle ouvre la roulette des inventions (#117)
   const roul = new THREE.Group(); roul.position.set(-18, 0, -19.4); scene.add(roul);
   roul.add(place(new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.75, 0.95, 64), [M.wainscot, M.black, M.black]), { position: V(0, 0.475, 0) }));
   roul.add(place(new THREE.Mesh(new THREE.TorusGeometry(1.56, 0.05, 12, 96), M.goldSmooth), { position: V(0, 0.95, 0), rotation: new THREE.Euler(Math.PI / 2, 0, 0) }));
   const wheelC = canvas(1024, 1024), wg = wheelC.getContext("2d");
-  wg.fillStyle = "#4A2A14"; wg.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 37; i++) { const a0 = (i / 37) * Math.PI * 2, a1 = ((i + 1) / 37) * Math.PI * 2; wg.beginPath(); wg.moveTo(512, 512); wg.arc(512, 512, 500, a0, a1); wg.closePath(); wg.fillStyle = i === 0 ? "#0F6B3A" : i % 2 ? "#9A1B1B" : "#151210"; wg.fill(); wg.save(); wg.translate(512, 512); wg.rotate((a0 + a1) / 2); wg.fillStyle = "#F4EFE7"; wg.font = '700 30px "Inter", sans-serif'; wg.textAlign = "center"; wg.fillText(String(i), 455, 10); wg.restore(); }
-  wg.beginPath(); wg.arc(512, 512, 380, 0, 7); wg.fillStyle = "#5A3418"; wg.fill(); wg.beginPath(); wg.arc(512, 512, 300, 0, 7); wg.fillStyle = "#3B220F"; wg.fill();
-  wg.strokeStyle = "#C9A227"; wg.lineWidth = 8; [500, 420, 380].forEach((rr) => { wg.beginPath(); wg.arc(512, 512, rr, 0, 7); wg.stroke(); });
+  dessinerCylindre(wg);
   const wheelTex = tex(wheelC); wheelTex.wrapS = wheelTex.wrapT = THREE.ClampToEdgeWrapping;
   const wheel = place(new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.12, 96), [M.goldSmooth, new THREE.MeshStandardMaterial({ map: wheelTex, roughness: 0.3, metalness: 0.1 }), M.goldSmooth]), { position: V(0, 1.01, 0) }); roul.add(wheel);
   const spindle = new THREE.Group(); spindle.position.y = 1.07; roul.add(spindle);
@@ -29,7 +27,7 @@ export async function construire(a) {
   const roulSpot = new THREE.SpotLight("#FFDDA8", 55, 11, 0.4, 0.55, 2); roulSpot.position.set(-18, 5.8, -19.4); if (!isTouch) { roulSpot.castShadow = true; roulSpot.shadow.mapSize.set(1024, 1024); roulSpot.shadow.bias = -0.0004; roulSpot.shadow.radius = 4; } roulSpot.target.position.set(-18, 1, -19.4); scene.add(roulSpot, roulSpot.target);
   const plaque = sign(textCanvas([{ text: "CASINO DES INVENTIONS", font: '700 60px "Inter", system-ui, sans-serif', color: "#D4AF37", y: 50, spacing: "12px" }, { text: "Mise tes cartes · aucun argent réel", font: '500 40px "Inter", system-ui, sans-serif', color: "#EDE6DA", y: 112 }], 1400, 150, { bg: "#1A1210" }), 2.9, 0.31, -18, 0.01, -16.2, 0, { metalness: 0.2, transparent: false });
   plaque.rotation.set(-Math.PI / 2, 0, 0);
-  markClick(roul, course);
+  markClick(roul, roulette);
 
   /* ===== GRAND SALON enrichi : machines à sous, blackjack, Roue du Temps, tapis, lustre ===== */
   const chrome = new THREE.MeshStandardMaterial({ color: "#E4E4E4", metalness: 1, roughness: 0.13 });
