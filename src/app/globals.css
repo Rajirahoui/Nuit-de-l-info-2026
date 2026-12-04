@@ -161,35 +161,10 @@ h1, h2, h3 {
   .bouton-clair:hover {
     border-color: var(--ink);
   }
-
-  /* Carte du casino : un voile sur le tapis, un filet doré discret qui s'allume au survol. */
-  .carte-casino {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    height: 100%;
-    padding: 20px;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 210, 63, 0.35);
-    background: rgba(255, 255, 255, 0.04);
-    text-decoration: none;
-  }
-
-  .carte-casino p {
-    color: #EFE8FF;
-  }
-
-  .carte-casino:hover,
-  .carte-casino:focus-visible {
-    border-color: var(--jeton);
-    background: rgba(255, 255, 255, 0.07);
-    box-shadow: 0 0 0 3px rgba(255, 210, 63, 0.2);
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .carte-lien,
-  .carte-casino {
+  .carte-lien {
     transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
   }
 }
@@ -236,11 +211,6 @@ h1, h2, h3 {
 .casino button:not(:disabled):hover {
   background-color: var(--jeton);
   color: var(--tapis);
-}
-
-/* Sur le tapis sombre, l'anneau de focus d'une carte est doré plutôt que couleur encre. */
-.casino .carte-casino:focus-visible {
-  outline-color: var(--jeton);
 }
 
 /* Ce que dit le croupier, et qui le dit. */
