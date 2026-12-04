@@ -2,7 +2,7 @@
 // Confirmation en deux temps (#91) : aperçu + code d'abord, écriture seulement avec le bon code.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Depot, NouvelleProposition, NouvelleVisite } from "./actions";
 import { creerServeurMcp } from "./serveur";
 
@@ -59,6 +59,18 @@ const proposition = {
 
 const visite = { theme: "climat", duree_minutes: 10, public_vise: "collégien" };
 
+afterEach(() => vi.restoreAllMocks());
+
+/** Une base qui tombe au moment d'écrire. */
+const depotEnPanne: Depot = {
+  ajouterProposition: async () => {
+    throw new Error("connexion refusée");
+  },
+  ajouterVisite: async () => {
+    throw new Error("connexion refusée");
+  },
+};
+
 describe("proposer_invention", () => {
   it("sans code : renvoie un aperçu balisé et un code, sans rien écrire (#91)", async () => {
     const { depot, propositions } = depotEspion();
@@ -101,6 +113,30 @@ describe("proposer_invention", () => {
     expect(r.isError).toBe(true);
     expect(r.content[0].text).toMatch(/lien/i);
     expect(propositions).toEqual([]);
+  });
+
+  it("vérifie les longueurs sans les espaces autour : un titre trop court est refusé tout de suite, pas pris pour une panne", async () => {
+    const { depot, propositions } = depotEspion();
+    const r = await (await connecter(true, depot))("proposer_invention", { ...proposition, titre: "ab     " });
+    expect(r.isError).toBe(true);
+    expect(r.content[0].text).not.toMatch(/réessaie/i);
+    expect(propositions).toEqual([]);
+  });
+
+  it("enregistre le texte sans les espaces autour, avec un code valable pour le texte nettoyé", async () => {
+    const { depot, propositions } = depotEspion();
+    const r = await ecrireConfirme(await connecter(true, depot), "proposer_invention", { ...proposition, titre: `  ${proposition.titre}  ` });
+    expect(r.isError).toBeFalsy();
+    expect(propositions[0].titre).toBe(proposition.titre);
+  });
+
+  it("base indisponible : la panne est notée dans les logs du serveur, jamais montrée à l'IA", async () => {
+    const journal = vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await ecrireConfirme(await connecter(true, depotEnPanne), "proposer_invention", proposition);
+    expect(r.isError).toBe(true);
+    expect(r.content[0].text).toMatch(/réessaie/i);
+    expect(r.content[0].text).not.toContain("connexion refusée");
+    expect(journal).toHaveBeenCalledWith(expect.stringContaining("connexion refusée"));
   });
 
   it("refuse une année hors 2006-2046 (schéma)", async () => {
@@ -155,15 +191,21 @@ describe("composer_visite", () => {
     expect(visites).toEqual([]);
   });
 
-  it("signale proprement une base indisponible", async () => {
-    const depot: Depot = {
-      ajouterProposition: async () => "x",
-      ajouterVisite: async () => {
-        throw new Error("connexion refusée");
-      },
-    };
-    const r = await ecrireConfirme(await connecter(true, depot), "composer_visite", { theme: "espace", duree_minutes: 10, public_vise: "tous" });
+  it("signale proprement une base indisponible, et note la panne dans les logs", async () => {
+    const journal = vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await ecrireConfirme(await connecter(true, depotEnPanne), "composer_visite", { theme: "espace", duree_minutes: 10, public_vise: "tous" });
     expect(r.isError).toBe(true);
     expect(r.content[0].text).toMatch(/réessaie/i);
+    expect(journal).toHaveBeenCalledWith(expect.stringContaining("connexion refusée"));
+  });
+
+  it("vérifie le thème et le public sans les espaces autour", async () => {
+    const { depot, visites } = depotEspion();
+    const appeler = await connecter(true, depot);
+    expect((await appeler("composer_visite", { ...visite, public_vise: "a   " })).isError).toBe(true);
+    const r = await ecrireConfirme(appeler, "composer_visite", { ...visite, theme: "  climat ", public_vise: " collégien  " });
+    expect(r.isError).toBeFalsy();
+    expect(visites).toHaveLength(1);
+    expect(visites[0]).toMatchObject({ theme: "climat", public_vise: "collégien" });
   });
 });
