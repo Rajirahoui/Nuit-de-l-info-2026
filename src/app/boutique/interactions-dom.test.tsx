@@ -23,6 +23,17 @@ describe("fiche à mon niveau, au clic", () => {
     expect(texteSelonNiveau).toHaveBeenCalledWith("342976", "debutant");
     expect(debutant.getAttribute("aria-pressed")).toBe("true");
     expect(conteneur.textContent).toContain("Un vélo simple à prendre en main.");
+    expect(conteneur.textContent).toContain("Réécrit par l’IA");
+    expect(conteneur.textContent).not.toContain("IA indisponible");
+  });
+
+  it("annonce le texte de la fiche quand l'IA n'a pas pu réécrire", async () => {
+    texteSelonNiveau.mockResolvedValueOnce({ texte: "Le texte de la fiche.", source: "repli" });
+    const { conteneur } = await monter(<TexteSelonNiveau id="342976" />);
+    await cliquer(bouton(conteneur, "Je débute"));
+    expect(conteneur.textContent).toContain("Le texte de la fiche.");
+    expect(conteneur.textContent).toContain("Texte de la fiche (IA indisponible)");
+    expect(conteneur.textContent).not.toContain("Réécrit par l’IA");
   });
 
   it("le dit, sans planter, quand la réécriture échoue", async () => {
@@ -42,6 +53,7 @@ describe("fiche à mon niveau, au clic", () => {
     await cliquer(confirme);
     expect(confirme.getAttribute("aria-pressed")).toBe("true");
     expect(conteneur.textContent).not.toContain("Texte pour débuter.");
+    expect(conteneur.textContent).not.toContain("Réécrit par l’IA");
     expect(conteneur.querySelector('[role="alert"]')).not.toBeNull();
 
     texteSelonNiveau.mockResolvedValueOnce({ texte: "Texte pour confirmé.", source: "ia" });
@@ -61,7 +73,7 @@ describe("fiche à mon niveau, au clic", () => {
 
     debutant.focus();
     await cliquer(debutant);
-    expect(conteneur.textContent).toContain("Le vendeur réécrit la fiche…");
+    expect(conteneur.textContent).toContain("L’IA réécrit la fiche pour ton niveau…");
     for (const b of [debutant, confirme]) {
       expect(b.getAttribute("aria-disabled")).toBe("true");
       expect(b.hasAttribute("disabled")).toBe(false);

@@ -7,6 +7,8 @@ type Props = {
   titre: string;
   bouton: string;
   nouveau?: boolean;
+  /** Le jeu où revenir après l'envoi (déjà vérifié contre la liste fixe des suites, et revérifié par l'action). */
+  suite?: string;
   action: (etat: Etat, formulaire: FormData) => Promise<Etat>;
 };
 
@@ -14,11 +16,12 @@ type Props = {
 const CHAMP = 'min-h-11 w-full rounded-lg border border-muted bg-white px-3 py-2 text-base font-normal text-ink';
 const ETIQUETTE = 'flex flex-col gap-1.5 text-sm font-semibold';
 
-export function Formulaire({ titre, bouton, nouveau = false, action }: Props) {
+export function Formulaire({ titre, bouton, nouveau = false, suite, action }: Props) {
   const [etat, envoyer, enCours] = useActionState(action, { message: '' });
   return (
     <form action={envoyer} className="carte w-full flex-1 gap-4">
       <h2 className="text-[22px] font-semibold">{titre}</h2>
+      {suite && <input type="hidden" name="suite" value={suite} />}
       {nouveau && (
         <label className={ETIQUETTE}>
           Pseudo

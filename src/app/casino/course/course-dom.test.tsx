@@ -310,7 +310,7 @@ describe("écran de la course", () => {
 
   it("sans compte : un seul message pour se connecter, pas d'invitation à tirer une carte", async () => {
     await monter({ cartes: [], connecte: false });
-    expect(conteneur.querySelectorAll('a[href="/compte"]')).toHaveLength(1);
+    expect(conteneur.querySelectorAll('a[href="/compte?suite=/casino/course"]')).toHaveLength(1);
     expect(conteneur.querySelector('a[href="/casino/collection"]')).toBeNull();
     expect(conteneur.textContent).toMatch(/croupier IA t'explique/);
   });

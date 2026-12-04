@@ -20,7 +20,7 @@ function ListeAvis({ avis, resume, source, repli }: { avis: Avis[]; resume: stri
     <>
       <p className="text-sm opacity-80">
         Avis d&apos;exemple rédigés par l&apos;équipe pour la démo : la fiche Decathlon ne fournit que la note moyenne.{' '}
-        {source === 'ia' ? 'Triés par l’IA, du plus utile au moins utile pour votre niveau.' : repli}
+        {source === 'ia' ? 'Triés par l’IA, du plus utile au moins utile pour ton niveau.' : repli}
       </p>
       <p className="rounded border p-3">{resume}</p>
       <ol className="flex flex-col gap-2">

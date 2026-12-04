@@ -245,6 +245,8 @@ describe("messagePourLeVisiteur", () => {
       const message = messagePourLeVisiteur(raison);
       expect(message.length).toBeGreaterThan(10);
       expect(message).not.toMatch(/error|undefined|null|\d{3}/i);
+      expect(message).not.toMatch(/\b(vous|votre|revenez|essayez|réessayez|raccourcissez)\b/i);
     }
+    expect(messagePourLeVisiteur("trop-long")).toContain("Ton message");
   });
 });

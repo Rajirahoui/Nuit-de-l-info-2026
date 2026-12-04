@@ -37,7 +37,7 @@ export function demandeExplicationBluff(carte: CarteBluff, etaitVraie: boolean):
 
 export function explicationBluffDeRepli(carte: CarteBluff, etaitVraie: boolean): string {
   if (etaitVraie) {
-    return `Pas de bluff : « ${carte.titre} » est bien exposée dans la salle ${nomDeSalle(carte.salle)}. Allez la voir, elle vaut le détour.`;
+    return `Pas de bluff : « ${carte.titre} » est bien exposée dans la salle ${nomDeSalle(carte.salle)}. Va la voir, elle vaut le détour.`;
   }
   return (
     `Bluff ! « ${carte.titre} » n'existe pas. Un indice qui trahit souvent un bluff : une promesse trop belle ou une date trop précise. ` +

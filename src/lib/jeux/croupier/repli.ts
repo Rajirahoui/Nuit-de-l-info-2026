@@ -14,7 +14,7 @@ export function indiceDeRepli(cotes: Cote[], niveau: Niveau): string {
   const triees = trierCotes(cotes);
   const favori = triees[0];
   const outsider = triees.at(-1);
-  if (!favori || !outsider) return "Choisissez une invention et misez une carte : le croupier vous souhaite bonne chance.";
+  if (!favori || !outsider) return "Choisis une invention et mise une carte : le croupier te souhaite bonne chance.";
 
   if (niveau === "debutant") {
     return (
@@ -28,7 +28,7 @@ export function indiceDeRepli(cotes: Cote[], niveau: Niveau): string {
       `Outsider : ${titreDe(outsider.id)} (${pourcent(outsider.probabilite)}).`
     );
   }
-  return `Les chances vont de ${pourcent(outsider.probabilite)} à ${pourcent(favori.probabilite)}. À vous de jouer.`;
+  return `Les chances vont de ${pourcent(outsider.probabilite)} à ${pourcent(favori.probabilite)}. À toi de jouer.`;
 }
 
 export function explicationDeRepli(gagnant: string, cotes: Cote[]): string {
@@ -45,6 +45,6 @@ export function explicationDeRepli(gagnant: string, cotes: Cote[]): string {
 
 export function salleDeRepli(gagnant: string): string {
   const { invention, salle } = inventionEtSalle(gagnant);
-  if (!invention || !salle) return "Prolongez la visite en parcourant les salles du musée.";
-  return `Pour en savoir plus sur ${invention.titre}, visitez la salle ${salle.nom} : ${salle.accroche}`;
+  if (!invention || !salle) return "Prolonge la visite en parcourant les salles du musée.";
+  return `Pour en savoir plus sur ${invention.titre}, visite la salle ${salle.nom} : ${salle.accroche}`;
 }
