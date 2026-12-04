@@ -3,15 +3,19 @@
 import { useState, useTransition } from 'react';
 import { texteSelonNiveau } from '../../../lib/ia/boutique/actions';
 import type { Niveau } from '../../../lib/ia/boutique/boutique';
+import { useNiveau } from './contexte-niveau';
 
 const CHOIX: { niveau: Niveau; libelle: string }[] = [
   { niveau: 'debutant', libelle: 'Je débute' },
   { niveau: 'confirme', libelle: 'Je pratique déjà' },
 ];
 
-/** Boutique niveau 4 (#32) : la fiche réécrite pour le niveau du visiteur. Pas un chatbot : un choix, un texte. */
+/**
+ * Boutique niveau 4 (#32, #100) : la fiche réécrite pour le niveau du visiteur. Pas un chatbot : un choix, un texte.
+ * Dans `FicheAuNiveau`, le choix change aussi toute la fiche (caractéristiques, composants, avis).
+ */
 export function TexteSelonNiveau({ id }: { id: string }) {
-  const [niveau, setNiveau] = useState<Niveau | null>(null);
+  const { niveau, choisir: setNiveau } = useNiveau();
   const [texte, setTexte] = useState('');
   const [erreur, setErreur] = useState('');
   const [enAttente, demarrer] = useTransition();

@@ -32,8 +32,8 @@ export async function Piste() {
   const ids = choisirCoureurs(Math.random);
   const probabilites = new Map(cotes(coureursDe(ids)).map((c) => [c.id, c.probabilite]));
   const coureurs: CoureurAffiche[] = ids.map((id) => {
-    const { titre, annee, grade } = trouverInvention(id)!;
-    return { id, titre, annee, grade, probabilite: probabilites.get(id)! };
+    const { titre, annee, grade, salle } = trouverInvention(id)!;
+    return { id, titre, annee, grade, probabilite: probabilites.get(id)!, salle };
   });
   // Seuls les titres partent au navigateur, pour nommer la carte gagnée (pas les textes : GreenSkill #30).
   const titres = Object.fromEntries(chercher({}).map((i) => [i.id, i.titre]));

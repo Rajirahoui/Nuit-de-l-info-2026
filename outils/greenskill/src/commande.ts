@@ -6,7 +6,7 @@ import type { ResultatContrat } from "./contrat";
 // Import par URL : Node (retrait des types, sans résolution d'extension) charge les .ts directement ; TypeScript garde les types.
 const charger = (chemin: string) => import(new URL(chemin, import.meta.url).href);
 const { analyser } = (await charger("./analyse.ts")) as typeof import("./analyse");
-const { doitAnalyser, versContrat } = (await charger("./contrat.ts")) as typeof import("./contrat");
+const { doitAnalyser, estIgnoree, versContrat } = (await charger("./contrat.ts")) as typeof import("./contrat");
 const { listerFichiers } = (await charger("./fichiers.ts")) as typeof import("./fichiers");
 
 export type Sortie = { texte: string; code: 0 | 1 };
@@ -22,7 +22,8 @@ export function analyserCibles(cibles: string[], racine: string, json: boolean, 
     return { texte: `GreenSkill : ${(e as Error).message}\n`, code: 1 };
   }
   const fichiers = chemins.map((chemin) => ({ chemin, contenu: lire(join(racine, chemin)) }));
-  const resultat: ResultatContrat = versContrat(analyser(fichiers), maintenant().toISOString());
+  const ignoree = estIgnoree(join(racine, ".greenskill", "statuts.json"));
+  const resultat: ResultatContrat = versContrat(analyser(fichiers, ignoree), maintenant().toISOString());
   if (json) return { texte: JSON.stringify(resultat, null, 2) + "\n", code: 0 };
   const lignes = [`GreenSkill : ${resultat.score}/100, note ${resultat.note}, ${fichiers.length} fichiers analysés.`];
   for (const d of resultat.detections) lignes.push(`  [${d.severite}] ${d.fichier}:${d.ligne} ${d.message} (×${d.occurrences})`);

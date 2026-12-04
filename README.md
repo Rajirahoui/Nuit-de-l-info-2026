@@ -65,9 +65,22 @@ Le skill `/greenskill-analyser` (`.claude/skills/greenskill-analyser/`) analyse 
 
 Sans Claude : `npm run greenskill -- src/app/casino` pour l'analyse seule, et `npm run greenskill -- --demo` pour la démo avant/après, où un code exemple passe de C à A ([docs/greenskill/demo.md](docs/greenskill/demo.md)).
 
+### Score du script (4 décembre, 1h15)
+
+`npm run greenskill` note le code **48/100 (D)** (100 fichiers de `src/`, après l'arrivée du musée 3D). Le chiffre change à chaque fusion : relancer la commande pour celui du jour. Le script cherche des motifs ligne à ligne (requêtes en boucle, setState pendant le rendu, imports entiers, boucles imbriquées, chaînes concaténées en boucle) : il ne mesure ni le poids des pages ni la consommation réelle. Aucune détection critique, 4 restent :
+
+| Détection | Ce qu'il en est |
+|---|---|
+| `src/app/api/mcp/actions.ts:43`, boucles imbriquées (majeure) | Vraie double boucle, mais petite : une recherche dans les 30 inventions par mot du thème. Seulement quand ni une salle ni une invention ne correspond au thème entier. |
+| `src/app/machine-404.tsx:19`, boucles imbriquées (majeure) | 3 arrêts × 3 rouleaux à chaque lancer : rien à gagner, le script ne connaît pas la taille des listes. |
+| `src/app/boutique/[id]/fiche-simple.tsx:32` (×2) et `src/app/machine-404.tsx:67`, listes imbriquées dans le JSX (mineures) | Des éléments affichés (couleurs d'un lot, symboles d'un rouleau), pas un calcul. |
+| `src/components/musee3d/moteur/demarrer.js:234, 247`, `zones/boutique.js:21, 73`, `zones/jeu.js:148` : chaînes concaténées en boucle (mineures), boucles imbriquées (majeures) | Moteur du musée 3D, arrivé le 4 décembre : prochaine passe du skill. |
+
+Sans le moteur 3D, le code faisait 78/100 (B). Avant la correction de ses faux positifs, le script affichait 44/100 (D) : des setState dans des fonctions de clic comptés comme setState pendant le rendu, et des listes du JSX comptées comme boucles d'algorithme. Une détection marquée `ignoree` avec `/greenskill-analyser` (fichier local `.greenskill/statuts.json`) sort du score : les chiffres ci-dessus sont ceux d'un clone neuf, sans statut.
+
 ### Passe du 3 décembre, 22h
 
-Le script note le code **100/100 (A)** : aucun motif gourmand dans le code (requêtes en boucle, setState pendant le rendu, imports entiers, boucles imbriquées). La revue humaine qui suit l'analyse a trouvé 3 gaspillages qu'aucun motif ne voit :
+La revue humaine qui suit l'analyse a trouvé 3 gaspillages qu'aucun motif ne voit :
 
 | Gaspillage | Correction |
 |---|---|

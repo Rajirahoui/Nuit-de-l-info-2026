@@ -44,6 +44,17 @@ describe("analyserCibles", () => {
   it("refuse une cible absente, code 1", () => {
     expect(analyserCibles(["src/nexistepas"], bac, false, fixe)).toEqual({ texte: "GreenSkill : Introuvable : src/nexistepas\n", code: 1 });
   });
+
+  it("exclut du score les détections marquées ignorées", () => {
+    const resultat = JSON.parse(analyserCibles(["src/gourmand.ts"], bac, true, fixe).texte);
+    mkdirSync(join(bac, ".greenskill"), { recursive: true });
+    writeFileSync(
+      join(bac, ".greenskill", "statuts.json"),
+      JSON.stringify(Object.fromEntries(resultat.detections.map((d: { id: string }) => [d.id, "ignoree"]))),
+    );
+
+    expect(JSON.parse(analyserCibles(["src/gourmand.ts"], bac, true, fixe).texte)).toMatchObject({ score: 100, note: "A" });
+  });
 });
 
 describe("rejouerDemo", () => {

@@ -92,8 +92,13 @@ describe("musée 3D de l'accueil", () => {
 
   it("ne démarre pas si l'accueil est quitté avant le démarrage", async () => {
     const demarrer = vi.fn(async () => fauxMusee());
-    const { demonter } = await monter(<Musee3D plan={PLAN} demarrer={demarrer} />);
-    await demonter();
+    const conteneur = document.createElement("div");
+    document.body.append(conteneur);
+    const racine = createRoot(conteneur);
+    // act synchrone : montage et départ dans le même tour de boucle. L'act async de React rend la main
+    // (setImmediate) et, sur une machine lente, le minuteur de démarrage passait avant : test instable en CI.
+    act(() => racine.render(<Musee3D plan={PLAN} demarrer={demarrer} />));
+    act(() => racine.unmount());
     await laisserDemarrer();
     expect(demarrer).not.toHaveBeenCalled();
   });

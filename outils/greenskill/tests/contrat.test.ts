@@ -1,6 +1,9 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Rapport } from "../src/analyse";
-import { doitAnalyser, versContrat } from "../src/contrat";
+import { doitAnalyser, estIgnoree, versContrat } from "../src/contrat";
 
 const rapport: Rapport = {
   score: 77,
@@ -80,5 +83,23 @@ describe("familles mémoire et entrées-sorties (#90)", () => {
       ["memoire", "copie-profonde-par-json"],
       ["es", "lecture-de-fichier-dans-une-boucle"],
     ]);
+  });
+});
+
+describe("estIgnoree", () => {
+  it("reconnaît par son id une détection au statut ignoree, et seulement celle-là", () => {
+    const fichier = join(mkdtempSync(join(tmpdir(), "greenskill-")), "statuts.json");
+    writeFileSync(
+      fichier,
+      JSON.stringify({
+        "appel-reseau-dans-une-boucle:src/a.ts:4": "ignoree",
+        "bibliotheque-entiere-importee:src/b.ts:1": "traitee",
+      }),
+    );
+    expect(rapport.detections.map(estIgnoree(fichier))).toEqual([true, false]);
+  });
+
+  it("sans fichier de statuts (clone neuf), rien n'est ignoré", () => {
+    expect(rapport.detections.map(estIgnoree(join(tmpdir(), "absent", "statuts.json")))).toEqual([false, false]);
   });
 });
