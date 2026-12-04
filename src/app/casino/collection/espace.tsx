@@ -37,16 +37,14 @@ export async function Espace() {
       {cartes.length === 0 && <p>Ta collection est vide. Tire ta première carte, elle est gratuite.</p>}
       <ul className="grid w-full gap-4 sm:grid-cols-2 md:grid-cols-3">
         {cartes.map((c) => (
-          <li key={c.id} className={`rounded border-2 p-4 ${BORDURE[c.grade]}`}>
-            <p className="text-sm">
-              {c.grade} · {c.annee}
-            </p>
-            <h2 className="font-semibold">
-              <Link className="underline" href={`/inventions/${c.id}`}>
-                {c.titre}
-              </Link>
-            </h2>
-            {c.quantite > 1 && <p className="text-sm">{c.quantite} exemplaires</p>}
+          <li key={c.id}>
+            <Link className={`carte-casino border-2 ${BORDURE[c.grade]}`} href={`/inventions/${c.id}`}>
+              <p className="text-sm">
+                {c.grade} · {c.annee}
+              </p>
+              <h2 className="text-lg">{c.titre}</h2>
+              {c.quantite > 1 && <p className="text-sm">{c.quantite} exemplaires</p>}
+            </Link>
           </li>
         ))}
       </ul>

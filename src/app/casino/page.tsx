@@ -49,13 +49,11 @@ export default function Casino() {
       </p>
       <ul className="grid w-full gap-4 sm:grid-cols-2">
         {JEUX.map((jeu) => (
-          <li key={jeu.href} className="flex flex-col gap-2 rounded border p-4">
-            <h2 className="text-xl font-medium">
-              <Link className="underline-offset-4 hover:underline" href={jeu.href}>
-                {jeu.nom}
-              </Link>
-            </h2>
-            <p className="text-sm">{jeu.texte}</p>
+          <li key={jeu.href}>
+            <Link className="carte-casino" href={jeu.href}>
+              <h2 className="text-xl">{jeu.nom}</h2>
+              <p className="text-sm leading-relaxed">{jeu.texte}</p>
+            </Link>
           </li>
         ))}
       </ul>
