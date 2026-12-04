@@ -123,7 +123,7 @@ function versItem(e) {
   if (!e || !e.type) return e;
   const id = e.type === "salle" || e.type === "jeu" ? `${e.type}-${e.id}` : e.id;
   const base = { id, lien: lienDe(e), name: e.titre ?? e.nom, pal: PALETTES[e.grade] ?? PALETTES.Rare, motif: MOTIFS_INVENTION[hashStr(id) % MOTIFS_INVENTION.length] };
-  const it = e.type === "invention" ? { ...base, kind: "invention", year: e.annee, grade: e.grade, theme: "" }
+  const it = e.type === "invention" ? { ...base, kind: "invention", year: e.annee, grade: e.grade, theme: "", ...(e.grade === "Mythique" && { motif: "cards" }) }
     : e.type === "defi" ? { ...base, kind: "defi", goal: e.objectif, motif: MOTIF_DEFI[e.id] ?? "cards" }
     : e.type === "salle" ? { ...base, kind: "salle", sub: e.accroche }
     : e.type === "jeu" ? { ...base, kind: "jeu", sub: "Casino des inventions", motif: "cards" }
@@ -741,7 +741,7 @@ async function build3D(saved) {
     ["Au sud, derrière toi en entrant, l’aile Espace & Énergie : le premier trou noir photographié, James-Webb et la fusion.", "espace"],
     ["À l’ouest, la salle sombre des cinq défis de la Nuit de l’Info.", "defis"],
     ["À l’est, la boutique Decathlon, partenaire du défi Caméléon : chaque fiche produit s’adapte à l’article.", "boutique"],
-    ["Ici, dans le grand salon : la roulette du casino des inventions, le smartphone et les assistants IA.", "hall"],
+    ["Ici, dans l’atrium, la salle Société : le paiement par SMS, le vélo en libre-service et l’école ouverte de 2030.", "hall"],
   ];
   let tipI = 0, tipRoom = null;
   function guide() { const [txt, room] = TIPS[tipI++ % TIPS.length]; tipRoom = room; $("#bubble-text").textContent = txt; $("#bubble").hidden = false; }
