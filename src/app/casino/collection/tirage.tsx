@@ -30,7 +30,7 @@ function Bouton({ secondes, enCours }: { secondes: number; enCours: boolean }) {
   }, [secondes]);
 
   return (
-    <button className="bouton bouton-nuit" disabled={enCours || reste > 0}>
+    <button type="submit" className="bouton bouton-nuit" disabled={enCours || reste > 0}>
       {libelle(enCours, reste)}
     </button>
   );

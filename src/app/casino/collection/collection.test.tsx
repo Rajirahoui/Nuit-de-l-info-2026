@@ -55,7 +55,7 @@ describe('écran', () => {
     const html = renderToStaticMarkup(await Espace());
     expect(html).toContain('class="tcg tcg-legendaire" href="/inventions/vaccins-arnm"');
     expect(html).toContain('<span class="tcg-grade">Légendaire</span>');
-    expect(html).toContain('<button class="bouton bouton-nuit">Tirer ma carte gratuite</button>');
+    expect(html).toContain('<button type="submit" class="bouton bouton-nuit">Tirer ma carte gratuite</button>');
   });
 
   it('montre les coins, les cartes et le bouton de tirage', async () => {
