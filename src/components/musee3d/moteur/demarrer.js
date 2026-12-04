@@ -21,6 +21,7 @@ import { construire as zone_climat } from "../zones/climat.js";
 import { canvas, casinoCarpet, concrete, darkPlanks, hashStr, lightPlanks, marble, normalFrom, ornament, paintArt, parquet, rng, skylight } from "./textures.js";
 import { fermerPanneau, ouvrirPanneau } from "../panneaux";
 import { lienDe } from "../plan/liens";
+import { creerCadence } from "./cadence";
 
 export async function demarrerMusee(canvasEl, plan, rappels = {}) {
 const ac = new AbortController();
@@ -172,7 +173,8 @@ async function boot() {
 async function build3D() {
   const LOWQ = /(^|[?&#])lowq=1/.test(location.search + location.hash); // mode test : rendu allégé
   const isTouch = window.matchMedia("(pointer: coarse)").matches || LOWQ;
-  renderer.setPixelRatio(LOWQ ? 1 : Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2));
+  const ratioDepart = LOWQ ? 1 : Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2);
+  renderer.setPixelRatio(ratioDepart);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.94;
@@ -602,6 +604,12 @@ async function build3D() {
     composer.addPass(finalPass);
   }
 
+  /* ---------- Cadence (#83) : sous 30 images par seconde, la résolution baisse par paliers, puis remonte ---------- */
+  const cadence = creerCadence({ ratioMax: ratioDepart, ratioMin: isTouch ? 0.75 : 1 });
+  // ?fps=1 : compteur visible pour mesurer sur un vrai téléphone ; data-ips sur le musée dans tous les cas
+  const compteur = /(^|[?&#])fps=1/.test(location.search + location.hash) ? RACINE.appendChild(document.createElement("output")) : null;
+  if (compteur) { compteur.className = "musee-ips"; compteur.setAttribute("aria-hidden", "true"); aDefaire.push(() => compteur.remove()); }
+
   /* ---------- Déplacements ---------- */
   const WALK = [[-9.5, -13.5, 9.5, 7.5], [-21.4, -9.4, -10.5, 1.4], [10.5, -9.3, 27.6, 3.6], [-8.5, -33.5, 8.5, -14.5], [-8.5, 8.5, 8.5, 29.5], [-25.5, -27.5, -10.5, -10.9], [10.5, -27.5, 25.5, -10.9], [-25.5, 2.9, -10.5, 19.5]];
   const DOOR_RECTS = doors.map((d) => (d.axis === "z" ? [d.x - 0.8, d.z - d.w / 2 + 0.25, d.x + 0.8, d.z + d.w / 2 - 0.25, d] : [d.x - d.w / 2 + 0.25, d.z - 0.8, d.x + d.w / 2 - 0.25, d.z + 0.8, d]));
@@ -767,7 +775,16 @@ async function build3D() {
     if (finalPass && !reduceMotion) finalPass.uniforms.uTime.value = t;
     updateRoom();
     // sous un panneau ouvert (vue liste, plan, carte postale) l'image précédente suffit : pas de rendu, sauf pour la photo en cours
-    if (!couvert || photoReq > 0) { if (composer) composer.render(); else renderer.render(scene, camera); }
+    if (!couvert || photoReq > 0) {
+      if (composer) composer.render(); else renderer.render(scene, camera);
+      // #83 : seules les images vraiment rendues comptent ; sous 30 par seconde, la résolution baisse par paliers
+      const mesure = cadence.image(performance.now());
+      if (mesure) {
+        RACINE.dataset.ips = String(mesure.ips);
+        if (compteur) compteur.textContent = `${mesure.ips} i/s · ×${mesure.ratio.toLocaleString("fr-FR")}`;
+        if (mesure.change) { renderer.setPixelRatio(mesure.ratio); composer?.setPixelRatio(mesure.ratio); }
+      }
+    }
     if (photoReq > 0 && --photoReq === 0) { try { $("#photo-img").src = renderer.domElement.toDataURL("image/jpeg", 0.92); } catch { /* canvas illisible : la carte postale reste vide */ } RACINE.classList.remove("photo-mode"); if (!reduceMotion) { const fl = $("#flash"); fl.classList.add("on"); requestAnimationFrame(() => fl.classList.remove("on")); } if (locked()) document.exitPointerLock(); ouvrirPanneau($("#photo")); }
   };
   renderer.setAnimationLoop(boucle);

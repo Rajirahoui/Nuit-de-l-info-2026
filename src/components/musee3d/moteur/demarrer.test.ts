@@ -42,6 +42,8 @@ const etat = vi.hoisted(() => ({
   delta: 1 / 60,
   /** Les réglages de la passe de grain (temps du bruit), pour vérifier qu'il défile ou non. */
   grain: null as null | { uTime: { value: number } },
+  /** Résolutions demandées au rendu (#83). */
+  ratios: [] as number[],
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -60,7 +62,7 @@ vi.mock("three", async (importOriginal) => {
       if (etat.sansWebGL) throw new Error("WebGL indisponible");
       this.domElement = options.canvas;
     }
-    setPixelRatio() {}
+    setPixelRatio(ratio: number) { etat.ratios.push(ratio); }
     setSize() {}
     render() { etat.rendus++; }
     dispose() { etat.liberes.push("renderer"); }
@@ -88,6 +90,7 @@ vi.mock("three/addons/postprocessing/EffectComposer.js", () => ({
     addPass(p: unknown) { this.passes.push(p); }
     render() { etat.rendus++; }
     setSize() {}
+    setPixelRatio() {}
     dispose() { etat.liberes.push("composer"); }
   },
 }));
@@ -172,6 +175,7 @@ let moteurs: Musee[] = [];
 beforeEach(() => {
   etat.boucles = [];
   etat.rendus = 0;
+  etat.ratios = [];
   etat.sansWebGL = false;
   etat.sansModeles = false;
   etat.liberes = [];
@@ -926,5 +930,36 @@ describe("moteur du musée 3D", () => {
     expect(conteneur.querySelector("#flash")?.classList.contains("on")).toBe(false);
     // le grain du film ne défile pas : son temps reste à zéro
     expect(etat.grain?.uTime.value).toBe(0);
+  }, 60_000);
+});
+
+describe("cadence du musée 3D (#83)", () => {
+  it("au toucher, sous 30 images par seconde, la résolution baisse par paliers ; ?fps=1 affiche la mesure", async () => {
+    window.history.replaceState(null, "", "/?fps=1");
+    try {
+      vi.stubGlobal("devicePixelRatio", 3);
+      let maintenant = 0;
+      vi.spyOn(performance, "now").mockImplementation(() => maintenant);
+      const { conteneur } = await lancer((q) => q.includes("coarse"));
+      expect(etat.ratios).toEqual([1.5]);
+
+      for (let i = 0; i < 70; i++) {
+        maintenant += 50; // 20 images par seconde
+        await act(async () => boucle()());
+      }
+      expect(etat.ratios).toEqual([1.5, 1.25, 1, 0.75]);
+      expect(conteneur.querySelector<HTMLElement>(".musee3d")?.dataset.ips).toBe("20");
+      const compteur = conteneur.querySelector(".musee-ips");
+      expect(compteur?.textContent).toBe("20 i/s · ×0,75");
+      expect(compteur?.getAttribute("aria-hidden")).toBe("true");
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  }, 60_000);
+
+  it("sans ?fps=1, pas de compteur affiché", async () => {
+    const { conteneur } = await lancer();
+    await images(2);
+    expect(conteneur.querySelector(".musee-ips")).toBeNull();
   }, 60_000);
 });
