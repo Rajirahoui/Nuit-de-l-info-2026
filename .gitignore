@@ -38,6 +38,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-.greenskill/
+.greenskill/*
+# Les jugements de l'équipe sur les détections (statut « ignoree ») sont versionnés : README, section Sobriété.
+!.greenskill/statuts.json
 rapport-greenskill.html
 .greenskill-demo/

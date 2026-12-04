@@ -54,6 +54,8 @@ describe("analyserCibles", () => {
     );
 
     expect(JSON.parse(analyserCibles(["src/gourmand.ts"], bac, true, fixe).texte)).toMatchObject({ score: 100, note: "A" });
+    // Toujours listées, marquées ignorées : le 100/100 ne cache rien.
+    expect(analyserCibles(["src/gourmand.ts"], bac, false, fixe).texte).toMatch(/\[critique\] src\/gourmand\.ts:\d+ .+ — ignorée\n/);
   });
 });
 

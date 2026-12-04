@@ -50,10 +50,11 @@ function idDe(d: Detection): string {
   return `${regleDe(d.titre)}:${d.fichier}:${d.ligne}`;
 }
 
-/** Statuts posés par le skill (.greenskill/statuts.json, absent d'un clone neuf) → « détection ignorée ? ». */
+/** Statuts posés par le skill (.greenskill/statuts.json, versionné : jugements de l'équipe) → « détection ignorée ? ». */
 export function estIgnoree(fichierStatuts: string): (d: Detection) => boolean {
   const statuts: Record<string, string> = existsSync(fichierStatuts) ? JSON.parse(readFileSync(fichierStatuts, "utf8")) : {};
-  return (d) => statuts[idDe(d)] === "ignoree";
+  // Clé exacte, sinon « règle:fichier » sans ligne : le statut tient quand le fichier bouge.
+  return (d) => (statuts[idDe(d)] ?? statuts[idDe(d).replace(/:\d+$/, "")]) === "ignoree";
 }
 
 export function versContrat(rapport: Rapport, date: string): ResultatContrat {
@@ -80,7 +81,7 @@ export function versContrat(rapport: Rapport, date: string): ResultatContrat {
 
 const IGNORES = /(^|\/)(node_modules|\.next|out|build|coverage|fixtures|\.git|\.greenskill)\//;
 
-/** Code source JS/TS à analyser : ni tests, ni fixtures, ni dossiers générés. */
+/** Code source JS/TS à analyser : ni tests (x.test.ts, ni support de test x-de-test.ts), ni fixtures, ni dossiers générés. */
 export function doitAnalyser(chemin: string): boolean {
-  return /\.(ts|tsx|js|jsx|mjs)$/.test(chemin) && !/\.test\.\w+$/.test(chemin) && !IGNORES.test(chemin);
+  return /\.(ts|tsx|js|jsx|mjs)$/.test(chemin) && !/(\.|-de-)test\.\w+$/.test(chemin) && !IGNORES.test(chemin);
 }

@@ -44,11 +44,12 @@ export function composerParcours(theme: string, dureeMinutes: number): Invention
 
   let candidates = salle ? chercher({ salle: salle.id }) : chercher({ motCle: theme });
   if (!salle && candidates.length === 0) {
-    const vus = new Map<string, InventionAvecGrade>();
-    for (const mot of mots.filter((m) => m.length >= 4)) {
-      for (const i of chercher({ motCle: mot })) vus.set(i.id, i);
-    }
-    candidates = [...vus.values()];
+    // Une seule passe : chaque invention est normalisée une fois, et non une fois par mot du thème.
+    const longs = mots.filter((m) => m.length >= 4);
+    candidates = chercher({}).filter((i) => {
+      const texte = normaliser(`${i.titre} ${i.texte}`);
+      return longs.some((m) => texte.includes(m));
+    });
   }
 
   const nombre = Math.min(INVENTIONS_PAR_VISITE_MAX, Math.max(1, Math.floor(dureeMinutes / MINUTES_PAR_INVENTION)));

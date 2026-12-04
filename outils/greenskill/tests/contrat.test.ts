@@ -59,6 +59,10 @@ describe("doitAnalyser", () => {
     expect(doitAnalyser("src/app/page.tsx")).toBe(true);
     expect(doitAnalyser("src/lib/donnees/inventions.ts")).toBe(true);
     expect(doitAnalyser("src/lib/donnees/inventions.test.ts")).toBe(false);
+    // Support de test (base Postgres embarquée des tests) : jamais exécuté pour un visiteur.
+    expect(doitAnalyser("src/lib/supabase/base-de-test.ts")).toBe(false);
+    expect(doitAnalyser("src/lib/contest.ts")).toBe(true);
+    expect(doitAnalyser("src/lib/ab-test.ts")).toBe(true);
     expect(doitAnalyser("outils/greenskill/tests/fixtures/gourmand.txt")).toBe(false);
     expect(doitAnalyser("node_modules/react/index.js")).toBe(false);
     expect(doitAnalyser(".next/server/app.js")).toBe(false);
@@ -96,6 +100,12 @@ describe("estIgnoree", () => {
         "bibliotheque-entiere-importee:src/b.ts:1": "traitee",
       }),
     );
+    expect(rapport.detections.map(estIgnoree(fichier))).toEqual([true, false]);
+  });
+
+  it("reconnaît aussi une clé « règle:fichier » sans ligne : le statut tient quand le fichier bouge", () => {
+    const fichier = join(mkdtempSync(join(tmpdir(), "greenskill-")), "statuts.json");
+    writeFileSync(fichier, JSON.stringify({ "appel-reseau-dans-une-boucle:src/a.ts": "ignoree", "bibliotheque-entiere-importee:src/b.ts:1": "a_traiter" }));
     expect(rapport.detections.map(estIgnoree(fichier))).toEqual([true, false]);
   });
 

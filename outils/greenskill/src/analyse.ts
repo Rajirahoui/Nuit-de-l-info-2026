@@ -46,12 +46,15 @@ const RE_BOUCLE_INLINE = /^\s*(for|while)\s*\(.*\)\s*[^{\s]/;
 // Import d'une bibliothèque entière, avec une taille estimée (Ko) à gagner.
 const RE_IMPORT_LOURD = /^\s*import\s+(?:[\w*{},]+\s+)+from\s+["'](lodash|moment)["']/;
 const POIDS_KO: Record<string, number> = { lodash: 70, moment: 60 };
-// Concaténation de chaîne : « x += ... » ou « x = x + ... », avec un littéral entre guillemets.
-const RE_CONCAT_CHAINE = /\+=|(\b[\w.$]+)\s*=\s*\1\s*\+/;
+// Concaténation de chaîne : « x += "..." » (littéral dans la même instruction : « y += 2) { g.fillStyle = `…` » n'en est pas une)
+// ou « x = x + ... », avec un littéral entre guillemets.
+const RE_CONCAT_CHAINE = /\+=[^;{}]*["'`]|(\b[\w.$]+)\s*=\s*\1\s*\+/;
 const RE_LITTERAL = /["'`]/;
 // #90 — N+1 : un await (hors « for await ») ou une requête Supabase (.from("table"), .rpc("fn")) dans une boucle.
 const RE_AWAIT = /\bawait\s/;
 const RE_FOR_AWAIT = /\bfor\s+await\b/;
+// Lecture d'un flux morceau par morceau (reader.read(), reader.cancel()) : même idiome que « for await », pas une requête par tour.
+const RE_LECTURE_FLUX = /\bawait\s+[\w.]+\.(read|cancel)\(\s*\)/;
 const RE_REQUETE_BASE = /\.(from|rpc)\s*\(\s*["'`]/;
 // #90 — entrées-sorties : lecture de fichier dans une boucle.
 const RE_LECTURE_FICHIER = /\b(readFileSync|readFile|statSync)\s*\(/;
@@ -59,6 +62,7 @@ const RE_LECTURE_FICHIER = /\b(readFileSync|readFile|statSync)\s*\(/;
 const RE_COPIE_JSON = /JSON\.parse\(\s*JSON\.stringify\(/;
 // #90 — CPU : recherche linéaire dans une boucle (coût n × m).
 const RE_RECHERCHE = /\.(includes|find|findIndex|indexOf|some)\(/;
+const RE_RECHERCHE_G = new RegExp(RE_RECHERCHE.source, "g");
 // #90 — mémoire : écouteurs et minuteries posés mais jamais retirés (un écouteur lié à un AbortController se retire seul).
 const RE_AJOUT_ECOUTEUR = /\.addEventListener\(/g;
 const RE_RETRAIT_ECOUTEUR = /\.removeEventListener\(/g;
@@ -76,6 +80,149 @@ function fuites(lignes: string[]): { nombre: number; ligne: number } {
     Math.max(0, compter(tout, RE_MINUTERIE) - compter(tout, RE_ARRET_MINUTERIE));
   const premiere = lignes.findIndex((l) => (/\.addEventListener\(/.test(l) && !/\bsignal\b/.test(l)) || /\bsetInterval\(/.test(l));
   return { nombre, ligne: premiere + 1 };
+}
+
+// #118 — Boucle intérieure qui ne fait pas un carré des données : taille fixe écrite dans le code (tableau littéral
+// sans copie étalée, borne en nombre ou en const numérique du fichier, table « const T = [a, b] », fonction appelée
+// avec des nombres comme « along(3) ») ou parcours de l'élément courant d'une boucle englobante (parent → enfants).
+// Le nom ne suffit jamais : une MAJUSCULE n'est pas une constante tant qu'elle n'est pas déclarée avec un littéral.
+const RE_FOR = /\bfor\s*\(/g;
+const RE_FOR_COMPTEUR = /\bfor\s*\([^;)]*;\s*[\w$.]+\s*<=?\s*([^;\s][^;]*);/g;
+const RE_FOR_OF = /\bfor\s*\(\s*(?:const|let|var)\s+(\[[^\]]*\]|\{[^}]*\}|[\w$]+)\s+of\s+/g;
+const RE_WHILE = /\bwhile\s*\(([^)]*)/g;
+const RE_PARCOURS = /\.(?:forEach|map)\s*\(/g;
+// Premier paramètre d'un forEach/map : l'élément (le second est l'index).
+const RE_PARAM_PARCOURS = /\.(?:forEach|map)\s*\(\s*(?:\(\s*(\[[^\]]*\]|\{[^}]*\}|[\w$]+)|([\w$]+)\s*=>)/g;
+const RE_ARGS_NUMERIQUES = /^\s*-?[\d.]+(\s*,\s*-?[\d.]+)*\s*$/;
+const RE_IDENTIFIANT = /[A-Za-z_$][\w$]*/g;
+const RE_CHAINE = /(?<![\w$])[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*/g;
+
+const identifiants = (texte: string) => texte.match(RE_IDENTIFIANT) ?? [];
+
+/** Noms des éléments parcourus par les boucles de la ligne (for…of, premier paramètre de forEach/map). */
+function elementsDeBoucle(texte: string): string[] {
+  const noms: string[] = [];
+  for (const m of texte.matchAll(RE_FOR_OF)) noms.push(...identifiants(m[1]));
+  for (const m of texte.matchAll(RE_PARAM_PARCOURS)) noms.push(...identifiants(m[1] ?? m[2] ?? ""));
+  return noms;
+}
+
+/** Indice du crochet qui ferme celui ouvert en `debut`. */
+function fermante(texte: string, debut: number): number {
+  let d = 0;
+  for (let i = debut; i < texte.length; i++) {
+    if (texte[i] === "[") d++;
+    else if (texte[i] === "]" && --d === 0) return i;
+  }
+  return -1;
+}
+
+/** Tableau écrit en entier à partir de `debut` (« [a, b] ») : fermé, sans copie étalée « ...liste ». */
+function tableauLitteral(texte: string, debut: number): boolean {
+  const fin = fermante(texte, debut);
+  return fin > debut && !texte.slice(debut, fin).includes("...");
+}
+
+/**
+ * Constantes du fichier : « const n = 4 » (nombre) et « const T = [a, b] » (table écrite en entier).
+ * Un nom lié ailleurs autrement (let, var, paramètre, autre const) n'en est pas une : la portée n'est pas suivie.
+ */
+function constantesDuFichier(contenu: string): { constantes: Set<string>; tables: Set<string> } {
+  const constantes = new Set<string>();
+  const tables = new Set<string>();
+  const autres = new Set<string>();
+  for (const decl of contenu.matchAll(/\bconst\s+([^;]+)/g)) {
+    for (const m of decl[1].matchAll(/(?<![\w$])([A-Za-z_$][\w$]*)\s*(?::[^=,]+)?=(?![=>])/g)) {
+      const suite = decl[1].slice(m.index + m[0].length).trimStart();
+      if (/^-?\d[\d.]*\s*(,|$)/.test(suite)) constantes.add(m[1]);
+      else if (suite.startsWith("[") && tableauLitteral(suite, 0)) tables.add(m[1]);
+      else autres.add(m[1]);
+    }
+  }
+  for (const m of contenu.matchAll(/\b(?:let|var)\s+([A-Za-z_$][\w$]*)/g)) autres.add(m[1]);
+  for (const m of contenu.matchAll(/\bfunction\b[^(]*\(([^)]*)\)|\(([^()]*)\)\s*=>|(?<![\w$])([A-Za-z_$][\w$]*)\s*=>/g)) {
+    for (const nom of identifiants(m[1] ?? m[2] ?? m[3] ?? "")) autres.add(nom);
+  }
+  for (const nom of autres) {
+    constantes.delete(nom);
+    tables.delete(nom);
+  }
+  return { constantes, tables };
+}
+
+type Connus = { elements: Set<string>; constantes: Set<string>; tables: Set<string> };
+
+/** Une liste qu'on peut parcourir sans carré : l'élément courant (ou un de ses enfants) ou une table fixe. */
+const racineFixe = (racine: string, connus: Connus) => connus.elements.has(racine) || connus.tables.has(racine);
+
+/** Une borne faite de nombres, de consts numériques, ou de « x.length » d'un élément courant ou d'une table fixe. */
+function borneFixe(expr: string, connus: Connus): boolean {
+  return (expr.match(RE_CHAINE) ?? []).every((c) => {
+    const [racine, ...suite] = c.split(".").map((morceau) => morceau.trim());
+    // Un nom seul doit être une const numérique : un index « i » n'est pas une borne fixe (« j < i » est un triangle).
+    return suite.length === 0 ? connus.constantes.has(racine) : racineFixe(racine, connus);
+  });
+}
+
+/** Indice de l'ouvrante qui ferme le dernier caractère de `texte`. */
+function ouvrante(texte: string, ouvre: string, ferme: string): number {
+  let d = 0;
+  for (let i = texte.length - 1; i >= 0; i--) {
+    if (texte[i] === ferme) d++;
+    else if (texte[i] === ouvre && --d === 0) return i;
+  }
+  return -1;
+}
+
+/** Racine de la chaîne « a.b.c » qui termine `texte` (« ...a.b » : copie étalée de a.b ; « f().b » : aucune). */
+function racineEnFin(texte: string): string {
+  const t = texte.trimEnd();
+  let i = t.length;
+  while (i > 0 && /[\w$.]/.test(t[i - 1])) i--;
+  const chaine = t.slice(i).startsWith("...") ? t.slice(i + 3) : t.slice(i);
+  return /^[A-Za-z_$][\w$]*/.exec(chaine)?.[0] ?? "";
+}
+
+/** Ce qu'un forEach/map/includes… parcourt (le texte qui le précède) est-il de taille fixe ou un enfant de l'élément courant ? */
+function receveurFixe(avant: string, connus: Connus): boolean {
+  const t = avant.trimEnd();
+  if (t.endsWith("]")) {
+    const debut = ouvrante(t, "[", "]");
+    if (debut < 0) return false;
+    const precedent = t.slice(0, debut).trimEnd();
+    // « [a, b] » est un tableau littéral (aussi après « if (…) », « else », « return ») ; « T[i] » une case de table.
+    const motCle = /\b(else|return|of|in|do)$/.test(precedent) || (precedent.endsWith(")") && /\b(if|while|for)\s*$/.test(precedent.slice(0, ouvrante(precedent, "(", ")"))));
+    if (motCle || !/[\w$)\]]$/.test(precedent)) return tableauLitteral(t, debut);
+    return racineFixe(racineEnFin(precedent), connus);
+  }
+  if (t.endsWith(")")) {
+    const debut = ouvrante(t, "(", ")");
+    const appelant = t.slice(0, Math.max(debut, 0)).trimEnd();
+    // « along(3) » : une fonction appelée avec des nombres ; pas une méthode (« liste.slice(1) ») ni un « new ».
+    return debut >= 0 && RE_ARGS_NUMERIQUES.test(t.slice(debut + 1, -1)) && /(^|[^.\w$])[A-Za-z_$][\w$]*$/.test(appelant) && !/\bnew\s+[\w$]+$/.test(appelant);
+  }
+  return racineFixe(racineEnFin(t), connus);
+}
+
+/** Toutes les boucles ouvertes sur la ligne sont-elles de taille fixe ou sur l'élément courant ? */
+function boucleLegere(texte: string, connus: Connus): boolean {
+  const verdicts: boolean[] = [];
+  const compteurs = [...texte.matchAll(RE_FOR_COMPTEUR)];
+  const forOf = [...texte.matchAll(RE_FOR_OF)];
+  // Un for d'une autre forme (décompte, for…in) : inconnu, donc pas léger.
+  if (compteurs.length + forOf.length !== compter(texte, RE_FOR)) return false;
+  for (const m of compteurs) verdicts.push(borneFixe(m[1], connus));
+  for (const m of forOf) {
+    const apres = texte.slice(m.index + m[0].length);
+    const chaine = apres.match(/^([A-Za-z_$][\w$]*)(?:\s*\.\s*[\w$]+)*\s*\)/);
+    verdicts.push(apres.startsWith("[") ? tableauLitteral(apres, 0) : chaine !== null && racineFixe(chaine[1], connus));
+  }
+  for (const m of texte.matchAll(RE_WHILE)) {
+    const bornes = [...m[1].matchAll(/<=?\s*([\w$.]+)/g)].map((b) => b[1]);
+    verdicts.push(!m[1].includes("||") && bornes.some((b) => /^\d/.test(b) || borneFixe(b, connus)));
+  }
+  for (const m of texte.matchAll(RE_PARCOURS)) verdicts.push(receveurFixe(texte.slice(0, m.index), connus));
+  return verdicts.length > 0 && verdicts.every(Boolean);
 }
 
 // Compte les accolades ouvrantes et fermantes d'une ligne.
@@ -96,6 +243,11 @@ export function analyser(fichiers: Fichier[], ignoree: (d: Detection) => boolean
     const lignes = contenu.split("\n");
     // Pile des blocs de boucle (profondeur au moment de l'ouverture).
     const boucles: number[] = [];
+    // Éléments parcourus par chaque boucle de la pile (même ordre que boucles).
+    const elementsParBoucle: string[][] = [];
+    const { constantes, tables } = constantesDuFichier(contenu);
+    // Un « await x.read() » ne lit un flux que si le fichier en ouvre un (getReader).
+    const litUnFlux = /\.getReader\(\)/.test(contenu);
     // Pile des blocs d'effet, de callback ou de fonction interne : un setState dedans n'est pas un rendu.
     const effets: number[] = [];
     let niveau = 0;
@@ -134,7 +286,8 @@ export function analyser(fichiers: Fichier[], ignoree: (d: Detection) => boolean
 
       // Une boucle dans une boucle : coût quadratique.
       const bouclePlusUne = RE_BOUCLE.test(texte) || RE_BOUCLE_INLINE.test(texte);
-      if (bouclePlusUne && boucles.length > 0) {
+      const connus = { elements: new Set([...elementsParBoucle.flat(), ...elementsDeBoucle(texte)]), constantes, tables };
+      if (bouclePlusUne && boucles.length > 0 && !boucleLegere(texte, connus)) {
         const jsx = RE_MAP_JSX.test(texte);
         detections.push({
           titre: jsx ? "Listes imbriquées dans le JSX" : "Boucles imbriquées (coût quadratique)",
@@ -163,7 +316,7 @@ export function analyser(fichiers: Fichier[], ignoree: (d: Detection) => boolean
 
       // #90 — N+1 : une requête ou un await par tour de boucle (le fetch a déjà sa propre règle).
       const reseauDirect = RE_RESEAU.test(texte);
-      const requete = (RE_AWAIT.test(texte) && !RE_FOR_AWAIT.test(texte)) || RE_REQUETE_BASE.test(texte);
+      const requete = (RE_AWAIT.test(texte) && !RE_FOR_AWAIT.test(texte) && !(litUnFlux && RE_LECTURE_FLUX.test(texte))) || RE_REQUETE_BASE.test(texte);
       if (boucles.length > 0 && requete && !reseauDirect) {
         detections.push({
           titre: "Requête ou await dans une boucle (N+1)",
@@ -203,7 +356,9 @@ export function analyser(fichiers: Fichier[], ignoree: (d: Detection) => boolean
       }
 
       // #90 — CPU : includes/find dans une boucle = une boucle cachée dans la boucle.
-      if (boucles.length > 0 && RE_RECHERCHE.test(texte) && !RE_BOUCLE.test(texte)) {
+      // #118 — sauf si chaque recherche porte sur l'élément courant ou une liste de taille fixe (receveurFixe).
+      const rechercheLegere = [...texte.matchAll(RE_RECHERCHE_G)].every((m) => receveurFixe(texte.slice(0, m.index), connus));
+      if (boucles.length > 0 && RE_RECHERCHE.test(texte) && !RE_BOUCLE.test(texte) && !rechercheLegere) {
         detections.push({
           titre: "Recherche linéaire dans une boucle (includes, find)",
           categorie: "algorithmes",
@@ -229,14 +384,20 @@ export function analyser(fichiers: Fichier[], ignoree: (d: Detection) => boolean
       }
 
       // Ouverture de bloc de boucle ou d'effet/callback sur cette ligne.
-      if (RE_BOUCLE.test(texte) && delta > 0) boucles.push(avant + 1);
+      if (RE_BOUCLE.test(texte) && delta > 0) {
+        boucles.push(avant + 1);
+        elementsParBoucle.push(elementsDeBoucle(texte));
+      }
       const fonctionInterne = avant > 0 && RE_FONCTION.test(texte);
       if ((RE_HOOK_EFFET.test(texte) || fonctionInterne) && delta > 0) effets.push(avant + 1);
 
       niveau += delta;
 
       // Fermeture : on dépile dès que la profondeur repasse sous le niveau d'ouverture.
-      while (boucles.length && niveau < boucles[boucles.length - 1]) boucles.pop();
+      while (boucles.length && niveau < boucles[boucles.length - 1]) {
+        boucles.pop();
+        elementsParBoucle.pop();
+      }
       while (effets.length && niveau < effets[effets.length - 1]) effets.pop();
     });
 
