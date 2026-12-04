@@ -62,6 +62,7 @@ const RE_LECTURE_FICHIER = /\b(readFileSync|readFile|statSync)\s*\(/;
 const RE_COPIE_JSON = /JSON\.parse\(\s*JSON\.stringify\(/;
 // #90 — CPU : recherche linéaire dans une boucle (coût n × m).
 const RE_RECHERCHE = /\.(includes|find|findIndex|indexOf|some)\(/;
+const RE_RECHERCHE_G = new RegExp(RE_RECHERCHE.source, "g");
 // #90 — mémoire : écouteurs et minuteries posés mais jamais retirés (un écouteur lié à un AbortController se retire seul).
 const RE_AJOUT_ECOUTEUR = /\.addEventListener\(/g;
 const RE_RETRAIT_ECOUTEUR = /\.removeEventListener\(/g;
@@ -304,7 +305,9 @@ export function analyser(fichiers: Fichier[], ignoree: (d: Detection) => boolean
       }
 
       // #90 — CPU : includes/find dans une boucle = une boucle cachée dans la boucle.
-      if (boucles.length > 0 && RE_RECHERCHE.test(texte) && !RE_BOUCLE.test(texte)) {
+      // #118 — sauf si chaque recherche porte sur l'élément courant ou une liste de taille fixe (receveurFixe).
+      const rechercheLegere = [...texte.matchAll(RE_RECHERCHE_G)].every((m) => receveurFixe(texte.slice(0, m.index), connus));
+      if (boucles.length > 0 && RE_RECHERCHE.test(texte) && !RE_BOUCLE.test(texte) && !rechercheLegere) {
         detections.push({
           titre: "Recherche linéaire dans une boucle (includes, find)",
           categorie: "algorithmes",

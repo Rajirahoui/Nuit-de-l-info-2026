@@ -203,3 +203,26 @@ describe("GreenSkill : une boucle intérieure de taille fixe ou sur l'élément 
     expect(imbriquees(mixte)).toHaveLength(1);
   });
 });
+
+describe("GreenSkill : chercher dans l'élément courant ou dans une liste fixe n'est pas une recherche n × m", () => {
+  const recherches = (contenu: string) =>
+    analyser([{ chemin: "src/app/boutique/page.tsx", contenu }]).detections.filter((d) => d.titre.startsWith("Recherche linéaire"));
+
+  it("ignore p.models.find dans listerProduits().map((p) => …) et [\"a\", \"b\"].includes (boutique)", () => {
+    const code = [
+      "export default function Boutique() {",
+      "  return listerProduits().map((p) => {",
+      "    const image = p.models.find((m) => m.image)?.image;",
+      "    const promo = [\"soldes\", \"destockage\"].includes(p.etiquette);",
+      "    return { image, promo };",
+      "  });",
+      "}",
+    ].join("\n");
+    expect(recherches(code)).toEqual([]);
+  });
+
+  it("détecte toujours une recherche dans une autre liste à chaque tour", () => {
+    const code = ["function communs(a, b) {", "  for (const x of a) {", "    if (b.includes(x)) garder(x);", "  }", "}"].join("\n");
+    expect(recherches(code)).toHaveLength(1);
+  });
+});
