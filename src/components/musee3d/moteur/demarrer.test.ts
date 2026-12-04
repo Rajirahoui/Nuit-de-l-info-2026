@@ -327,6 +327,13 @@ describe("moteur du musée 3D", () => {
     expect(rappels.ouvrir.mock.calls.every(([lien]) => lien.startsWith("/"))).toBe(true);
   }, 60_000);
 
+  it("accroche les 5 inventions de la salle Société dans l'atrium (#76)", async () => {
+    const { musee } = await lancer();
+    const { cadres } = PLAN.zones.atrium;
+    expect(cadres).toHaveLength(5);
+    expect(cadres.filter((c) => !musee.allerA(c.id))).toEqual([]);
+  }, 60_000);
+
   it("s'arrête proprement : plus de boucle ni d'écouteurs", async () => {
     const { conteneur, musee } = await lancer();
     musee.arreter();
@@ -337,7 +344,7 @@ describe("moteur du musée 3D", () => {
 
   it("s'adapte au tactile et au mouvement réduit", async () => {
     const { musee } = await lancer((q) => q.includes("coarse") || q.includes("reduce"));
-    expect(musee.allerA("smartphone")).toBe(true);
+    expect(musee.allerA("paiement-mobile")).toBe(true);
     musee.allerZone("boutique");
     await images(4);
     expect(etat.rendus).toBeGreaterThan(0);
