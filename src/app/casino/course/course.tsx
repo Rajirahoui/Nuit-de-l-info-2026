@@ -140,13 +140,13 @@ export function Course({
                     {c.titre}
                   </Link>{" "}
                   · {c.annee} · {c.grade}
-                  {gagnant && <strong className="ml-2">🏁 Gagnant</strong>}
+                  {gagnant && <strong className={`${styles.apresArrivee} ml-2`}>🏁 Gagnant</strong>}
                 </span>
                 <span className="shrink-0 whitespace-nowrap tabular-nums">{pourcentage(c.probabilite)}</span>
               </div>
               <div className="mt-2 h-2 w-full rounded bg-zinc-500/20" aria-hidden="true">
                 <div
-                  className="h-2 rounded bg-amber-500 motion-safe:transition-[width] motion-safe:duration-1000"
+                  className="h-2 rounded bg-amber-500 motion-safe:transition-[width] motion-safe:duration-1000 motion-safe:delay-[2200ms]"
                   style={{ width: largeurBarre(c.probabilite, resultat !== null, gagnant) }}
                 />
               </div>
