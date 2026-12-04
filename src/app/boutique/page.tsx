@@ -9,21 +9,31 @@ const LIBELLE_GABARIT = { simple: 'Produit simple', technique: 'Équipement tech
 
 export default function Boutique() {
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-6 py-12">
-      <h1 className="text-3xl font-semibold tracking-tight">Boutique du musée</h1>
-      <p className="opacity-80">Des articles de sport d&apos;aujourd&apos;hui, et ce qu&apos;ils doivent aux inventions de demain.</p>
-      <ul className="grid gap-4 sm:grid-cols-2">
-        {listerProduits().map((p) => (
-          <li key={p.supermodelId} className="rounded border p-4">
-            <p className="text-sm opacity-70">{LIBELLE_GABARIT[gabaritDe(p)]}</p>
-            <h2 className="text-lg font-semibold">
-              <Link href={`/boutique/${p.supermodelId}`} className="underline">
-                {p.webLabel}
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-10 sm:py-14">
+      <div className="flex flex-col gap-3">
+        <p className="surtitre">Boutique du musée · salle Sport</p>
+        <h1 className="titre-page">Boutique du musée</h1>
+        <p className="chapeau">Des articles de sport d&apos;aujourd&apos;hui, et ce qu&apos;ils doivent aux inventions de demain.</p>
+      </div>
+      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {listerProduits().map((p) => {
+          // Une fiche sans modèle (ou sans photo) reste une carte : seulement le texte.
+          const image = p.models.find((m) => m.image)?.image;
+          return (
+            <li key={p.supermodelId}>
+              <Link href={`/boutique/${p.supermodelId}`} className="carte carte-lien">
+                {image && (
+                  // Image déjà réduite par le serveur de Decathlon : pas d'optimisation next/image nécessaire.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={image} alt="" width={640} height={640} loading="lazy" className="aspect-square w-full rounded-lg bg-white object-contain" />
+                )}
+                <p className="surtitre">{LIBELLE_GABARIT[gabaritDe(p)]}</p>
+                <h2 className="text-xl font-semibold">{p.webLabel}</h2>
+                <p className="mt-auto font-semibold">{[aPartirDe(prixDe(p)), note(p.reviews.notation)].filter(Boolean).join(' · ')}</p>
               </Link>
-            </h2>
-            <p>{[aPartirDe(prixDe(p)), note(p.reviews.notation)].filter(Boolean).join(' · ')}</p>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     </main>
   );

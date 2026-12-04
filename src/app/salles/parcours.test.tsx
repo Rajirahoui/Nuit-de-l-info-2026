@@ -13,7 +13,7 @@ it('la liste mène aux 6 salles', () => {
 });
 
 it('la liste compte les inventions de chaque salle', () => {
-  expect(renderToStaticMarkup(<Salles />).match(/<p class="text-sm">5 inventions<\/p>/g)).toHaveLength(6);
+  expect(renderToStaticMarkup(<Salles />).match(/<p class="puce[^"]*">5 inventions<\/p>/g)).toHaveLength(6);
 });
 
 it('la salle se situe par son fil d’Ariane : un lien vers les salles, puis son nom comme page en cours', async () => {
