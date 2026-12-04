@@ -200,7 +200,7 @@ describe("moteur du musée 3D", () => {
 
   it("va devant un tableau accroché, ignore un identifiant inconnu, change de salle et de mode", async () => {
     const { musee, rappels } = await lancer();
-    expect(musee.allerA("crispr")).toBe(true);
+    expect(musee.allerA("crispr-cas9")).toBe(true);
     expect(musee.allerA("inconnu")).toBe(false);
     musee.allerZone("sante");
     musee.allerZone("atrium");
@@ -332,7 +332,7 @@ describe("moteur du musée 3D", () => {
     etat.sansModeles = true;
     const { musee } = await lancer();
     await images(2);
-    expect(musee.allerA("crispr")).toBe(true);
+    expect(musee.allerA("crispr-cas9")).toBe(true);
   }, 60_000);
 
   it("rejette sans WebGL et ouvre la vue liste", async () => {
