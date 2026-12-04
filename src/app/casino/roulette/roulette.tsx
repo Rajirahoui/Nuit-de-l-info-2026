@@ -9,6 +9,7 @@ import { MESSAGES_REFUS } from "../../../lib/jeux/refus";
 import { lancerBille } from "../../../lib/jeux/roulette/actions";
 import type { PariRoulette } from "../../../lib/jeux/roulette/roulette";
 import { jouer } from "../../../lib/sons/sons";
+import styles from "./roulette.module.css";
 
 type Resultat = Extract<Awaited<ReturnType<typeof lancerBille>>, { ok: true }>;
 type Choix = "rouge" | "noir" | "numero";
@@ -40,6 +41,9 @@ export function Roulette({ cartes, titres, connecte = true }: { cartes: CarteMis
   const [resultat, setResultat] = useState<Resultat | null>(null);
   const [erreur, setErreur] = useState("");
   const [enCours, demarrer] = useTransition();
+  // Le cylindre tourne 3 s : le libellé et le jeton attendent qu'il s'arrête (fin de la transition CSS).
+  const [arrete, setArrete] = useState(true);
+  const jetonEnAttente = useRef(false);
   // Après une perte ou un échange, la carte misée a quitté la collection : on retombe sur la première qui reste.
   const miseValide = cartes.some((c) => c.id === carte) ? carte : (cartes[0]?.id ?? "");
 
@@ -60,7 +64,13 @@ export function Roulette({ cartes, titres, connecte = true }: { cartes: CarteMis
         setErreur("");
         setRotation((avant) => rotationVers(r.tombee, avant));
         setResultat(r);
-        if (r.gagne) jouer("jeton");
+        // Mouvement réduit : pas de rotation animée, donc pas de fin de transition à attendre.
+        if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+          if (r.gagne) jouer("jeton");
+        } else {
+          setArrete(false);
+          jetonEnAttente.current = r.gagne;
+        }
         router.refresh(); // la collection a changé
       } catch {
         setErreur("La bille a sauté hors du cylindre. Réessaie dans un instant.");
@@ -78,7 +88,12 @@ export function Roulette({ cartes, titres, connecte = true }: { cartes: CarteMis
           width={1024}
           height={1024}
           role="img"
-          aria-label={resultat ? `Le cylindre s'arrête sur le ${resultat.tombee} ${resultat.couleur}` : "Le cylindre de la roulette, 0 à 36"}
+          aria-label={resultat && arrete ? `Le cylindre s'arrête sur le ${resultat.tombee} ${resultat.couleur}` : "Le cylindre de la roulette, 0 à 36"}
+          onTransitionEnd={() => {
+            setArrete(true);
+            if (jetonEnAttente.current) jouer("jeton");
+            jetonEnAttente.current = false;
+          }}
           className="aspect-square w-full rounded-full motion-safe:transition-transform motion-safe:duration-[3000ms] motion-safe:ease-out"
           style={{ transform: `rotate(${rotation}deg)` }}
         />
@@ -87,7 +102,7 @@ export function Roulette({ cartes, titres, connecte = true }: { cartes: CarteMis
       {cartes.length === 0 ? (
         <p>
           {connecte ? "Il te faut une carte à miser : " : "Connecte-toi pour miser une carte : "}
-          <Link className="underline" href={connecte ? "/casino/collection" : "/compte"}>
+          <Link className="underline" href={connecte ? "/casino/collection" : "/compte?suite=/casino/roulette"}>
             {connecte ? "tire ta carte gratuite" : "ton compte"}
           </Link>
           .
@@ -142,7 +157,7 @@ export function Roulette({ cartes, titres, connecte = true }: { cartes: CarteMis
 
       <div aria-live="polite">
         {erreur && <p role="alert">{erreur}</p>}
-        {resultat && !erreur && <p className="font-medium">{phrase(resultat, (id) => titres[id] ?? id)}</p>}
+        {resultat && !erreur && <p className={`font-medium ${styles.apresArret}`}>{phrase(resultat, (id) => titres[id] ?? id)}</p>}
       </div>
     </section>
   );
