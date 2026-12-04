@@ -12,6 +12,7 @@ import { MESSAGES_REFUS } from '../../../lib/jeux/refus';
 import { Bulle, ZoneCroupier } from '../croupier';
 import { useFocusSurDemande } from '../focus';
 import { demanderExplication } from './demander-explication';
+import styles from './jeu.module.css';
 
 type Resultat = Extract<Awaited<ReturnType<typeof repondre>>, { ok: true }>;
 
@@ -117,7 +118,11 @@ export function Jeu({
         Score : <strong>{score.justes}</strong> / {score.manches}
       </p>
 
-      <article className="rounded border p-4">
+      {/* Une nouvelle manche remonte la carte (clé) : elle se retourne. Le tampon est décoratif, le verdict est écrit dessous. */}
+      <article
+        key={jeton}
+        className={`${styles.carte} relative overflow-hidden rounded-2xl border-4 border-[#C9A227] bg-[#FFF7E6] p-5 text-[#1A1030] shadow-[0_8px_0_rgba(0,0,0,0.35)]`}
+      >
         <h2 ref={carteRef} tabIndex={-1} className="text-xl font-medium outline-none">
           {carte.titre}
         </h2>
@@ -125,6 +130,14 @@ export function Jeu({
           {carte.annee} · {salles[carte.salle] ?? carte.salle}
         </p>
         <p className="mt-2">{carte.texte}</p>
+        {resultat && (
+          <span
+            aria-hidden="true"
+            className={`${styles.tampon} absolute right-4 top-4 rounded-lg border-4 px-3 py-1 font-[family-name:var(--font-bungee)] text-2xl ${resultat.etaitVraie ? 'border-emerald-700 text-emerald-700' : 'border-[#D7263D] text-[#D7263D]'}`}
+          >
+            {resultat.etaitVraie ? 'Au musée' : 'Bluff !'}
+          </span>
+        )}
       </article>
 
       {resultat ? (
