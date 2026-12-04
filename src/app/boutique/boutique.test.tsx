@@ -9,10 +9,10 @@ const chaussettes = trouverProduit(CHAUSSETTES)!;
 const velo = trouverProduit(VELO)!;
 
 describe("page boutique", () => {
-  it("liste les 2 produits avec leur gabarit et un lien vers leur fiche", () => {
+  it("liste les 6 produits avec leur gabarit et un lien vers leur fiche", () => {
     const html = renderToStaticMarkup(<Boutique />);
-    expect(html).toContain(`href="/boutique/${CHAUSSETTES}"`);
-    expect(html).toContain(`href="/boutique/${VELO}"`);
+    for (const id of [CHAUSSETTES, VELO, "sac", "tente", "ballon", "gourde"]) expect(html).toContain(`href="/boutique/${id}"`);
+    expect(html.match(/href="\/boutique\/[^"]+"/g)).toHaveLength(6);
     expect(html).toContain("Produit simple");
     expect(html).toContain("Équipement technique");
   });
@@ -31,7 +31,8 @@ describe("page boutique", () => {
     expect(photos.length).toBeGreaterThanOrEqual(2);
     for (const photo of photos) {
       expect(photo).toContain('alt=""');
-      expect(photo).toMatch(/src="https:\/\/contents\.mediadecathlon\.com\//);
+      // Photo Decathlon du jeu de données, ou photo créditée du musée pour une fiche d'exemple (#121).
+      expect(photo).toMatch(/src="(https:\/\/contents\.mediadecathlon\.com\/|\/musee3d\/img\/photos\/(sac|tente|ballon|gourde)\.jpg")/);
     }
   });
 });

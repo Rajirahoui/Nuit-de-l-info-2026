@@ -1,7 +1,7 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { CHAUSSETTES, VELO } from "../../../lib/boutique/produits";
+import { BALLON, CHAUSSETTES, GOURDE, SAC, TENTE, trouverProduit, VELO } from "../../../lib/boutique/produits";
 import { AchatCarte } from "./achat-carte";
 import { AvisTries } from "./avis";
 import { FicheAuNiveau } from "./contexte-niveau";
@@ -20,8 +20,8 @@ vi.mock("../../../lib/ia/claude", async (original) => ({
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 
 describe("fiche produit (page)", () => {
-  it("prérend les 2 fiches", () => {
-    expect(generateStaticParams()).toEqual(expect.arrayContaining([{ id: CHAUSSETTES }, { id: VELO }]));
+  it("prérend les 6 fiches : les 2 du défi Decathlon, puis les 4 d'exemple", () => {
+    expect(generateStaticParams()).toEqual([CHAUSSETTES, VELO, SAC, TENTE, BALLON, GOURDE].map((id) => ({ id })));
   });
 
   it("titre la page avec le nom du produit, ou « Boutique » s'il est inconnu", async () => {
@@ -55,6 +55,57 @@ describe("fiche produit (page)", () => {
   it("propose de voir le produit dans le musée 3D (#78)", async () => {
     const [navigation] = (await FicheProduit(params(VELO))).props.children;
     expect(renderToStaticMarkup(navigation)).toMatch(/href="\/\?voir=342976"[^>]*>Voir dans le musée</);
+  });
+});
+
+describe("fiches d'exemple (#121)", () => {
+  type Noeud = { props?: { role?: string; children?: unknown } };
+  function chercherNote(noeud: unknown): Noeud["props"] | undefined {
+    if (!noeud || typeof noeud !== "object") return undefined;
+    if (Array.isArray(noeud)) return noeud.map(chercherNote).find(Boolean);
+    const props = (noeud as Noeud).props;
+    if (props?.role === "note") return props;
+    return chercherNote(props?.children);
+  }
+
+  it("dit au visiteur qu'une fiche d'exemple est rédigée par l'équipe, et rien de tel sur une fiche Decathlon", async () => {
+    for (const id of [SAC, TENTE, BALLON, GOURDE]) {
+      const note = chercherNote(await FicheProduit(params(id)));
+      expect(renderToStaticMarkup(<>{note?.children as ReactNode}</>).replaceAll("&#x27;", "'")).toContain(
+        "Fiche d'exemple rédigée par l'équipe pour la démo : seuls les chaussettes et le vélo viennent du jeu de données Decathlon du défi.",
+      );
+    }
+    expect(chercherNote(await FicheProduit(params(CHAUSSETTES)))).toBeUndefined();
+    expect(chercherNote(await FicheProduit(params(VELO)))).toBeUndefined();
+  });
+
+  it("fiche simple d'un sac : un modèle, pas de lot ni de prix à la paire, pas de note sans avis", () => {
+    const html = renderToStaticMarkup(<FicheSimple produit={trouverProduit(SAC)!} />);
+    expect(html).toMatch(/Boutique du musée · sac à dos/);
+    expect(html).toMatch(/À partir de <strong[^>]*>34,99/);
+    expect(html).toContain("Pas encore d’avis");
+    expect(html).not.toMatch(/\/ 5|sur 0 avis/);
+    expect(html).toContain("Choisir son modèle");
+    expect(html).not.toMatch(/Choisir son lot|la paire|Lot de|Impact climat|DECATHLON/);
+    expect(html).toContain("2 ans.");
+  });
+
+  it("affiche la photo locale du musée avec son crédit : auteur, licence et lien vers la source", () => {
+    const html = renderToStaticMarkup(<FicheSimple produit={trouverProduit(SAC)!} />);
+    expect(html).toContain('src="/musee3d/img/photos/sac.jpg"');
+    expect(html).toMatch(/<figcaption[^>]*>Photo : Hannah Duerr, CC BY-SA 4.0,/);
+    expect(html).toContain('href="https://commons.wikimedia.org/wiki/File:Trekking-Rucksack.jpg"');
+    expect(renderToStaticMarkup(<FicheSimple produit={trouverProduit(CHAUSSETTES)!} />)).not.toContain("<figcaption");
+  });
+
+  it("donne un prix « dès » quand il dépend de la taille (tente 2, 3 ou 4 places)", () => {
+    const html = renderToStaticMarkup(<FicheSimple produit={trouverProduit(TENTE)!} />);
+    expect(html).toMatch(/Dès 49,99/);
+    expect(html).toMatch(/49,99\s€ · En stock dans 1 magasin\./);
+  });
+
+  it("n'affiche aucun bloc d'avis, sans erreur, pour une fiche sans avis", async () => {
+    expect(await AvisTries({ id: GOURDE })).toBeNull();
   });
 });
 

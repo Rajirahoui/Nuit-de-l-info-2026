@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ancreNiveau2, CHAUSSETTES, conseilsTerrain, guideDuVelo, niveau2De, ordreDesBlocs, piecesDetacheesDe, tailleConseillee, terrainsDe, VELO, volet2046De } from "./niveau2";
-import { DECATHLON, trouverProduit } from "./produits";
+import { BALLON, DECATHLON, GOURDE, SAC, TENTE, trouverProduit } from "./produits";
 
 describe("niveau2De", () => {
   it("connaît les 2 produits du défi par leur numéro Decathlon", () => {
@@ -73,6 +73,40 @@ describe("niveau2De", () => {
 
   it("n'utilise pas de Markdown (textes affichés tels quels, lus par les lecteurs d'écran)", () => {
     expect(JSON.stringify([niveau2De(CHAUSSETTES), niveau2De(VELO)]).replace(/https:[^"]+/g, "")).not.toMatch(/[*#`]/);
+  });
+});
+
+describe("fiches d'exemple (#121)", () => {
+  const EXEMPLES = [SAC, TENTE, BALLON, GOURDE];
+
+  it("met en situation et donne les accessoires de la maquette, chacun avec sa raison", () => {
+    for (const id of EXEMPLES) {
+      const n2 = niveau2De(id)!;
+      expect(n2.miseEnSituation.length).toBeGreaterThanOrEqual(2);
+      expect(n2.accessoires.length).toBeGreaterThanOrEqual(2);
+      for (const a of n2.accessoires) expect(a.pourquoi.length).toBeGreaterThan(10);
+    }
+    expect(niveau2De(SAC)!.accessoires.map((a) => a.nom)).toEqual(["Gourde 1 L", "Bâtons de marche"]);
+    expect(niveau2De(TENTE)!.secondeVie.finDeVie).toMatch(/Arceaux remplaçables à l'unité/);
+  });
+
+  it("n'invente ni guide des tailles chiffré ni lien vers les pièces détachées Decathlon", () => {
+    for (const id of EXEMPLES) {
+      expect(niveau2De(id)!.guideTailles.lignes).toEqual([]);
+      expect(niveau2De(id)!.secondeVie.piecesDetachees).toBeUndefined();
+      expect(tailleConseillee(id, 40)).toBeUndefined();
+    }
+    expect(JSON.stringify(EXEMPLES.map(niveau2De))).not.toMatch(/[*#`]|decathlon/i);
+  });
+
+  it("relie le ballon à l'arbitrage vidéo et la gourde aux Jeux zéro carbone, dans la salle Sport", () => {
+    expect(volet2046De(BALLON)).toMatchObject({ invention: { id: "arbitrage-video" }, salle: { lien: "/salles/sport" } });
+    expect(volet2046De(GOURDE)).toMatchObject({ invention: { id: "jeux-zero-carbone" }, salle: { lien: "/salles/sport" } });
+  });
+
+  it("ne relie le sac et la tente à aucune invention : pas de correspondance évidente en salle Sport", () => {
+    expect(volet2046De(SAC)).toBeUndefined();
+    expect(volet2046De(TENTE)).toBeUndefined();
   });
 });
 

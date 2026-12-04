@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import chaussettesJson from "./decathlon/chaussettes.json";
 import {
+  BALLON,
   CHAUSSETTES,
+  GOURDE,
+  SAC,
+  TENTE,
   avisDe,
+  creditPhotoDe,
+  estFicheExemple,
   estEpuise,
   guideTaillesDe,
   lienDecathlon,
@@ -20,12 +26,14 @@ import {
 const chaussettes = chaussettesJson as ProduitDecathlon;
 
 describe("listerProduits / trouverProduit", () => {
-  it("liste les 2 produits du défi, repérés par leur numéro Decathlon", () => {
-    expect(listerProduits().map((p) => p.supermodelId)).toEqual([CHAUSSETTES, VELO]);
+  it("liste les 2 produits du défi, puis les 4 fiches d'exemple, avec les identifiants de la boutique 3D", () => {
+    expect(listerProduits().map((p) => p.supermodelId)).toEqual([CHAUSSETTES, VELO, SAC, TENTE, BALLON, GOURDE]);
+    expect([SAC, TENTE, BALLON, GOURDE]).toEqual(["sac", "tente", "ballon", "gourde"]);
   });
 
   it("trouve un produit par son numéro, et rien pour un numéro inconnu", () => {
     expect(trouverProduit(VELO)?.natureLabel).toBe("vélo gravel");
+    expect(trouverProduit("tente")?.webLabel).toBe("Tente de camping 2 places");
     expect(trouverProduit("000000")).toBeUndefined();
   });
 
@@ -37,10 +45,55 @@ describe("listerProduits / trouverProduit", () => {
   });
 });
 
+describe("estFicheExemple", () => {
+  it("repère les 4 fiches rédigées par l'équipe, pas les 2 fiches du jeu de données Decathlon", () => {
+    expect(listerProduits().filter(estFicheExemple).map((p) => p.supermodelId)).toEqual([SAC, TENTE, BALLON, GOURDE]);
+  });
+
+  it("ne les attribue pas à Decathlon : autre marque, aucun lien decathlon.fr, aucun impact climat inventé", () => {
+    for (const p of listerProduits().filter(estFicheExemple)) {
+      expect(p.brandLabel).toBe("Boutique du musée");
+      expect(p.url).toBeUndefined();
+      expect(p.climateImpactKgCO2e).toBeNull();
+      expect(p.labTests).toBeUndefined();
+      expect(p.reviews).toEqual({ notation: 0, count: 0 });
+      for (const m of p.models) {
+        expect(m.url ?? null).toBeNull();
+        expect(m.sparePartsUrl ?? null).toBeNull();
+        expect(m.image).toBe(`/musee3d/img/photos/${p.supermodelId}.jpg`);
+      }
+    }
+  });
+});
+
+describe("creditPhotoDe", () => {
+  it("donne l'auteur, la licence et la source Wikimedia Commons d'une photo du musée", () => {
+    expect(creditPhotoDe(trouverProduit(SAC)!.models[0])).toEqual({
+      title: "Trekking-Rucksack",
+      author: "Hannah Duerr",
+      license: "CC BY-SA 4.0",
+      source: "https://commons.wikimedia.org/wiki/File:Trekking-Rucksack.jpg",
+    });
+    expect(creditPhotoDe(trouverProduit(TENTE)!.models[0])).toMatchObject({ author: "Hnhogan", license: "CC BY-SA 3.0" });
+    expect(creditPhotoDe(trouverProduit(BALLON)!.models[0])).toMatchObject({ author: "Speedrunz", license: "CC BY 4.0" });
+    expect(creditPhotoDe(trouverProduit(GOURDE)!.models[0])).toMatchObject({ author: "Amraepowell", license: "CC0" });
+  });
+
+  it("ne donne rien pour une photo Decathlon, ni pour une photo du musée sans crédit connu", () => {
+    expect(creditPhotoDe(chaussettes.models[0])).toBeUndefined();
+    expect(creditPhotoDe({ image: "/musee3d/img/photos/inconnue.jpg" })).toBeUndefined();
+    expect(creditPhotoDe({ image: "/musee3d/img/photos/constructor.jpg" })).toBeUndefined();
+  });
+});
+
 describe("gabaritDe", () => {
   it("classe les chaussettes en produit simple et le vélo en équipement technique", () => {
     expect(gabaritDe(trouverProduit(CHAUSSETTES)!)).toBe("simple");
     expect(gabaritDe(trouverProduit(VELO)!)).toBe("technique");
+  });
+
+  it("classe les 4 fiches d'exemple en produit simple", () => {
+    for (const id of [SAC, TENTE, BALLON, GOURDE]) expect(gabaritDe(trouverProduit(id)!)).toBe("simple");
   });
 
   it("classe en technique un produit de matériel, même peu décrit", () => {
@@ -57,12 +110,23 @@ describe("taillesDe", () => {
   it("donne les tailles sans doublon, dans l'ordre du JSON", () => {
     expect(taillesDe(trouverProduit(CHAUSSETTES)!)).toEqual(["35/38", "39/42", "43/46"]);
     expect(taillesDe(trouverProduit(VELO)!)).toEqual(["XS", "S", "M", "L", "XL", "XXL"]);
+    expect(taillesDe(trouverProduit(SAC)!)).toEqual(["S", "M", "L"]);
+    expect(taillesDe(trouverProduit(TENTE)!)).toEqual(["2 places", "3 places", "4 places"]);
+    expect(taillesDe(trouverProduit(BALLON)!)).toEqual(["3", "4", "5"]);
+    expect(taillesDe(trouverProduit(GOURDE)!)).toEqual(["0,5 L", "1 L"]);
   });
 });
 
 describe("prixDe", () => {
   it("donne le prix le plus bas des tailles disponibles", () => {
     expect(prixDe(trouverProduit(VELO)!)).toBe(1149.99);
+  });
+
+  it("donne les prix du ticket de caisse de la boutique 3D pour les fiches d'exemple", () => {
+    expect(prixDe(trouverProduit(SAC)!)).toBe(34.99);
+    expect(prixDe(trouverProduit(TENTE)!)).toBe(49.99);
+    expect(prixDe(trouverProduit(BALLON)!)).toBe(12.99);
+    expect(prixDe(trouverProduit(GOURDE)!)).toBe(9.99);
   });
 
   it("ignore le lot noir à 3 € : toutes ses tailles sont épuisées", () => {
@@ -156,6 +220,8 @@ describe("produitInconnu", () => {
   it("laisse passer les vrais produits et les autres pages", () => {
     expect(produitInconnu(`/boutique/${VELO}`)).toBe(false);
     expect(produitInconnu(`/boutique/${CHAUSSETTES}/`)).toBe(false);
+    expect(produitInconnu("/boutique/gourde")).toBe(false);
+    expect(produitInconnu("/boutique/inconnu")).toBe(true);
     expect(produitInconnu("/boutique")).toBe(false);
     expect(produitInconnu("/salles/sport")).toBe(false);
   });
@@ -189,7 +255,8 @@ describe("avisDe", () => {
     }
   });
 
-  it("ne donne rien pour un produit inconnu", () => {
+  it("ne donne rien pour un produit inconnu, ni pour les fiches d'exemple (pas d'avis inventés)", () => {
     expect(avisDe("000000")).toEqual([]);
+    for (const id of [SAC, TENTE, BALLON, GOURDE]) expect(avisDe(id)).toEqual([]);
   });
 });

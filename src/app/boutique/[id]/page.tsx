@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { urlVoir } from '../../../components/musee3d/plan/liens';
-import { gabaritDe, listerProduits, trouverProduit } from '../../../lib/boutique/produits';
+import { estFicheExemple, gabaritDe, listerProduits, trouverProduit } from '../../../lib/boutique/produits';
 import { carteSportDe } from '../../../lib/cartes/achat/carte-sport';
 import { AchatCarte } from './achat-carte';
 import { FicheSimple } from './fiche-simple';
@@ -17,7 +17,7 @@ import { FicheAuNiveau } from './contexte-niveau';
 
 type Props = { params: Promise<{ id: string }> };
 
-/** Les 2 fiches sont prérendues au build. */
+/** Les 6 fiches (2 du jeu de données Decathlon, 4 d'exemple) sont prérendues au build. */
 export function generateStaticParams() {
   return listerProduits().map((p) => ({ id: p.supermodelId }));
 }
@@ -47,6 +47,12 @@ export default async function FicheProduit({ params }: Props) {
         </Link>
       </nav>
       <div className={`flex flex-col gap-6 ${MOULE[gabarit]}`} data-moule={gabarit}>
+        {estFicheExemple(produit) && (
+          <p role="note" className="rounded border p-3 text-sm">
+            Fiche d&apos;exemple rédigée par l&apos;équipe pour la démo : seuls les chaussettes et le vélo viennent du jeu de
+            données Decathlon du défi.
+          </p>
+        )}
         <FicheAuNiveau>
           {gabarit === 'technique' ? <FicheTechnique produit={produit} /> : <FicheSimple produit={produit} />}
           {carte && <AchatCarte produitId={produit.supermodelId} carte={carte} />}
