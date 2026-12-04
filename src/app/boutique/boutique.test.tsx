@@ -23,6 +23,19 @@ describe("page boutique", () => {
     expect(html).toMatch(/<p[^>]*>À partir de 1\s149,99\s€ · 4,5 \/ 5<\/p>/);
   });
 
+  it("n'affiche pas de note pour une fiche d'exemple sans avis, seulement son prix (#121)", () => {
+    const html = renderToStaticMarkup(<Boutique />);
+    expect(html).not.toContain("0,0 / 5");
+    expect(html).toMatch(/<p[^>]*>À partir de 34,99\s€<\/p>/);
+  });
+
+  it("crédite sur la carte la photo du musée d'une fiche d'exemple (#121)", () => {
+    const html = renderToStaticMarkup(<Boutique />);
+    expect(html).toContain("Photo : Hannah Duerr, CC BY-SA 4.0");
+    expect(html).toContain("Photo : Hnhogan, CC BY-SA 3.0");
+    expect(html.match(/Photo : /g)).toHaveLength(4);
+  });
+
   it("montre la photo de chaque produit, décorative : le nom suit dans la carte", () => {
     const html = renderToStaticMarkup(<Boutique />);
     const photos = html.match(/<img [^>]*>/g) ?? [];
