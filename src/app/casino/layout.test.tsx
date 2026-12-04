@@ -32,8 +32,7 @@ describe("habillage du casino (#96)", () => {
     expect(rendu(page).startsWith('<div class="police-bungee flex flex-1 flex-col">')).toBe(true);
   });
 
-  it("propose le bouton « Son » avant le jeu, coupé par défaut (le serveur ne connaît pas le réglage du navigateur)", () => {
-    const [avantLeJeu] = rendu("/casino/course").split("<main>");
-    expect(avantLeJeu).toMatch(/<button type="button" aria-pressed="false"[^>]*>.*Son<\/button>/);
+  it("n'ajoute pas de second bouton « Son » : celui de l'en-tête règle déjà tout le site", () => {
+    expect(rendu("/casino/course")).not.toContain("aria-pressed");
   });
 });

@@ -1,4 +1,5 @@
-// Salles à la demande (#83, à l'essai en préprod avec ?zones=1) : au démarrage, le moteur ne construit que l'atrium.
+// Salles à la demande (#83, à l'essai, seulement avec ?zones=1 ; sans lui, téléphone compris, tout est construit au démarrage) :
+// au démarrage, le moteur ne construit alors que l'atrium.
 // Une salle se construit, modèles 3D compris, quand on approche de sa porte ; une salle qu'on ne peut pas voir n'est pas dessinée.
 // Pur (positions et portes passées en paramètre) : testable sans GPU, branché dans la boucle de `demarrer.js`.
 import type { IdZone, ZonePlan } from "../plan/types";

@@ -70,10 +70,15 @@ describe("machine du jackpot", () => {
     const ecran = await afficher(<Machine musee={musee} salles={salles} />);
     expect(ecran.texte()).toContain("SalleÉpoqueGrade");
     await ecran.appuyer("Tirer les rouleaux");
-    expect(ecran.bouton("Ça tourne…").disabled).toBe(true);
+    // Le bouton reste actif pour le clavier (le focus ne saute pas), mais se dit indisponible
+    const bouton = ecran.bouton("Ça tourne…");
+    expect(bouton.getAttribute("aria-disabled")).toBe("true");
+    bouton.focus();
+    expect(document.activeElement).toBe(bouton);
     expect(ecran.conteneur.querySelector("[aria-live]")?.textContent).toBe("");
     await laisserTourner();
     expect(ecran.texte()).toContain("Santéannées 2000Commune");
-    expect(ecran.bouton("Tirer les rouleaux").disabled).toBe(false);
+    expect(ecran.bouton("Tirer les rouleaux").getAttribute("aria-disabled")).toBe("false");
+    expect(document.activeElement).toBe(bouton);
   });
 });

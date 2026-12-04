@@ -83,6 +83,22 @@ describe("route /api/mcp (HTTP sans session)", () => {
       expect(deux.encorePermis!()).toBe(true);
     });
 
+    it("une variante de l'en-tête ne donne ni une autre limite ni un autre code de confirmation", async () => {
+      // Un jeton à part : la limite est gardée par le module, les autres tests en ont déjà consommé une partie.
+      const PROPRE = "jeton-propre-a-ce-test-assez-long-ok";
+      vi.stubEnv("MCP_JETON", PROPRE);
+      for (const entete of [`Bearer ${PROPRE}`, `bearer ${PROPRE}`, `  Bearer   ${PROPRE} `]) {
+        await POST(requeteMcp(LISTE, { authorization: entete }));
+      }
+      await POST(requeteMcp(LISTE, { authorization: `Bearer ${PROPRE} 1` }));
+      const options = vi.mocked(creerServeurMcp).mock.calls.map(([o]) => o!);
+      expect(options.map((o) => o.ecritureAutorisee)).toEqual([true, true, true, false]);
+      expect(new Set(options.slice(0, 3).map((o) => o.secret)).size).toBe(1);
+      // Les trois variantes puisent dans la même limite de 20
+      const essais = options.slice(0, 3).flatMap((o) => Array.from({ length: 7 }, () => o.encorePermis!()));
+      expect(essais.filter(Boolean)).toHaveLength(20);
+    });
+
     it("laisse la lecture ouverte sans jeton", async () => {
       const reponse = await POST(requeteMcp(LISTE));
       expect(reponse.status).toBe(200);

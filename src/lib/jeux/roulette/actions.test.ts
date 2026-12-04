@@ -7,7 +7,10 @@ vi.mock("./tourner", () => ({ tourner: faux.tourner }));
 import { lancerBille } from "./actions";
 
 const pari = { carte: "dart", couleur: "rouge" } as const;
-beforeEach(() => faux.tourner.mockReset());
+// Accolades : une fonction renvoyée par beforeEach sert de nettoyage, et mockReset renvoie le mock lui-même.
+beforeEach(() => {
+  faux.tourner.mockReset();
+});
 
 it("renvoie non_connecte à un visiteur, sans lancer la bille", async () => {
   faux.joueur = null;
@@ -25,3 +28,19 @@ it("tire la case (0 à 36) sur le serveur et renvoie le résultat", async () => 
   expect(tombee).toBeLessThan(37);
 });
 // Le refus carte_absente (double mise) est testé sur la vraie base dans tourner.test.ts, et sa conversion dans refus.
+
+it.each(["pari_invalide", "mise_mythique", "invention_inconnue"])("renvoie un refus, pas une panne, pour une mise impossible (%s)", async (code) => {
+  faux.joueur = "joueur";
+  faux.tourner.mockImplementation(async () => {
+    throw new Error(code);
+  });
+  expect(await lancerBille(pari)).toEqual({ ok: false, code: "mise_refusee" });
+});
+
+it("laisse passer une vraie panne comme une erreur", async () => {
+  faux.joueur = "joueur";
+  faux.tourner.mockImplementation(async () => {
+    throw new Error("base_indisponible");
+  });
+  await expect(lancerBille(pari)).rejects.toThrow("base_indisponible");
+});

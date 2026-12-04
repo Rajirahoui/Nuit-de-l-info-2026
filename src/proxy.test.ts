@@ -134,6 +134,14 @@ describe('jeux du casino réservés aux joueurs connectés (#134)', () => {
     expect((await proxy(new NextRequest(`http://localhost${chemin}`))).status).toBe(200);
   });
 
+  it("Supabase en panne : l'erreur renvoyée (pas levée) ne fait pas passer un joueur connecté pour un visiteur", async () => {
+    avecCles();
+    const journal = vi.spyOn(console, 'error').mockImplementation(() => {});
+    getClaims.mockImplementationOnce(async () => ({ data: null, error: { name: 'AuthRetryableFetchError', message: 'fetch failed' } }));
+    expect((await proxy(new NextRequest('http://localhost/casino/bluff'))).status).toBe(200);
+    expect(journal).toHaveBeenCalledWith(expect.stringContaining('AuthRetryableFetchError'));
+  });
+
   it('Supabase muet : la page du jeu prend le relais, pas de renvoi', async () => {
     avecCles();
     vi.spyOn(console, 'error').mockImplementation(() => {});

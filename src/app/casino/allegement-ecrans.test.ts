@@ -59,7 +59,6 @@ describe("écrans du casino", () => {
     expect(ECRANS.sort()).toEqual([
       "app/casino/blackjack/table.tsx",
       "app/casino/bluff/jeu.tsx",
-      "app/casino/bouton-son.tsx",
       "app/casino/cadre.tsx",
       "app/casino/collection/tirage.tsx",
       "app/casino/course/course.tsx",

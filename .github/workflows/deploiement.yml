@@ -132,10 +132,15 @@ jobs:
             code=$(curl -s -o version.json -w '%{http_code}' --max-time 10 "$URL/api/version") || code=000
             servi=$(jq -r .commit version.json 2>/dev/null || echo "?")
             echo "Essai $essai : $URL/api/version -> $code, commit $servi"
-            [ "$code" = 200 ] && [ "$servi" = "$attendu" ] && exit 0
+            # DEPLOYE n'est posé qu'ici : le résumé ne cite un commit que s'il a vraiment été servi.
+            if [ "$code" = 200 ] && [ "$servi" = "$attendu" ]; then
+              echo "DEPLOYE=$attendu" >> "$GITHUB_ENV"
+              exit 0
+            fi
             # Version d'avant /api/version (retour en arrière) : on se contente d'un 200 sur l'accueil.
             if [ "$code" = 404 ] && [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$URL/")" = 200 ]; then
               echo "::warning::$URL répond, mais cette version n'a pas /api/version : commit non vérifié."
+              echo "DEPLOYE=$attendu (non vérifié)" >> "$GITHUB_ENV"
               exit 0
             fi
             sleep 10
@@ -150,5 +155,7 @@ jobs:
             echo "### Déploiement $ENVIRONNEMENT"
             echo "- URL : $URL"
             # pas d'apostrophe droite dans ${…:-…} : bash la prend pour une ouverture de chaîne (Résumé en échec après un déploiement réussi, run de afcb804)
-            echo "- Commit déployé : ${VERSION:-non résolu (voir l’étape « Commit à déployer »)}"
+            # VERSION est connu dès le début du job ; DEPLOYE seulement si le site sert ce commit.
+            echo "- Commit demandé : ${VERSION:-non résolu (voir l’étape « Commit à déployer »)}"
+            echo "- Commit déployé : ${DEPLOYE:-aucun (voir les étapes du job)}"
           } >> "$GITHUB_STEP_SUMMARY"

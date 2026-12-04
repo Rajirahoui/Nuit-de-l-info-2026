@@ -176,9 +176,9 @@ async function build3D() {
   const LOWQ = /(^|[?&#])lowq=1/.test(location.search + location.hash); // mode test : rendu allégé
   const isTouch = window.matchMedia("(pointer: coarse)").matches || LOWQ;
   // Salles à la demande (#83) : seul l'atrium est construit au démarrage, chaque salle l'est à l'approche de sa porte, et ce qu'on ne peut pas voir n'est pas dessiné.
-  // Par défaut au toucher (sur téléphone, c'est le nombre d'appels de dessin qui limite : 21 i/s mesurés sans) ; ?zones=1 l'impose, ?zones=0 l'écarte.
-  const zonesDemandees = /(?:^|[?&#])zones=([01])/.exec(location.search + location.hash)?.[1];
-  const A_LA_DEMANDE = zonesDemandees ? zonesDemandees === "1" : isTouch;
+  // À l'essai, seulement avec ?zones=1 : sans lui (téléphone compris), toutes les salles sont construites au démarrage,
+  // sans salle vide quand on s'y rend (plan, ?voir=) ni recompilation des matériaux en pleine visite quand une salle apporte ses projecteurs.
+  const A_LA_DEMANDE = /(?:^|[?&#])zones=1(?:$|[&#])/.test(location.search + location.hash);
   const ratioDepart = LOWQ ? 1 : Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2);
   renderer.setPixelRatio(ratioDepart);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -639,6 +639,9 @@ async function build3D() {
   function walkable(x, z) { if (!WALK.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d) && !DOOR_RECTS.some(([a, b, c, d, dr]) => dr.open > 0.85 && x >= a && x <= c && z >= b && z <= d)) return false; if (RECTS.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d)) return false; return !CIRCLES.some(([bx, bz, br]) => (x - bx) ** 2 + (z - bz) ** 2 < br * br); }
   const P = { x: 0, z: 6.5, yaw: 0, pitch: 0.04 };
   let glide = null, walkTo = null;
+  // À la demande (#83) : le cadre d'une salle pas encore construite est retenu ; on s'y place quand elle l'est, si l'on y est ou si l'on y va encore.
+  // Tout autre déplacement demandé (bouton de salle, plan, audioguide) l'oublie : la salle finie ne ramène pas en arrière.
+  let enAttente = null;
   // Dans quelle salle est un point : la première règle vraie l'emporte, l'atrium sinon.
   const SALLES_PAR_POSITION = [["jeu", (x, z) => x < -10 && z < -10.2], ["climat", (x, z) => x < -10 && z > 2.2], ["comm", (x, z) => x > 10 && z < -10.2], ["sante", (x, z) => z < -14], ["espace", (x, z) => z > 8], ["defis", (x) => x < -10], ["boutique", (x) => x > 10], ["hall", () => true]];
   const roomAt = (x, z) => SALLES_PAR_POSITION.find(([, dedans]) => dedans(x, z))[0];
@@ -646,7 +649,7 @@ async function build3D() {
   let currentRoom = "";
   function updateRoom() { const rm = roomAt(P.x, P.z); if (rm === currentRoom) return; currentRoom = rm; rappels.zone?.(SALLE_VERS_ZONE[rm] || rm); visited.add(rm); try { localStorage.setItem("musee2046-visites", JSON.stringify([...visited])); } catch { /* stockage fermé : les salles visitées ne sont pas retenues */ } $("#room-name").textContent = ROOMS[rm].label; document.querySelectorAll("[data-room]").forEach((b) => b.setAttribute("aria-current", String(b.dataset.room === rm))); $("#live").textContent = `Vous êtes dans : ${ROOMS[rm].label}`; }
   function goTo(x, z, yaw) {
-    walkTo = null;
+    walkTo = null; enAttente = null;
     if (reduceMotion) { Object.assign(P, { x, z, yaw, pitch: 0.02 }); return; }
     let dy = yaw - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     glide = { t: 0, from: { ...P }, to: { x, z, yaw: P.yaw + dy, pitch: 0.02 } };
@@ -658,9 +661,7 @@ async function build3D() {
   // ?voir= : devant le cadre quand l'élément est accroché sous cet identifiant,
   // sinon à l'entrée de la zone où le plan le range (inventions sans cadre, produits, jeux).
   const zoneDuPlan = (id) => Object.keys(plan.zones).find((z) => [...plan.zones[z].cadres, ...plan.zones[z].objets].some((e) => e.id === id));
-  // À la demande (#83) : le cadre d'une salle pas encore construite est retenu ; on s'y place quand elle l'est, si l'on y est ou si l'on y va encore.
-  let enAttente = null;
-  API.allerA = (id) => { const s = standPoints[id]; if (s) { goTo(s.x, s.z, s.yaw); return true; } const zone = zoneDuPlan(id); if (!zone) return false; if (A_LA_DEMANDE) enAttente = { id, salle: ZONE_VERS_SALLE[zone] || zone }; API.allerZone(zone); return true; };
+  API.allerA = (id) => { const s = standPoints[id]; if (s) { goTo(s.x, s.z, s.yaw); return true; } const zone = zoneDuPlan(id); if (!zone) return false; API.allerZone(zone); if (A_LA_DEMANDE) enAttente = { id, salle: ZONE_VERS_SALLE[zone] || zone }; return true; };
   API.allerZone = (z) => { const r = ROOMS[ZONE_VERS_SALLE[z] || z]; if (!r) return; const [x, zz, yaw] = r.spawn; goTo(x, zz, yaw); };
   // Une seule image par tableau pour l'instant : changer de mode ne fait que réappliquer les images.
   API.mode = () => { applyMode().catch((e) => console.warn("Mode des tableaux", e)); };

@@ -1,0 +1,5 @@
+/* Le résultat de la roulette apparaît quand le cylindre s'arrête (il tourne 3 s), comme à l'arrivée de la course. */
+@media (prefers-reduced-motion: no-preference) {
+  .apresArret { animation: apparait 0.4s ease-out 3s both }
+}
+@keyframes apparait { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }

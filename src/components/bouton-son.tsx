@@ -1,22 +1,17 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { basculerSon, jouer, sonActive } from "../lib/sons/sons";
+import { abonnerAuSon, basculerSonDuNavigateur, jouer, sonDuNavigateur } from "../lib/sons/sons";
 
-// Le choix vit dans localStorage : on prévient les boutons affichés quand il change.
-const abonnes = new Set<() => void>();
-const abonner = (prevenir: () => void) => {
-  abonnes.add(prevenir);
-  return () => void abonnes.delete(prevenir);
-};
-
-/** Active ou coupe les sons du casino (#35), coupés par défaut. */
+/**
+ * Active ou coupe les sons du casino (#35), coupés par défaut. Le réglage vient de `lib/sons` :
+ * un seul abonnement pour tout le site, et coupé sans erreur quand le navigateur bloque le stockage.
+ */
 export function BoutonSon() {
-  const actif = useSyncExternalStore(abonner, () => sonActive(localStorage), () => false);
+  const actif = useSyncExternalStore(abonnerAuSon, sonDuNavigateur, () => false);
 
   const basculer = () => {
-    if (basculerSon(localStorage)) jouer("jeton"); // on entend tout de suite ce qu'on vient d'activer
-    abonnes.forEach((prevenir) => prevenir());
+    if (basculerSonDuNavigateur()) jouer("jeton"); // on entend tout de suite ce qu'on vient d'activer
   };
 
   return (

@@ -2,14 +2,15 @@
 // #35 : le bouton de l'en-tête active ou coupe les sons du casino, et le choix reste d'une page à l'autre.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it } from "vitest";
-import { sonActive } from "../lib/sons/sons";
+import { afterEach, expect, it, vi } from "vitest";
+import { basculerSonDuNavigateur, sonActive } from "../lib/sons/sons";
 import { BoutonSon } from "./bouton-son";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 afterEach(() => {
   document.body.innerHTML = "";
+  vi.unstubAllGlobals();
   localStorage.clear();
 });
 
@@ -38,4 +39,21 @@ it("est coupé par défaut, s'active puis se coupe au clic", async () => {
 it("retrouve le choix enregistré", async () => {
   localStorage.setItem("casino-son", "oui");
   expect((await monter()).textContent).toBe("Son activé");
+});
+
+it("suit un changement fait ailleurs sur la page (un seul réglage pour tout le site)", async () => {
+  const bouton = await monter();
+  await act(async () => void basculerSonDuNavigateur());
+  expect(bouton.getAttribute("aria-pressed")).toBe("true");
+});
+
+it("reste coupé, sans faire tomber la page, quand le navigateur bloque le stockage", async () => {
+  const bloque = () => {
+    throw new DOMException("stockage bloqué", "SecurityError");
+  };
+  vi.stubGlobal("localStorage", { getItem: bloque, setItem: bloque, removeItem: bloque, clear: () => {} });
+  const bouton = await monter();
+  expect(bouton.textContent).toBe("Son coupé");
+  await act(async () => bouton.click());
+  expect(bouton.textContent).toBe("Son coupé");
 });

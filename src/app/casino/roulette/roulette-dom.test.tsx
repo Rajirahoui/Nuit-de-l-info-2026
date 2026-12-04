@@ -34,7 +34,13 @@ describe("écran de la roulette", () => {
     await go();
     expect(faux.lancerBille).toHaveBeenCalledWith({ carte: "dart", couleur: "rouge" });
     expect(ecran.texte()).toContain("La bille tombe sur le 3 rouge. Gagné : ta carte « DART » monte d'un grade et devient « AlphaFold ».");
+    // Le jeton attend l'arrêt du cylindre (fin de sa transition), pas le retour de l'action
+    const cylindre = ecran.conteneur.querySelector("canvas")!;
+    expect(faux.jouer).not.toHaveBeenCalled();
+    expect(cylindre.getAttribute("aria-label")).toBe("Le cylindre de la roulette, 0 à 36");
+    await act(async () => void cylindre.dispatchEvent(new Event("transitionend", { bubbles: true })));
     expect(faux.jouer).toHaveBeenCalledWith("jeton");
+    expect(cylindre.getAttribute("aria-label")).toBe("Le cylindre s'arrête sur le 3 rouge");
     expect(faux.rafraichir).toHaveBeenCalled();
   });
 
@@ -70,7 +76,17 @@ describe("écran de la roulette", () => {
     await go();
     expect(faux.lancerBille).toHaveBeenCalledWith({ carte: "dart", couleur: "noir" });
     expect(ecran.texte()).toContain("La bille tombe sur le 0 vert. Perdu : ta carte « DART » reste sur la table.");
+    await act(async () => void ecran.conteneur.querySelector("canvas")!.dispatchEvent(new Event("transitionend", { bubbles: true })));
     expect(faux.jouer).not.toHaveBeenCalled();
+  });
+
+  it("mouvement réduit : pas de rotation à attendre, le jeton sonne tout de suite", async () => {
+    vi.stubGlobal("matchMedia", (requete: string) => ({ matches: requete.includes("reduce") }));
+    faux.lancerBille.mockResolvedValue({ ...base, gagne: true, cartesGagnees: ["alpha"], cartePerdue: "dart" });
+    const { lancer: go } = await lancer();
+    await go();
+    expect(faux.jouer).toHaveBeenCalledWith("jeton");
+    vi.unstubAllGlobals();
   });
 
   it("dit pourquoi la mise est refusée (double mise) ou si l'action tombe en panne", async () => {
@@ -84,7 +100,7 @@ describe("écran de la roulette", () => {
   });
 
   it("sans carte, invite à se connecter ou à tirer sa carte gratuite", async () => {
-    expect((await afficher(<Roulette cartes={[]} titres={titres} connecte={false} />)).conteneur.querySelector("a")?.getAttribute("href")).toBe("/compte");
+    expect((await afficher(<Roulette cartes={[]} titres={titres} connecte={false} />)).conteneur.querySelector("a")?.getAttribute("href")).toBe("/compte?suite=/casino/roulette");
     expect((await afficher(<Roulette cartes={[]} titres={titres} />)).conteneur.querySelector("a")?.getAttribute("href")).toBe("/casino/collection");
   });
 });
