@@ -23,9 +23,12 @@ import { lienDe } from "../plan/liens";
 
 export async function demarrerMusee(canvasEl, plan, rappels = {}) {
 const ac = new AbortController();
-const on = (cible, type, fn, opts) => cible.addEventListener(type, fn, { ...(typeof opts === "object" ? opts : {}), signal: ac.signal });
+// Chaque écouteur est noté pour être retiré à l'arrêt (sans dépendre du support de « signal »).
+const ecouteurs = [];
+const on = (cible, type, fn, opts) => { cible.addEventListener(type, fn, opts); ecouteurs.push([cible, type, fn, opts]); };
+const retirerEcouteurs = () => { for (const [cible, type, fn, opts] of ecouteurs.splice(0)) cible.removeEventListener(type, fn, opts); ac.abort(); };
 const RACINE = canvasEl.closest(".musee3d") || document.body;
-const API = { allerA: () => false, allerZone: () => {}, mode: () => {}, arreter: () => ac.abort() };
+const API = { allerA: () => false, allerZone: () => {}, mode: () => {}, arreter: retirerEcouteurs };
 
 
 /* ---------- Images disponibles à côté de la page ---------- */
@@ -682,7 +685,7 @@ async function build3D(saved) {
   API.allerA = (id) => { const s = standPoints[id]; if (!s) return false; goTo(s.x, s.z, s.yaw); return true; };
   API.allerZone = (z) => { const r = ROOMS[ZONE_VERS_SALLE[z] || z]; if (!r) return; const [x, zz, yaw] = r.spawn; goTo(x, zz, yaw); };
   API.mode = (m) => { MODE = m; applyMode().catch((e) => console.warn("Mode des tableaux", e)); };
-  API.arreter = () => { renderer.setAnimationLoop(null); ac.abort(); composer?.dispose?.(); renderer.dispose(); };
+  API.arreter = () => { renderer.setAnimationLoop(null); retirerEcouteurs(); composer?.dispose?.(); renderer.dispose(); };
   document.querySelectorAll("[data-room]").forEach((b) => b.addEventListener("click", () => { const [x, z, yaw] = ROOMS[b.dataset.room].spawn; goTo(x, z, yaw); }));
 
   const el = renderer.domElement, ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
