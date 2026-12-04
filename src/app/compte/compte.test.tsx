@@ -97,7 +97,7 @@ describe('connexion', () => {
 });
 
 describe('retour au jeu après la connexion', () => {
-  it.each(['/casino/course', '/casino/bluff', '/casino/collection'])('connecté, revient à %s', async (suite) => {
+  it.each(['/casino/course', '/casino/bluff', '/casino/blackjack', '/casino/jackpot', '/casino/roulette', '/casino', '/casino/collection'])('connecté, revient à %s', async (suite) => {
     auth.signInWithPassword.mockResolvedValue({ error: null });
     await expect(connecter(vide, saisie({ suite }))).rejects.toThrow(`redirection ${suite}`);
   });
@@ -107,7 +107,7 @@ describe('retour au jeu après la connexion', () => {
     await expect(inscrire(vide, saisie({ pseudo: 'Alice', suite: '/casino/bluff' }))).rejects.toThrow('redirection /casino/bluff');
   });
 
-  it.each(['https://exemple.org', '//exemple.org', '/\\exemple.org', '/casino/course/../../ailleurs', '/casino', ' /casino/course', ''])(
+  it.each(['https://exemple.org', '//exemple.org', '/\\exemple.org', '/casino/course/../../ailleurs', '/casino/', '/casino/inconnu', ' /casino/course', ''])(
     'ne suit jamais une adresse hors de la liste (%j) : retombe sur /compte',
     async (suite) => {
       auth.signInWithPassword.mockResolvedValue({ error: null });

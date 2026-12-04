@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { estJeuReserve } from './app/compte/suite';
 import { rubriqueDeFicheInconnue } from './lib/donnees/fiches';
 import { optionsCookies } from './lib/supabase/cookies';
 
@@ -32,12 +33,21 @@ export async function proxy(requete: NextRequest) {
       },
     },
   });
+  let connecte: boolean;
   try {
-    await supabase.auth.getClaims();
+    const { data } = await supabase.auth.getClaims();
+    connecte = Boolean(data?.claims);
   } catch (erreur) {
     console.error(`[proxy] session non renouvelée : ${(erreur as Error)?.name}`);
+    return reponse; // Supabase muet : on ne sait pas, la page du jeu dit elle-même qu'il faut un compte
   }
-  return reponse;
+
+  // Jeu du casino sans compte : on n'ouvre pas la table, on part à la connexion, et on revient au jeu ensuite (#134).
+  const chemin = requete.nextUrl.pathname;
+  if (connecte || !estJeuReserve(chemin)) return reponse;
+  const redirection = NextResponse.redirect(new URL(`/compte?suite=${chemin}`, requete.url));
+  reponse.cookies.getAll().forEach((cookie) => redirection.cookies.set(cookie));
+  return redirection;
 }
 
 export const config = {
