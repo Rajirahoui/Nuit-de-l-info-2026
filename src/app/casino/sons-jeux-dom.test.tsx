@@ -21,6 +21,7 @@ import { carteDeJackpot, jackpot, tirerRouleaux } from "../../lib/jeux/jackpot/j
 import { Table } from "./blackjack/table";
 import { Jeu } from "./bluff/jeu";
 import { Machine } from "./jackpot/machine";
+import { laisserTourner } from "./test/ecran";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -41,6 +42,7 @@ it("le blackjack fait le son d'une carte à chaque pioche", async () => {
 });
 
 it("le jackpot fait tinter les jetons quand il gagne, et reste muet sinon", async () => {
+  vi.useFakeTimers();
   const musee = chercher({}).map(carteDeJackpot);
   const tirages = Array.from({ length: 100 }, (_, i) => i / 100);
   const gagnant = tirages.find((h) => jackpot(musee, tirerRouleaux(() => h)).gagnant)!;
@@ -49,10 +51,12 @@ it("le jackpot fait tinter les jetons quand il gagne, et reste muet sinon", asyn
 
   faux.hasard = perdant;
   await cliquer("Tirer les rouleaux");
+  await laisserTourner();
   expect(faux.jouer).not.toHaveBeenCalled();
 
   faux.hasard = gagnant;
   await cliquer("Tirer les rouleaux");
+  await laisserTourner();
   expect(faux.jouer).toHaveBeenCalledWith("jeton");
 });
 

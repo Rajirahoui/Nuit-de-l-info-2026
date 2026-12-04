@@ -1,9 +1,9 @@
 /** Machine à sous de la page 404 : elle tombe toujours sur 4 · 0 · 4. */
 
 export const ROULEAUX = [
-  { id: "gauche", chiffre: "4", rouge: false, duree: "0.32s" },
-  { id: "milieu", chiffre: "0", rouge: true, duree: "0.28s" },
-  { id: "droite", chiffre: "4", rouge: false, duree: "0.36s" },
+  { id: "gauche", chiffre: "4", rouge: false },
+  { id: "milieu", chiffre: "0", rouge: true },
+  { id: "droite", chiffre: "4", rouge: false },
 ] as const;
 
 /** Symboles qui défilent pendant que les rouleaux tournent. Certains reviennent deux fois : chacun a son identifiant. */
