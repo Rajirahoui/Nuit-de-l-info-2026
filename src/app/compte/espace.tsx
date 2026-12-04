@@ -45,6 +45,9 @@ export async function Espace({ recherche }: { recherche?: Promise<Recherche> } =
           <Link className="bouton bouton-nuit" href="/casino/collection">
             Voir ma collection
           </Link>
+          <Link className="bouton bouton-clair" href="/casino">
+            Retour au casino
+          </Link>
           <form action={deconnecter}>
             <button type="submit" className="bouton bouton-clair">
               Me déconnecter

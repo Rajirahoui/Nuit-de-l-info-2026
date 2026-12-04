@@ -192,11 +192,12 @@ describe('page compte', () => {
     }
   });
 
-  it('affiche le pseudo, les coins et le lien vers la collection', async () => {
+  it('affiche le pseudo, les coins, le lien vers la collection et le retour au casino', async () => {
     auth.getClaims.mockResolvedValue({ data: { claims: { sub: 'id' } } });
     const html = renderToStaticMarkup(await Espace());
     expect(html).toContain('Alice');
     expect(html).toContain('140 coins');
     expect(html).toContain('href="/casino/collection"');
+    expect(html).toMatch(/<a class="bouton bouton-clair" href="\/casino">Retour au casino<\/a>/);
   });
 });
