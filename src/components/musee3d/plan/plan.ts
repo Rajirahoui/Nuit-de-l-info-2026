@@ -34,6 +34,7 @@ export const PLACES: Record<IdZone, number> = {
 
 const JEUX: { id: IdJeu; nom: string }[] = [
   { id: "course", nom: "Course d'inventions" },
+  { id: "roulette", nom: "Roulette des inventions" },
   { id: "bluff", nom: "Bluff : vrai ou faux futur" },
   { id: "blackjack", nom: "Blackjack des dates" },
   { id: "jackpot", nom: "Jackpot de parcours" },
