@@ -9,14 +9,14 @@ vi.mock("../../lib/supabase/serveur", () => ({ joueurConnecte: async () => faux.
 
 import Casino, { JEUX, Jeux, ListeJeux, metadata } from "./page";
 
-const pageExiste = (href: string) => existsSync(join(process.cwd(), "src/app", href, "page.tsx"));
+const pageExiste = (id: string) => existsSync(join(process.cwd(), "src/app/casino", id, "page.tsx"));
 const liensDeJeux = (html: string) => JEUX.filter((jeu) => html.includes(`href="${jeu.href}"`));
 
 describe("page du casino", () => {
   it("présente des jeux qui existent tous, la course en premier", () => {
     expect(metadata.title).toBe("Casino des inventions");
-    expect(JEUX[0].href).toBe("/casino/course");
-    for (const jeu of JEUX) expect(pageExiste(jeu.href), jeu.href).toBe(true);
+    expect(JEUX[0].id).toBe("course");
+    for (const jeu of JEUX) expect(pageExiste(jeu.id), jeu.id).toBe(true);
   });
 
   it("au style de la boutique : surtitre, grand titre, chapeau, et mène à la collection (#134)", () => {
@@ -62,6 +62,6 @@ describe("jeux réservés aux joueurs connectés (#134)", () => {
   });
 });
 
-it("ne liste pas la roulette : on la trouve dans la salle de jeu du musée 3D (#117)", () => {
-  expect(JEUX.map((jeu) => jeu.href)).not.toContain("/casino/roulette");
+it("chaque jeu, roulette comprise, mène à sa table dans la salle de jeu du musée 3D, jamais directement au jeu", () => {
+  expect(JEUX.map((jeu) => jeu.href)).toEqual(["course", "bluff", "blackjack", "jackpot", "roulette"].map((id) => `/?voir=${id}`));
 });

@@ -1,37 +1,49 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { urlVoir } from "../../components/musee3d/plan/liens";
 import { joueurConnecte } from "../../lib/supabase/serveur";
 
 export const metadata: Metadata = { title: "Casino des inventions" };
 
-/** Les jeux du casino : chacun mise des cartes d'inventions, jamais d'argent. La roulette n'est pas listée : on la trouve dans la salle de jeu du musée 3D (#117). */
-export const JEUX = [
+/**
+ * Les jeux du casino : chacun mise des cartes d'inventions, jamais d'argent. On ne les ouvre pas d'ici : chaque carte
+ * mène à la salle de jeu du musée 3D, où un clic sur la table du jeu l'ouvre (comme la roulette, #117).
+ */
+const PRESENTATION = [
   {
-    href: "/casino/course",
+    id: "course",
     genre: "Pari",
     nom: "Course d'inventions",
     texte: "Quatre inventions s'affrontent, cotes affichées. Le croupier IA te donne un indice, puis t'explique la course.",
   },
   {
-    href: "/casino/bluff",
+    id: "bluff",
     genre: "Vrai ou faux",
     nom: "Bluff : vrai ou faux futur",
     texte: "Cette invention est-elle au musée, ou le croupier bluffe-t-il ? Mise une carte sur ta réponse.",
   },
   {
-    href: "/casino/blackjack",
+    id: "blackjack",
     genre: "Cartes",
     nom: "Blackjack des dates",
     texte: "Pioche des inventions et cumule les écarts d'années sans dépasser 21 ans.",
   },
   {
-    href: "/casino/jackpot",
+    id: "jackpot",
     genre: "Machine à sous",
     nom: "Jackpot de parcours",
     texte: "Trois rouleaux : une salle, une époque, un grade. Une combinaison gagnante compose ta visite.",
   },
+  {
+    id: "roulette",
+    genre: "Roulette",
+    nom: "Roulette des inventions",
+    texte: "Mise une carte sur rouge, noir ou un numéro. La bonne couleur l'échange contre le grade au-dessus.",
+  },
 ] as const;
+
+export const JEUX = PRESENTATION.map((jeu) => ({ ...jeu, href: urlVoir(jeu.id) }));
 
 /** Accueil du casino, sur papier comme la boutique (#134) : les tables de jeu, elles, gardent le tapis. */
 export default function Casino() {
@@ -80,6 +92,7 @@ export function ListeJeux({ connecte }: { connecte: boolean | null }) {
             {connecte ? (
               <Link className="carte carte-lien" href={jeu.href}>
                 <Jeu jeu={jeu} />
+                <p className="puce mt-auto">Aller à sa table dans la salle de jeu 3D</p>
               </Link>
             ) : (
               <div className="carte h-full opacity-70" aria-disabled="true">
