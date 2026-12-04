@@ -1,5 +1,6 @@
 {
   "boucles-imbriquees:src/components/musee3d/moteur/demarrer.js": "ignoree",
+  "boucles-imbriquees:src/components/musee3d/moteur/geometrie.ts": "ignoree",
   "listes-imbriquees-dans-le-jsx:src/components/musee3d/interface/VueListe.tsx": "ignoree",
   "listes-imbriquees-dans-le-jsx:src/app/machine-404.tsx": "ignoree"
 }

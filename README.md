@@ -91,15 +91,16 @@ Une passe réelle du skill sur le musée 3D (4 décembre, 5h) a coûté **1,44 m
 
 ### Score du script (4 décembre, 5h45)
 
-`npm run greenskill` note le code **92/100 (A)** (144 fichiers de `src/`). Le script cherche des motifs ligne à ligne (requêtes en boucle, setState pendant le rendu, imports entiers, boucles imbriquées, chaînes concaténées en boucle, fichiers lus en boucle, écouteurs jamais retirés) : il ne mesure ni le poids des pages ni la consommation réelle. Le chiffre change à chaque fusion : relancer la commande pour celui du jour.
+`npm run greenskill` note le code **92/100 (A)** (145 fichiers de `src/`). Le script cherche des motifs ligne à ligne (requêtes en boucle, setState pendant le rendu, imports entiers, boucles imbriquées, chaînes concaténées en boucle, fichiers lus en boucle, écouteurs jamais retirés) : il ne mesure ni le poids des pages ni la consommation réelle. Le chiffre change à chaque fusion : relancer la commande pour celui du jour.
 
 **La détection qui compte encore est un vrai coût** : `src/components/musee3d/zones/boutique.js:79`, boucles imbriquées (majeure). La texture du ballon de la boutique 3D est calculée pixel par pixel au chargement : 1024 × 512 pixels × 32 faces, soit environ 16,7 millions de tours. Une texture plus petite ou précalculée allégerait le démarrage. Elle n'est pas touchée avant le gel, parce que c'est le rendu d'un autre membre. Le même groupe contient la ligne 108 (les étagères de chaque rayon, au plus 4), qui n'est pas un gaspillage.
 
-Trois détections sont **listées par la commande, marquées « ignorée »** : l'équipe les a jugées fausses avec `/greenskill-analyser`, et ce jugement est versionné dans [`.greenskill/statuts.json`](.greenskill/statuts.json). Elles sortent du score, pas de la sortie. Sans ce fichier, le score est de 78/100 (B). Une clé de statut vaut pour toute la règle dans le fichier (c'est le grain du regroupement) : une nouvelle boucle ajoutée dans ces fichiers serait couverte par le même jugement.
+Quatre détections sont **listées par la commande, marquées « ignorée »** : l'équipe les a jugées fausses avec `/greenskill-analyser`, et ce jugement est versionné dans [`.greenskill/statuts.json`](.greenskill/statuts.json). Elles sortent du score, pas de la sortie. Sans ce fichier, le score est de 70/100 (C). Une clé de statut vaut pour toute la règle dans le fichier (c'est le grain du regroupement) : une nouvelle boucle ajoutée dans ces fichiers serait couverte par le même jugement.
 
 | Détection ignorée | Pourquoi ce n'est pas un gaspillage |
 |---|---|
-| `src/components/musee3d/moteur/demarrer.js:436-437`, boucles imbriquées | Chaque point d'un bord de cadre × chaque point du profil de la moulure, puis les triangles de cette même grille : c'est le nombre de sommets du maillage, calculé une fois. Le script ne peut pas savoir que `pts`, un paramètre, est un profil de quelques points. |
+| `src/components/musee3d/moteur/demarrer.js:440-441`, boucles imbriquées | Chaque point d'un bord de cadre × chaque point du profil de la moulure, puis les triangles de cette même grille : c'est le nombre de sommets du maillage, calculé une fois. Le script ne peut pas savoir que `pts`, un paramètre, est un profil de quelques points. |
+| `src/components/musee3d/moteur/geometrie.ts:21`, boucles imbriquées | Pour chaque matériau d'un mur, ses groupes de faces : une boîte a 6 faces et au plus 2 matériaux (seul appel, `demarrer.js`), soit au plus 12 tours par mur. |
 | `src/app/machine-404.tsx:68`, listes imbriquées dans le JSX | Les 15 symboles de la bande (`BANDE`, importée) affichés dans chacun des 3 rouleaux : une liste fixe, que le script ne voit pas parce qu'elle vient d'un autre module. |
 | `src/components/musee3d/interface/VueListe.tsx:44`, listes imbriquées dans le JSX | Les objets de chaque salle, affichés une fois chacun : un parcours parent → enfants. |
 
