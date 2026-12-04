@@ -162,3 +162,75 @@ export function volet2046De(supermodelId: string): Volet2046 | undefined {
     salle: { nom: salle.nom, lien: `/salles/${salle.id}` },
   };
 }
+
+/* ===== #99 : mise en situation terrain interactive et ordre des blocs par gabarit ===== */
+
+export type IdTerrain = "route" | "gravier" | "boue";
+export type ConseilsTerrain = { pression: string; pneus: string; accessoires: string; apres: string };
+export type Terrain = { id: IdTerrain; nom: string; conseils: ConseilsTerrain };
+
+/**
+ * Conseils par terrain pour le vélo, appuyés sur la fiche Decathlon : pneus Touareg 45 mm, pression en chambre
+ * à air de 2,5 bar (38 psi) à 3,5 bar (51 psi), pneus de 35 à 50 mm, tubeless possible (valves 8551979, liquide
+ * 8363393), cadre et fourche compatibles garde-boue et porte-bagage, pas de jet haute pression au lavage.
+ */
+const TERRAINS: Record<string, Terrain[]> = {
+  [VELO]: [
+    {
+      id: "route",
+      nom: "Route",
+      conseils: {
+        pression: "3,5 bar (51 psi), le maximum du pneu : il roule plus vite et use moins.",
+        pneus: "Les Touareg 45 mm d'origine conviennent ; le cadre accepte jusqu'à 35 mm pour gagner en vitesse.",
+        accessoires: "Un porte-bagage (cadre compatible) pour aller au travail ou partir en voyage.",
+        apres: "Vérifier la pression et les freins avant chaque sortie.",
+      },
+    },
+    {
+      id: "gravier",
+      nom: "Gravier",
+      conseils: {
+        pression: "Autour de 3 bar (44 psi), au milieu de la plage du pneu : confort et rendement.",
+        pneus: "Passer en tubeless (valves 8551979 et liquide 8363393) : les petites crevaisons se referment seules.",
+        accessoires: "Un kit de réparation tubeless et une mini-pompe pour repartir sur place.",
+        apres: "Un coup de chiffon sec sur la transmission, puis la lubrifier.",
+      },
+    },
+    {
+      id: "boue",
+      nom: "Boue",
+      conseils: {
+        pression: "2,5 bar (38 psi), le minimum en chambre à air : plus d'adhérence quand ça glisse.",
+        pneus: "Le cadre et la fourche acceptent des pneus jusqu'à 50 mm : plus larges, ils accrochent mieux.",
+        accessoires: "Des garde-boue (cadre et fourche compatibles) pour rester au sec.",
+        apres: "Nettoyer après la sortie, sans jet haute pression, puis sécher et lubrifier la transmission.",
+      },
+    },
+  ],
+};
+
+export function terrainsDe(supermodelId: string): Terrain[] {
+  return TERRAINS[supermodelId] ?? [];
+}
+
+export function conseilsTerrain(supermodelId: string, terrain: IdTerrain): ConseilsTerrain | undefined {
+  return terrainsDe(supermodelId).find((t) => t.id === terrain)?.conseils;
+}
+
+export type IdBloc = "situation" | "terrain" | "tailles" | "accessoires" | "secondeVie" | "en2046";
+
+/** Au quotidien, on part de l'usage ; pour l'équipement technique, des mesures et du terrain. */
+export function ordreDesBlocs(gabarit: "simple" | "technique"): IdBloc[] {
+  return gabarit === "technique"
+    ? ["tailles", "terrain", "accessoires", "secondeVie", "en2046"]
+    : ["situation", "tailles", "accessoires", "secondeVie", "en2046"];
+}
+
+/** Classe du thème de la fiche (styles dans src/app/boutique/_niveau2/moules.css). */
+export const MOULE = { simple: "moule-quotidien", technique: "moule-technique" } as const;
+
+/** Couleurs des deux thèmes, reprises telles quelles dans moules.css et vérifiées par les tests. */
+export const COULEURS_MOULES = {
+  quotidien: { fond: "#fff8ec", texte: "#1c1917", accent: "#9a3412", trait: "#e7d8c3" },
+  technique: { fond: "#0f172a", texte: "#e2e8f0", accent: "#7dd3fc", attenue: "#94a3b8", trait: "#334155" },
+} as const;

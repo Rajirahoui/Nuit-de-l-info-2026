@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHAUSSETTES, niveau2De, tailleConseillee, VELO, volet2046De } from "./niveau2";
+import { CHAUSSETTES, conseilsTerrain, niveau2De, ordreDesBlocs, tailleConseillee, terrainsDe, VELO, volet2046De } from "./niveau2";
 
 describe("niveau2De", () => {
   it("connaît les 2 produits du défi par leur numéro Decathlon", () => {
@@ -101,5 +101,39 @@ describe("volet2046De", () => {
 
   it("ne renvoie rien pour un produit inconnu", () => {
     expect(volet2046De("000000")).toBeUndefined();
+  });
+});
+
+describe("conseilsTerrain (#99)", () => {
+  it("propose route, gravier et boue pour le vélo, et rien pour les chaussettes", () => {
+    expect(terrainsDe(VELO).map((t) => t.id)).toEqual(["route", "gravier", "boue"]);
+    expect(terrainsDe(CHAUSSETTES)).toEqual([]);
+  });
+
+  it("donne des pressions dans la plage du pneu indiquée par Decathlon (2,5 à 3,5 bar)", () => {
+    expect(conseilsTerrain(VELO, "route")!.pression).toMatch(/3,5 bar/);
+    expect(conseilsTerrain(VELO, "boue")!.pression).toMatch(/2,5 bar/);
+    expect(conseilsTerrain(VELO, "gravier")!.pression).toMatch(/3 bar/);
+  });
+
+  it("change vraiment les conseils d'un terrain à l'autre (pneus et accessoires)", () => {
+    const [route, gravier, boue] = (["route", "gravier", "boue"] as const).map((t) => conseilsTerrain(VELO, t)!);
+    expect(new Set([route.pneus, gravier.pneus, boue.pneus]).size).toBe(3);
+    expect(new Set([route.accessoires, gravier.accessoires, boue.accessoires]).size).toBe(3);
+    expect(gravier.pneus).toMatch(/tubeless/i);
+    expect(boue.accessoires).toMatch(/garde-boue/i);
+    expect(boue.apres).toMatch(/haute pression/i);
+  });
+
+  it("ne répond rien pour un terrain ou un produit inconnu", () => {
+    expect(conseilsTerrain(VELO, "neige" as never)).toBeUndefined();
+    expect(conseilsTerrain(CHAUSSETTES, "route")).toBeUndefined();
+  });
+});
+
+describe("ordreDesBlocs (#99)", () => {
+  it("donne un ordre propre à chaque gabarit : l'usage d'abord au quotidien, la technique d'abord pour l'équipement", () => {
+    expect(ordreDesBlocs("simple")).toEqual(["situation", "tailles", "accessoires", "secondeVie", "en2046"]);
+    expect(ordreDesBlocs("technique")).toEqual(["tailles", "terrain", "accessoires", "secondeVie", "en2046"]);
   });
 });

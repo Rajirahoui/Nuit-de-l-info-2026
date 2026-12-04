@@ -1,0 +1,60 @@
+/* Boutique (#99) : un thème par gabarit, pour reconnaître la fiche sans lire son titre.
+   Couleurs : celles de COULEURS_MOULES (src/lib/boutique/niveau2.ts), contrastes vérifiés par les tests.
+   Le mode « contraste renforcé » du panneau d'accessibilité (#34) passe toujours par-dessus. */
+
+/* Quotidien (produit simple) : papier crème chaleureux, coins arrondis, accent brique. */
+.moule-quotidien {
+  --background: #fff8ec;
+  --foreground: #1c1917;
+  --line: #e7d8c3;
+  background-color: #fff8ec;
+  color: #1c1917;
+  border-radius: 1.5rem;
+  padding: 1.5rem;
+}
+.moule-quotidien a {
+  color: #9a3412;
+}
+.moule-quotidien .rounded {
+  border-radius: 1rem;
+}
+.moule-quotidien section,
+.moule-quotidien article {
+  border-color: #e7d8c3;
+}
+
+/* Technique (équipement) : nuit ardoise, angles nets, titres en capitales, chiffres alignés. */
+.moule-technique {
+  --background: #0f172a;
+  --foreground: #e2e8f0;
+  --muted: #94a3b8;
+  --line: #334155;
+  background-color: #0f172a;
+  color: #e2e8f0;
+  border-radius: 0.25rem;
+  padding: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.moule-technique a {
+  color: #7dd3fc;
+}
+.moule-technique h1,
+.moule-technique h2 {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.moule-technique *,
+.moule-technique table,
+.moule-technique th,
+.moule-technique td {
+  border-color: #334155;
+}
+.moule-technique input,
+.moule-technique select {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+.moule-technique dt,
+.moule-technique caption {
+  color: #94a3b8;
+}
