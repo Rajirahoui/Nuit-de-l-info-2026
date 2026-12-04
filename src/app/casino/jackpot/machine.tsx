@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import type { Salle } from '../../../lib/donnees/inventions';
+import { jouer } from '../../../lib/sons/sons';
 import { jackpot, tirerRouleaux, type CarteJackpot, type Resultat, type Rouleaux } from '../../../lib/jeux/jackpot/jackpot';
 
 type Tirage = { rouleaux: Rouleaux; resultat: Resultat };
@@ -14,7 +15,9 @@ export function Machine({ musee, salles }: { musee: CarteJackpot[]; salles: Pick
 
   const tirer = () => {
     const rouleaux = tirerRouleaux(Math.random);
-    setTirage({ rouleaux, resultat: jackpot(musee, rouleaux) });
+    const resultat = jackpot(musee, rouleaux);
+    setTirage({ rouleaux, resultat });
+    if (resultat.gagnant) jouer('jeton');
   };
 
   return (
