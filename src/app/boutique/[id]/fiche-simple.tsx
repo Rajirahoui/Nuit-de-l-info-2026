@@ -2,7 +2,9 @@
 import { lotsDe } from '../../../lib/boutique/disponibilite';
 import { prixDe, type ProduitDecathlon } from '../../../lib/boutique/produits';
 import { euros, note, paragraphes } from '../format';
+import { SelonNiveau } from './contexte-niveau';
 import { ChoixLot } from './disponibilite';
+import { TableauCaracteristiques } from './fiche-technique';
 
 export function FicheSimple({ produit }: { produit: ProduitDecathlon }) {
   const { min } = prixDe(produit);
@@ -33,13 +35,18 @@ export function FicheSimple({ produit }: { produit: ProduitDecathlon }) {
         <h2 id="resistance" className="text-xl font-semibold">
           Ça tient ?
         </h2>
-        <ul className="flex flex-col gap-2">
-          {produit.productBenefits.map((b) => (
-            <li key={b.productBenefitLabel}>
-              <strong className="capitalize">{b.productBenefitLabel}</strong> : {b.productBenefitValue}
-            </li>
-          ))}
-        </ul>
+        <SelonNiveau
+          debutant={
+            <ul className="flex flex-col gap-2">
+              {produit.productBenefits.map((b) => (
+                <li key={b.productBenefitLabel}>
+                  <strong className="capitalize">{b.productBenefitLabel}</strong> : {b.productBenefitValue}
+                </li>
+              ))}
+            </ul>
+          }
+          expert={<TableauCaracteristiques produit={produit} />}
+        />
         {paragraphes(produit.labTests).map((p) => (
           <p key={p} className="text-sm opacity-90">
             {p}
