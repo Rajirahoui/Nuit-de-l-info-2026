@@ -1,38 +1,58 @@
 'use client';
 
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { GRADES } from '@/lib/cartes/grades';
-import type { Grade } from '@/lib/donnees/inventions';
-import { nouvelleManche, repondre } from '@/lib/jeux/bluff/actions';
+import { messageCarte } from '@/lib/cartes/celebration';
+import { expliquer, nouvelleManche, repondre } from '@/lib/jeux/bluff/actions';
 import type { CarteBluff, Pari } from '@/lib/jeux/bluff/bluff';
+import type { ReponseCroupier } from '@/lib/jeux/croupier/actions';
+import type { CarteMisable } from '../course/course';
 
 type Resultat = Awaited<ReturnType<typeof repondre>>;
 
-/** On ne mise pas une Mythique : c'est le plafond, elle ne peut plus rien gagner. */
-const GRADES_MISABLES = GRADES.filter((g) => g !== 'Mythique');
+const ERREURS: Record<string, string> = {
+  carte_absente: 'Tu n’as plus cette carte : choisis-en une autre.',
+  non_connecte: 'Connecte-toi pour miser une carte.',
+};
 
-function phrase(r: Resultat): string {
-  const verite = r.etaitVraie ? 'Cette invention est bien au musée.' : 'Bluff ! Cette invention n’existe pas.';
-  return r.gagne ? `${verite} Gagné : une carte ${r.gain}.` : `${verite} Perdu : ta carte ${r.perte} reste sur la table.`;
-}
-
-export function Jeu({ premiereCarte, salles }: { premiereCarte: CarteBluff; salles: Record<string, string> }) {
+/** Jeu du bluff (#37) : la mise est une vraie carte de la collection, et le croupier explique (#95). */
+export function Jeu({
+  premiereCarte,
+  salles,
+  titres,
+  cartes,
+}: {
+  premiereCarte: CarteBluff;
+  salles: Record<string, string>;
+  titres: Record<string, string>;
+  /** null : visiteur non connecté, il joue pour le score. */
+  cartes: CarteMisable[] | null;
+}) {
+  const router = useRouter();
   const [carte, setCarte] = useState(premiereCarte);
-  const [mise, setMise] = useState<Grade>('Commune');
+  const [mise, setMise] = useState(cartes?.[0]?.id ?? '');
   const [resultat, setResultat] = useState<Resultat | null>(null);
+  const [explication, setExplication] = useState<ReponseCroupier | null>(null);
   const [score, setScore] = useState({ justes: 0, manches: 0 });
   const [erreur, setErreur] = useState('');
   const [enAttente, demarrer] = useTransition();
+  const titre = (id: string | null) => (id ? (titres[id] ?? id) : '');
+  const peutMiser = cartes !== null && cartes.length > 0;
+  // Après une défaite, la carte perdue peut avoir quitté la collection : on retombe sur la première qui reste.
+  const miseValide = cartes?.some((c) => c.id === mise) ? mise : (cartes?.[0]?.id ?? '');
 
   function parier(pari: Pari) {
     demarrer(async () => {
       try {
-        const r = await repondre(carte.titre, { carte: mise, pari });
+        const r = await repondre(carte.titre, pari, peutMiser ? miseValide : undefined);
         setResultat(r);
         setScore((s) => ({ justes: s.justes + (r.gagne ? 1 : 0), manches: s.manches + 1 }));
         setErreur('');
-      } catch {
-        setErreur('Le croupier n’a pas compris la mise. Réessaie.');
+        if (r.carteGagnee || r.cartePerdue) router.refresh(); // la collection a changé
+        setExplication(await expliquer(carte));
+      } catch (e) {
+        setErreur(ERREURS[e instanceof Error ? e.message : ''] ?? 'Le croupier n’a pas compris la mise. Réessaie.');
       }
     });
   }
@@ -42,11 +62,19 @@ export function Jeu({ premiereCarte, salles }: { premiereCarte: CarteBluff; sall
       try {
         setCarte(await nouvelleManche());
         setResultat(null);
+        setExplication(null);
         setErreur('');
       } catch {
         setErreur('Le croupier cherche ses cartes. Réessaie dans un instant.');
       }
     });
+  }
+
+  function phrase(r: Resultat): string {
+    const verite = r.etaitVraie ? 'Cette invention est bien au musée.' : 'Bluff ! Cette invention n’existe pas.';
+    if (r.carteGagnee) return `${verite} Gagné : tu gardes ta carte et tu gagnes « ${titre(r.carteGagnee)} ».`;
+    if (r.cartePerdue) return `${verite} Perdu : ta carte « ${titre(r.cartePerdue)} » reste sur la table.`;
+    return `${verite} ${r.gagne ? 'Bien vu !' : 'Raté !'}`;
   }
 
   return (
@@ -66,27 +94,50 @@ export function Jeu({ premiereCarte, salles }: { premiereCarte: CarteBluff; sall
       {resultat ? (
         <>
           <p className="font-medium">{phrase(resultat)}</p>
+          {resultat.carteGagnee && messageCarte(resultat.carteGagnee) && (
+            <p className="text-lg font-bold">{messageCarte(resultat.carteGagnee)}</p>
+          )}
+          {explication && (
+            <p className="rounded border-l-4 border-amber-500 bg-amber-500/10 p-3">
+              <span className="font-medium">Le croupier : </span>
+              {explication.texte}
+            </p>
+          )}
           <button type="button" onClick={suivante} disabled={enAttente} className="w-fit rounded border px-4 py-2 disabled:opacity-50">
             Carte suivante
           </button>
         </>
       ) : (
         <>
-          <label className="flex items-center gap-2">
-            Carte misée
-            <select
-              value={mise}
-              onChange={(e) => setMise(e.target.value as Grade)}
-              disabled={enAttente}
-              className="rounded border px-2 py-1"
-            >
-              {GRADES_MISABLES.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </select>
-          </label>
+          {cartes === null && (
+            <p>
+              <Link className="underline" href="/compte">
+                Connecte-toi
+              </Link>{' '}
+              pour miser une carte de ta collection. Sans compte, tu joues pour le score.
+            </p>
+          )}
+          {cartes !== null && cartes.length === 0 && (
+            <p>
+              Il te faut une carte à miser.{' '}
+              <Link className="underline" href="/casino/collection">
+                Tire ta carte gratuite
+              </Link>
+              , ou joue pour le score.
+            </p>
+          )}
+          {peutMiser && (
+            <label className="flex items-center gap-2">
+              Carte misée
+              <select value={miseValide} onChange={(e) => setMise(e.target.value)} disabled={enAttente} className="rounded border px-2 py-1">
+                {cartes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.titre} ({c.grade}, ×{c.quantite})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="flex gap-3">
             <button type="button" onClick={() => parier('vrai')} disabled={enAttente} className="rounded border px-4 py-2 disabled:opacity-50">
               Vrai
