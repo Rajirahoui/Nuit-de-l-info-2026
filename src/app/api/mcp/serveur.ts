@@ -1,8 +1,9 @@
 // Serveur MCP du musée : lecture sur lib/donnees (#25) ; les tools qui écrivent (#27) passent par
-// `ecriture(options.ecritureAutorisee, …)` de ./securite (#28).
+// `ecriture(options.ecritureAutorisee, …)` de ./securite (#28). Démasquer un bobard (#93) : même juge que le Bluff.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { chercher, trouverInvention, type InventionAvecGrade } from "../../../lib/donnees/inventions";
+import { estAuMusee } from "../../../lib/jeux/bluff/bluff";
 import { composerParcours, depotSupabase, type BaseTables, type Depot } from "./actions";
 import { ecriture, LIMITES, moderer } from "./securite";
 
@@ -13,9 +14,21 @@ function texte(contenu: unknown, isError = false) {
   return { content: [{ type: "text" as const, text }], ...(isError && { isError }) };
 }
 
-function resume({ id, titre, annee, salle, grade }: InventionAvecGrade) {
-  return { id, titre, annee, salle, grade };
+/** Lien de la fiche sur le site : l'assistant peut le donner, l'humain n'a qu'à cliquer (#93). */
+function lienFiche(origine: string, id: string): string {
+  return `${origine}/inventions/${id}`;
 }
+
+function resume({ id, titre, annee, salle, grade }: InventionAvecGrade, origine: string) {
+  return { id, titre, annee, salle, grade, lien: lienFiche(origine, id) };
+}
+
+/** Même titre, accents et casse mis à part. */
+function memeTitre(a: string, b: string): boolean {
+  return a.localeCompare(b, "fr", { sensitivity: "base" }) === 0;
+}
+
+const PROCHES_MAX = 5;
 
 export type OptionsServeur = {
   /** Vrai seulement si la requête porte le bon jeton (voir `jetonValide`). */
@@ -50,7 +63,7 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
       description:
         "Cherche des inventions du musée (2006-2046) par mot-clé, année et/ou salle. " +
         "Tous les critères sont facultatifs et se combinent. Renvoie une liste courte " +
-        "(id, titre, année, salle, grade) ; utilise consulter_fiche avec l'id pour le détail.",
+        "(id, titre, année, salle, grade, lien de la fiche) ; utilise consulter_fiche avec l'id pour le détail.",
       inputSchema: {
         motCle: z
           .string()
@@ -67,7 +80,7 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
       if (trouvees.length === 0) {
         return texte("Aucune invention ne correspond. Essaie un autre mot-clé ou retire un critère.");
       }
-      return texte(trouvees.map(resume));
+      return texte(trouvees.map((i) => resume(i, origine)));
     },
   );
 
@@ -76,7 +89,7 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
     {
       title: "Consulter la fiche d'une invention",
       description:
-        "Renvoie la fiche complète d'une invention du musée (titre, année, salle, impact, grade, texte) " +
+        "Renvoie la fiche complète d'une invention du musée (titre, année, salle, impact, grade, texte, lien) " +
         "à partir de son id, obtenu avec chercher_invention.",
       inputSchema: {
         id: z.string().min(1).describe("Identifiant de l'invention, par exemple « crispr-cas9 »."),
@@ -88,7 +101,41 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
       if (!invention) {
         return texte(`Aucune invention avec l'id « ${id} ». Utilise chercher_invention pour trouver le bon id.`, true);
       }
-      return texte(invention);
+      return texte({ ...invention, lien: lienFiche(origine, id) });
+    },
+  );
+
+  serveur.registerTool(
+    "demasquer_bobard",
+    {
+      title: "Démasquer un bobard",
+      description:
+        "Vérifie auprès du musée qu'une invention existe vraiment, avec le même juge que le jeu Bluff du casino. " +
+        "Donne un titre ou un mot-clé. Verdict : « vrai » (c'est le titre d'une invention du musée), " +
+        "« proche » (pas sous ce nom, mais des inventions en parlent) ou « bobard » (rien au musée), avec les liens des fiches.",
+      inputSchema: {
+        titre: z.string().min(1).max(LIMITES.titre).describe("Titre ou nom de l'invention à vérifier, par exemple « la téléportation »."),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ titre }) => {
+      const mot = titre.trim();
+      if (mot.length < 2) return texte("Donne le titre ou un mot-clé de l'invention à vérifier.", true);
+      const proches = chercher({ motCle: mot })
+        .sort((a, b) => Number(memeTitre(b.titre, mot)) - Number(memeTitre(a.titre, mot)))
+        .slice(0, PROCHES_MAX)
+        .map((i) => resume(i, origine));
+      if (estAuMusee(mot)) {
+        return texte({ verdict: "vrai", message: "Vrai : cette invention est bien au musée. Le croupier n'aurait pas pu bluffer.", inventions: proches });
+      }
+      if (proches.length > 0) {
+        return texte({ verdict: "proche", message: "Pas sous ce nom, mais le musée a ces inventions qui en parlent.", inventions: proches });
+      }
+      return texte({
+        verdict: "bobard",
+        message: "Bobard démasqué : rien de tel au musée (2006-2046). Au casino, le croupier l'aurait mis en jeu.",
+        inventions: [],
+      });
     },
   );
 
