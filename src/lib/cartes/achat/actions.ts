@@ -10,9 +10,10 @@ export type EtatAchat = { message: string; lien?: { href: '/compte' | '/casino/c
 export async function acheterCarteSport(produitId: string): Promise<EtatAchat> {
   const carte = carteSportDe(produitId);
   if (!carte) return { message: 'Ce produit n’a pas de carte.' };
-  const joueur = await joueurConnecte();
-  if (!joueur) return { message: 'Il te faut un compte pour garder tes cartes.', lien: { href: '/compte', texte: 'Me connecter' } };
   try {
+    // Dans le même bloc que l'achat : si les comptes sont en panne, le joueur lit une phrase, pas une page d'erreur.
+    const joueur = await joueurConnecte();
+    if (!joueur) return { message: 'Il te faut un compte pour garder tes cartes.', lien: { href: '/compte', texte: 'Me connecter' } };
     const solde = await acheterCarte(clientServeur(), joueur, carte.id, carte.prix);
     return { message: `Carte achetée. Il te reste ${solde} coins.`, lien: { href: '/casino/collection', texte: 'Voir ma collection' } };
   } catch (erreur) {
