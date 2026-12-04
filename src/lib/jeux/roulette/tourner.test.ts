@@ -11,24 +11,14 @@ const LEGENDAIRE = "smartphone-tactile"; // Légendaire
 let db: PGlite;
 let base: Base;
 
-// Une base pour le fichier ; chaque test repart d'un joueur neuf (100 coins, aucune carte), comme pour la course.
-beforeAll(async () => {
-  db = await baseDeTest();
-  base = clientServeur(db);
-});
-beforeEach(async () => {
-  await db.query("delete from auth.users");
-  await db.query("insert into auth.users values ($1, null)", [JOUEUR]);
-});
-
+/** La collection du joueur, en une requête : { invention: exemplaires }. */
 const cartes = async () =>
-  Object.fromEntries(
-    (await db.query<{ invention_id: string; quantite: number }>("select * from collection where quantite > 0")).rows.map((c) => [
-      c.invention_id,
-      c.quantite,
-    ]),
-  );
-const solde = async () => (await db.query<{ solde: number }>("select solde from coins")).rows[0].solde;
+  (await db.query<{ c: Record<string, number> | null }>("select json_object_agg(invention_id, quantite) c from collection where quantite > 0")).rows[0].c ?? {};
+const solde = async () => (await db.query<{ s: number }>("select solde s from coins")).rows[0].s;
+
+// Une base pour tout le fichier ; avant chaque test, le joueur est recréé (100 coins, aucune carte).
+beforeAll(async () => void (base = clientServeur((db = await baseDeTest()))));
+beforeEach(() => db.exec(`delete from auth.users; insert into auth.users values ('${JOUEUR}', null);`));
 const grade = (id: string) => trouverInvention(id)!.grade;
 
 describe("tourner", () => {
