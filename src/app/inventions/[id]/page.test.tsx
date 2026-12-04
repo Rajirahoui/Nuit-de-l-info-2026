@@ -60,7 +60,7 @@ describe("fiche invention au style de la maquette", () => {
   it("met « Voir dans le musée » en bouton principal, les autres liens en boutons clairs", async () => {
     const html = await fiche("crispr-cas9");
     expect(html).toMatch(/<a class="bouton bouton-nuit" href="\/\?voir=crispr-cas9">Voir dans le musée<\/a>/);
-    expect(html).toMatch(/<a class="bouton bouton-clair" href="\/casino\/course">Jouer cette carte<\/a>/);
+    expect(html).toMatch(/<a class="bouton bouton-clair" href="\/\?voir=course">Jouer cette carte<\/a>/);
     expect(html).toMatch(/<a class="bouton bouton-clair" href="\/salles\/sante">Retour à la salle Santé<\/a>/);
   });
 });

@@ -88,7 +88,7 @@ export default async function FicheInvention({ params }: Props) {
             <Link href={urlVoir(invention.id)} className="bouton bouton-nuit">
               Voir dans le musée
             </Link>
-            <Link href="/casino/course" className="bouton bouton-clair">
+            <Link href={urlVoir("course")} className="bouton bouton-clair">
               Jouer cette carte
             </Link>
             <Link href={`/salles/${invention.salle}`} className="bouton bouton-clair">

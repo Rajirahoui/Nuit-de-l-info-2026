@@ -39,7 +39,7 @@ it('chaque carte d’invention garde le liseré de son grade et l’affiche en p
 it('chaque fiche montre l’invention et ramène à sa salle', async () => {
   expect(fiches()).toHaveLength(30);
   const html = renderToStaticMarkup(await FicheInvention(params('vaccins-arnm')));
-  for (const texte of ['2020', '4 sur 4', 'Légendaire', 'href="/salles/sante"', 'href="/casino/course"', 'Jouer cette carte']) expect(html).toContain(texte);
+  for (const texte of ['2020', '4 sur 4', 'Légendaire', 'href="/salles/sante"', 'href="/?voir=course"', 'Jouer cette carte']) expect(html).toContain(texte);
 });
 
 it('l’onglet porte le nom de la salle ou de l’invention, et la fiche se décrit par son texte', async () => {
