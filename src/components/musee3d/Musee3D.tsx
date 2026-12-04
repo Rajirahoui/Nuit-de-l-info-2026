@@ -4,6 +4,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, type MouseEvent } from "react";
 import type { Musee, demarrerMusee } from "./moteur/demarrer";
+import { HALL, nomDeSalle } from "./moteur/salles";
 import { VueListe } from "./interface/VueListe";
 import { fermerPanneau, fermerPanneauOuvert, ouvrirPanneau } from "./panneaux";
 import { idVoir } from "./plan/liens";
@@ -90,7 +91,7 @@ export function Musee3D({ plan, demarrer }: Props) {
       <header className="hud-top">
         <div className="brand">
           <strong>Musée 2046</strong>
-          <span id="room-name">Atrium d’entrée</span>
+          <span id="room-name">{nomDeSalle(HALL, plan.zones, "Atrium d’entrée")}</span>
         </div>
         <div className="hud-right">
           <nav className="seg" aria-label="Salles">

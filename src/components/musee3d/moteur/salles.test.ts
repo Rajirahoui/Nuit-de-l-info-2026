@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APPROCHE, HALL, prochaineSalle, sallesVisibles, type Porte } from "./salles";
+import { APPROCHE, HALL, nomDeSalle, prochaineSalle, sallesVisibles, type Porte } from "./salles";
 
 // Les portes du musée : une par salle, toutes sur l'atrium (positions de demarrer.js).
 const portes = (ouvertes: Record<string, number> = {}): Porte[] => [
@@ -73,5 +73,26 @@ describe("prochaine salle à construire (#83, ?zones=1)", () => {
 
   it("plus rien à construire : aucune", () => {
     expect(prochaineSalle(new Set(), portes(), salleDe, { x: 0, z: 6.5 }, { x: 0, z: 20 })).toBeNull();
+  });
+});
+
+describe("noms des salles (#127)", () => {
+  const zones = { atrium: { nom: "Société", cadres: [], objets: [] }, sante: { nom: "Santé", cadres: [], objets: [] }, numerique: { nom: "", cadres: [], objets: [] }, boutique: { nom: "Sport", cadres: [], objets: [] }, jeu: { nom: "Salle de jeu", cadres: [], objets: [] } };
+
+  it("prend le nom de la salle de l'appli que le plan range dans la salle du moteur", () => {
+    expect(nomDeSalle("sante", zones, "Aile Santé")).toBe("Santé");
+    expect(nomDeSalle(HALL, zones, "Atrium d’entrée")).toBe("Atrium · salle Société");
+    expect(nomDeSalle("boutique", zones, "Boutique Decathlon")).toBe("Boutique · salle Sport");
+  });
+
+  it("garde un nom clair pour le casino et les défis, qui n'ont pas de salle dans l'appli", () => {
+    expect(nomDeSalle("jeu", zones, "Salle de jeu")).toBe("Casino des inventions");
+    expect(nomDeSalle("defis", {}, "Défis")).toBe("Salle des défis");
+  });
+
+  it("sans nom dans le plan, ou pour une salle inconnue, garde le nom de secours", () => {
+    expect(nomDeSalle("comm", zones, "Communication")).toBe("Communication");
+    expect(nomDeSalle("espace", zones, "Aile Espace")).toBe("Aile Espace");
+    expect(nomDeSalle("constructor", zones, "Ailleurs")).toBe("Ailleurs");
   });
 });

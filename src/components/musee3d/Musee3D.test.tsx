@@ -65,6 +65,8 @@ describe("musée 3D de l'accueil", () => {
     expect(salles).toEqual(["Atrium", "Jeu", "Défis", "Boutique", "Santé", "Espace", "Numérique", "Climat", "Vue liste"]);
     expect(conteneur.querySelector("#loader")?.textContent).toContain("Accrochage des tableaux");
     expect(conteneur.querySelector("canvas#scene")?.getAttribute("aria-label")).toContain("La vue liste donne accès aux mêmes œuvres sans 3D");
+    // avant le moteur, le HUD porte déjà le nom de la salle de l'appli accueillie dans l'atrium
+    expect(conteneur.querySelector("#room-name")?.textContent).toBe("Atrium · salle atrium");
     // un canvas n'a pas de rôle : sans role="img", son nom n'est pas annoncé de façon fiable
     expect(conteneur.querySelector("canvas#scene")?.getAttribute("role")).toBe("img");
   });

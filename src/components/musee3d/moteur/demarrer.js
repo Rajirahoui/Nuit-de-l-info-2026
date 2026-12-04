@@ -22,7 +22,7 @@ import { canvas, casinoCarpet, concrete, darkPlanks, hashStr, lightPlanks, marbl
 import { fermerPanneau, ouvrirPanneau } from "../panneaux";
 import { lienDe } from "../plan/liens";
 import { creerCadence } from "./cadence";
-import { HALL, prochaineSalle, sallesVisibles } from "./salles";
+import { HALL, nomDeSalle, prochaineSalle, sallesVisibles } from "./salles";
 import { regrouperFaces } from "./geometrie";
 
 export async function demarrerMusee(canvasEl, plan, rappels = {}) {
@@ -104,6 +104,8 @@ const ROOMS = {
   defis: { label: "Salle des défis", spawn: [-11.6, -4, Math.PI / 2] },
   boutique: { label: "Boutique Decathlon", spawn: [11.6, -4, -Math.PI / 2] },
 };
+// Noms des salles de l'appli, lus dans le plan (#127), à la place de ceux de la maquette : enseignes, HUD, plan (J), annonces.
+for (const salle of Object.keys(ROOMS)) ROOMS[salle].label = nomDeSalle(salle, plan.zones, ROOMS[salle].label);
 
 /* ---------- Liens vers les pages de l'appli (contenu de la maquette, provisoire) ---------- */
 const ID_APPLI = { crispr: "crispr-cas9", arn: "vaccins-arnm", alphafold: "alphafold", fusee: "fusee-reutilisable", jwst: "james-webb", smartphone: "smartphone-tactile", ia: "ia-generative", captureco2: "capture-co2", veloelectrique: "velo-libre-service", fusion: "fusion-reseau", perovskite: "solaire-moins-cher" };
@@ -575,13 +577,13 @@ async function build3D() {
     const lab = document.createElement("div"); lab.className = "door-label"; lab.textContent = `${label} →`; lab.hidden = true; $("#door-labels").appendChild(lab);
     doors.push({ x, z, w, h, axis, leaves, open: 0, label, room, lab, pos: new THREE.Vector3(x, h + 0.35, z), vitree: VITREES.has(style) });
   }
-  door(-10, -4, "z", 4.0, 3.6, "Salle des défis", "defis", false, "deco");
-  door(10, -4, "z", 4.0, 3.6, "Boutique Decathlon", "boutique", false, "glass");
-  door(0, -14, "x", 2.6, 3.8, "Aile Santé", "sante", true, "glazed");
-  door(0, 8, "x", 2.6, 3.8, "Aile Espace & Énergie", "espace", true, "georgian");
-  door(-10, -12, "z", 2.4, 3.6, "Salle de jeu", "jeu", true, "padded");
-  door(10, -12, "z", 2.4, 3.6, "Communication & Fabrication", "comm", true, "riveted");
-  door(-10, 5, "z", 2.4, 3.6, "Climat & Mobilité", "climat", true, "oak");
+  door(-10, -4, "z", 4.0, 3.6, ROOMS.defis.label, "defis", false, "deco");
+  door(10, -4, "z", 4.0, 3.6, ROOMS.boutique.label, "boutique", false, "glass");
+  door(0, -14, "x", 2.6, 3.8, ROOMS.sante.label, "sante", true, "glazed");
+  door(0, 8, "x", 2.6, 3.8, ROOMS.espace.label, "espace", true, "georgian");
+  door(-10, -12, "z", 2.4, 3.6, ROOMS.jeu.label, "jeu", true, "padded");
+  door(10, -12, "z", 2.4, 3.6, ROOMS.comm.label, "comm", true, "riveted");
+  door(-10, 5, "z", 2.4, 3.6, ROOMS.climat.label, "climat", true, "oak");
 
   /* ===== Déclarations partagées par plusieurs zones ===== */
   const LOGO_W = await imgLoad("/musee3d/img/marque/decathlon-blanc.png");
@@ -739,8 +741,10 @@ async function build3D() {
   on($("#bubble-close"), "click", () => ($("#bubble").hidden = true));
   on($("#bubble-go"), "click", () => { $("#bubble").hidden = true; if (tipRoom) { const [x, z, yaw] = ROOMS[tipRoom].spawn; goTo(x, z, yaw); } });
   const PLAN = [["jeu", -26, -28, -10, -10.4], ["comm", 10, -28, 26, -10.4], ["climat", -26, 2.4, -10, 20], ["hall", -10, -14, 10, 8], ["defis", -22, -10, -10, 2], ["boutique", 10, -10, 28, 4], ["sante", -9, -34, 9, -14], ["espace", -9, 8, 9, 30]];
+  // Le nom tient dans le rectangle de sa salle (un caractère d'Inter fait environ 0,55 fois la taille de la police).
+  const tailleSurPlan = (nom, largeur) => Math.min(1.5, (largeur - 1) / (nom.length * 0.55)).toFixed(2);
   function openPlan() {
-    const svg = PLAN.map(([id, x1, z1, x2, z2]) => `<rect data-go="${id}" x="${x1}" y="${z1}" width="${x2 - x1}" height="${z2 - z1}" rx="0.4" fill="${id === currentRoom ? "#F5B301" : visited.has(id) ? "#6B5A3A" : "#2A2622"}" stroke="#D4AF37" stroke-width="0.15"></rect><text x="${(x1 + x2) / 2}" y="${(z1 + z2) / 2}" fill="${id === currentRoom ? "#1C1917" : "#F4EFE7"}" font-size="1.5" text-anchor="middle" dominant-baseline="middle" font-family="Inter, sans-serif">${esc(ROOMS[id].label.replace("Aile ", ""))}</text>`).join("") + `<circle cx="${P.x}" cy="${P.z}" r="0.6" fill="#FFFFFF" stroke="#1C1917" stroke-width="0.2"></circle>`;
+    const svg = PLAN.map(([id, x1, z1, x2, z2]) => `<rect data-go="${id}" x="${x1}" y="${z1}" width="${x2 - x1}" height="${z2 - z1}" rx="0.4" fill="${id === currentRoom ? "#F5B301" : visited.has(id) ? "#6B5A3A" : "#2A2622"}" stroke="#D4AF37" stroke-width="0.15"></rect><text x="${(x1 + x2) / 2}" y="${(z1 + z2) / 2}" fill="${id === currentRoom ? "#1C1917" : "#F4EFE7"}" font-size="${tailleSurPlan(ROOMS[id].label, x2 - x1)}" text-anchor="middle" dominant-baseline="middle" font-family="Inter, sans-serif">${esc(ROOMS[id].label)}</text>`).join("") + `<circle cx="${P.x}" cy="${P.z}" r="0.6" fill="#FFFFFF" stroke="#1C1917" stroke-width="0.2"></circle>`;
     $("#plan-map").innerHTML = svg;
     $("#plan-rooms").innerHTML = PLAN.map(([id]) => `<li><button type="button" data-go="${id}">${esc(ROOMS[id].label)}<small>${id === currentRoom ? "Tu es ici" : visited.has(id) ? "Déjà visitée" : "Pas encore visitée"}</small></button></li>`).join("");
     ouvrirPanneau($("#plan"));

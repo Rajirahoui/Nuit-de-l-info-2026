@@ -700,13 +700,13 @@ describe("moteur du musée 3D", () => {
     cam(0, 0, 0);
     await images(1);
     // la porte d'en face s'annonce seule ; celle de côté attend Tab
-    expect(porte("Aile Santé").hidden).toBe(false);
+    expect(porte("Santé").hidden).toBe(false);
     expect(porte("Salle des défis").hidden).toBe(true);
     capturerSouris(canvas);
     expect(frappe(document.body, { code: "Tab" }).defaultPrevented).toBe(true);
     await images(1);
     expect(porte("Salle des défis").hidden).toBe(false);
-    expect(porte("Aile Espace").hidden).toBe(true); // derrière soi
+    expect(porte("Espace").hidden).toBe(true); // derrière soi
     touche("Tab", "keyup");
     await images(1);
     expect(porte("Salle des défis").hidden).toBe(true);
@@ -779,7 +779,7 @@ describe("moteur du musée 3D", () => {
     musee.allerZone("boutique");
     await images(30);
     expect(rappels.zone).toHaveBeenLastCalledWith("boutique");
-    expect(conteneur.querySelector("#room-name")?.textContent).toBe("Boutique Decathlon");
+    expect(conteneur.querySelector("#room-name")?.textContent).toBe("Boutique · salle Sport");
     // à reculons par la porte ouverte : retour dans l'atrium
     touche("KeyS");
     await images(40);
@@ -825,7 +825,7 @@ describe("moteur du musée 3D", () => {
     expect(await arrivee("greenskill")).toEqual(proche([-16, -7.6]));
     // pas de cadre pour eux : à l'entrée de la zone où le plan les range (boutique, salle de jeu) ; pour l'atrium, la bonne salle suffit
     await arrivee("paiement-mobile");
-    expect(conteneur.querySelector("#room-name")?.textContent).toBe("Atrium d’entrée");
+    expect(conteneur.querySelector("#room-name")?.textContent).toBe("Atrium · salle Société");
     // la boutique accroche la salle Sport et ses produits (#78) : devant le cadre ou le rayon, dans la boutique en tout cas
     for (const id of ["arbitrage-video", PLAN.zones.boutique.objets[0].id]) {
       await arrivee(id);
@@ -834,9 +834,31 @@ describe("moteur du musée 3D", () => {
     expect(await arrivee("blackjack")).toEqual(proche([-11.6, -12]));
     // invention d'une galerie : devant son cadre ou à l'entrée de sa salle, dans la bonne salle en tout cas
     await arrivee("crispr-cas9");
-    expect(conteneur.querySelector("#room-name")?.textContent).toBe("Aile Santé");
+    expect(conteneur.querySelector("#room-name")?.textContent).toBe("Santé");
     await arrivee("james-webb");
-    expect(conteneur.querySelector("#room-name")?.textContent).toBe("Aile Espace & Énergie");
+    expect(conteneur.querySelector("#room-name")?.textContent).toBe("Espace");
+  }, 60_000);
+
+  it("nomme les salles comme l'appli (#127)", async () => {
+    const { conteneur } = await lancer((q) => q.includes("reduce"));
+    // HUD et annonce aux lecteurs d'écran : le nom de la salle de l'appli
+    cam(0, -20, 0);
+    await images(2);
+    expect(conteneur.querySelector("#room-name")?.textContent).toBe("Santé");
+    expect(conteneur.querySelector("#live")?.textContent).toBe("Vous êtes dans : Santé");
+    // portes : enseignes dessinées et étiquettes (Tab), plus aucun nom de la maquette
+    const portes = [...conteneur.querySelectorAll("#door-labels .door-label")].map((l) => l.textContent);
+    expect(portes).toEqual(["Salle des défis →", "Boutique · salle Sport →", "Santé →", "Espace →", "Casino des inventions →", "Numérique →", "Climat →"]);
+    expect(etat.textes).toEqual(expect.arrayContaining(["SANTÉ", "ESPACE", "CASINO DES INVENTIONS", "NUMÉRIQUE", "CLIMAT"]));
+    expect(etat.textes.filter((t) => /COMMUNICATION|AILE |MOBILITÉ/.test(t))).toEqual([]);
+    // plan (J) : la liste et la carte disent les mêmes noms, chacun tenant dans sa salle
+    touche("KeyJ");
+    const salles = [...conteneur.querySelectorAll("#plan-rooms button")].map((b) => b.firstChild?.textContent);
+    expect(salles).toEqual(["Casino des inventions", "Numérique", "Climat", "Atrium · salle Société", "Salle des défis", "Boutique · salle Sport", "Santé", "Espace"]);
+    const carte = [...conteneur.querySelectorAll("#plan-map text")];
+    expect(carte.map((t) => t.textContent)).toEqual(salles);
+    expect(carte.every((t) => Number(t.getAttribute("font-size")) <= 1.5)).toBe(true);
+    await clic(conteneur.querySelector("#close-plan"));
   }, 60_000);
 
   it("plan et carte postale : Échap les referme et rend le focus d'où l'on venait", async () => {
