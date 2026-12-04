@@ -2,15 +2,31 @@
 // Repérés par le numéro Decathlon (supermodelId) des JSON du défi, importés par la #24.
 // Les faits (garantie, entretien, usage, tailles) viennent des JSON Decathlon, le guide des tailles
 // du vélo compris (lu dans la fiche, pas recopié) ; seuls les accessoires sont choisis par nous.
+// #121 : les 4 fiches d'exemple reprennent les textes de la maquette de la boutique 3D, sans guide
+// des tailles chiffré ni lien vers des pièces détachées Decathlon.
 
 import { listerSalles, trouverInvention } from "../donnees/inventions";
-import { CHAUSSETTES, DECATHLON, guideTaillesDe, lienDecathlon, taillesDe, trouverProduit, VELO, type ProduitDecathlon } from "./produits";
+import {
+  BALLON,
+  CHAUSSETTES,
+  DECATHLON,
+  GOURDE,
+  guideTaillesDe,
+  lienDecathlon,
+  SAC,
+  taillesDe,
+  TENTE,
+  trouverProduit,
+  VELO,
+  type ProduitDecathlon,
+} from "./produits";
 import { tailleDans, type LigneTaille } from "./tailles";
 
 export { CHAUSSETTES, VELO } from "./produits";
 export type { LigneTaille } from "./tailles";
 
 export type Niveau2 = {
+  /** Sans aucune ligne (fiches d'exemple, sans repères chiffrés) : pas de bloc « Trouver sa taille ». */
   guideTailles: {
     mesure: string;
     unite: string;
@@ -21,7 +37,8 @@ export type Niveau2 = {
     remarque?: string;
   };
   accessoires: { nom: string; pourquoi: string }[];
-  secondeVie: { garantie: string; entretien: string; piecesDetachees: string; finDeVie: string };
+  /** `piecesDetachees` : lien de la fiche Decathlon ; absent pour une fiche d'exemple. */
+  secondeVie: { garantie: string; entretien: string; piecesDetachees?: string; finDeVie: string };
   miseEnSituation: { titre: string; texte: string }[];
 };
 
@@ -52,6 +69,9 @@ export function guideDuVelo(produit: ProduitDecathlon | undefined): Niveau2["gui
         : undefined,
   };
 }
+
+/** Fiche d'exemple : aucun repère chiffré à proposer, plutôt qu'un guide inventé. */
+const SANS_GUIDE: Niveau2["guideTailles"] = { mesure: "", unite: "", lignes: [] };
 
 const PRODUITS: Record<string, Niveau2> = {
   [CHAUSSETTES]: {
@@ -117,10 +137,74 @@ const PRODUITS: Record<string, Niveau2> = {
       },
     ],
   },
+  [SAC]: {
+    guideTailles: SANS_GUIDE,
+    accessoires: [
+      { nom: "Gourde 1 L", pourquoi: "Une réserve d'eau en plus de la poche à eau pour les longues étapes." },
+      { nom: "Bâtons de marche", pourquoi: "Ils soulagent les genoux dans les descentes, sac chargé." },
+    ],
+    secondeVie: {
+      garantie: "Garantie 2 ans.",
+      entretien: "Vider le sac et le laisser sécher ouvert après chaque sortie. Laver à la main, à l'eau tiède.",
+      finDeVie: "Réparable en magasin, reprise possible.",
+    },
+    miseEnSituation: [
+      { titre: "Randonnée à la journée", texte: "L'eau, le pique-nique et une veste : 20 L suffisent pour une sortie sans nuit dehors." },
+      { titre: "Averse en chemin", texte: "La housse de pluie intégrée se déplie et protège le sac et son contenu." },
+    ],
+  },
+  [TENTE]: {
+    guideTailles: SANS_GUIDE,
+    accessoires: [
+      { nom: "Matelas gonflable", pourquoi: "Il isole du sol froid et humide : la nuit est plus confortable." },
+      { nom: "Lampe frontale", pourquoi: "Les mains libres pour monter le camp à la nuit tombée." },
+    ],
+    secondeVie: {
+      garantie: "Garantie 2 ans.",
+      entretien: "Toujours faire sécher la tente avant de la ranger dans sa housse.",
+      finDeVie: "Arceaux remplaçables à l'unité : un arceau cassé ne condamne pas la tente.",
+    },
+    miseEnSituation: [
+      { titre: "Week-end au camping", texte: "Les arceaux reliés entre eux se montent sans notice : la tente est debout avant la nuit." },
+      { titre: "Lever du soleil", texte: "La chambre au tissu sombre garde l'ombre quand le jour se lève tôt." },
+    ],
+  },
+  [BALLON]: {
+    guideTailles: SANS_GUIDE,
+    accessoires: [
+      { nom: "Pompe", pourquoi: "Un ballon bien gonflé garde un rebond régulier." },
+      { nom: "Sac à ballons", pourquoi: "Pour emporter les ballons de l'équipe à l'entraînement." },
+    ],
+    secondeVie: {
+      garantie: "Garantie 2 ans.",
+      entretien: "Nettoyer à l'eau claire et à l'éponge, puis laisser sécher à l'air libre.",
+      finDeVie: "En fin de vie, il peut être recyclé en revêtement de terrain.",
+    },
+    miseEnSituation: [
+      { titre: "Match du dimanche", texte: "La taille 5 est celle des matchs adultes." },
+      { titre: "Entraînement", texte: "Cousu machine, il encaisse les frappes répétées d'une séance à l'autre." },
+    ],
+  },
+  [GOURDE]: {
+    guideTailles: SANS_GUIDE,
+    accessoires: [
+      { nom: "Housse", pourquoi: "Elle protège la gourde des chocs dans le sac." },
+      { nom: "Bouchon sport", pourquoi: "Pour boire d'une main, sans s'arrêter." },
+    ],
+    secondeVie: {
+      garantie: "Garantie 2 ans.",
+      entretien: "Rincer après chaque usage et laisser sécher bouchon ouvert.",
+      finDeVie: "Bouchon et joint vendus séparément : on remplace la pièce usée, pas la gourde.",
+    },
+    miseEnSituation: [
+      { titre: "Randonnée", texte: "La double paroi garde l'eau fraîche pendant la marche." },
+      { titre: "Au quotidien", texte: "Une gourde réutilisable remplace les bouteilles en plastique jetables." },
+    ],
+  },
 };
 
 export function niveau2De(supermodelId: string): Niveau2 | undefined {
-  return PRODUITS[supermodelId];
+  return Object.hasOwn(PRODUITS, supermodelId) ? PRODUITS[supermodelId] : undefined;
 }
 
 /**
@@ -138,6 +222,16 @@ const EN_2046: Record<string, { invention: string; texte: string }> = {
     invention: "jeux-zero-carbone",
     texte:
       "Souvenir de 2046 : pour les Jeux zéro carbone, chaque tenue de sport devait pouvoir être recyclée. Depuis, une chaussette usée redevient du fil, et le coton de vos échanges de tennis repart pour un nouveau match.",
+  },
+  [BALLON]: {
+    invention: "arbitrage-video",
+    texte:
+      "En 2018, l'arbitrage vidéo arrive à la Coupe du monde : on revoit les actions litigieuses. En 2046, le ballon lui-même porte un capteur qui mesure chaque frappe et conseille le joueur.",
+  },
+  [GOURDE]: {
+    invention: "jeux-zero-carbone",
+    texte:
+      "Souvenir de 2046 : aux Jeux zéro carbone, plus aucune bouteille jetable dans les tribunes, chacun venait avec sa gourde. Celle-ci mesure aussi ton hydratation et te prévient avant le coup de chaud.",
   },
   [VELO]: {
     invention: "velo-libre-service",

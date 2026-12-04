@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { gabaritDe, listerProduits, prixDe } from '../../lib/boutique/produits';
+import { creditPhotoDe, gabaritDe, listerProduits, prixDe } from '../../lib/boutique/produits';
 import { aPartirDe, note } from './format';
 
 export const metadata: Metadata = { title: 'Boutique du musée' };
@@ -18,18 +18,22 @@ export default function Boutique() {
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {listerProduits().map((p) => {
           // Une fiche sans modèle (ou sans photo) reste une carte : seulement le texte.
-          const image = p.models.find((m) => m.image)?.image;
+          const modele = p.models.find((m) => m.image);
+          const image = modele?.image;
+          // Photos du musée (fiches d'exemple) : l'auteur et la licence suivent la photo, jusque sur la carte.
+          const credit = modele && creditPhotoDe(modele);
           return (
             <li key={p.supermodelId}>
               <Link href={`/boutique/${p.supermodelId}`} className="carte carte-lien">
                 {image && (
-                  // Image déjà réduite par le serveur de Decathlon : pas d'optimisation next/image nécessaire.
+                  // Image déjà réduite (serveur de Decathlon, ou photo du musée) : pas d'optimisation next/image nécessaire.
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={image} alt="" width={640} height={640} loading="lazy" className="aspect-square w-full rounded-lg bg-white object-contain" />
                 )}
+                {credit && <p className="text-xs text-muted">Photo : {credit.author}, {credit.license}</p>}
                 <p className="surtitre">{LIBELLE_GABARIT[gabaritDe(p)]}</p>
                 <h2 className="text-xl font-semibold">{p.webLabel}</h2>
-                <p className="mt-auto font-semibold">{[aPartirDe(prixDe(p)), note(p.reviews.notation)].filter(Boolean).join(' · ')}</p>
+                <p className="mt-auto font-semibold">{[aPartirDe(prixDe(p)), p.reviews.count > 0 ? note(p.reviews.notation) : ''].filter(Boolean).join(' · ')}</p>
               </Link>
             </li>
           );

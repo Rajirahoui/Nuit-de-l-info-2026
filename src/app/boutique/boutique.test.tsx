@@ -9,10 +9,10 @@ const chaussettes = trouverProduit(CHAUSSETTES)!;
 const velo = trouverProduit(VELO)!;
 
 describe("page boutique", () => {
-  it("liste les 2 produits avec leur gabarit et un lien vers leur fiche", () => {
+  it("liste les 6 produits avec leur gabarit et un lien vers leur fiche", () => {
     const html = renderToStaticMarkup(<Boutique />);
-    expect(html).toContain(`href="/boutique/${CHAUSSETTES}"`);
-    expect(html).toContain(`href="/boutique/${VELO}"`);
+    for (const id of [CHAUSSETTES, VELO, "sac", "tente", "ballon", "gourde"]) expect(html).toContain(`href="/boutique/${id}"`);
+    expect(html.match(/href="\/boutique\/[^"]+"/g)).toHaveLength(6);
     expect(html).toContain("Produit simple");
     expect(html).toContain("Équipement technique");
   });
@@ -23,6 +23,19 @@ describe("page boutique", () => {
     expect(html).toMatch(/<p[^>]*>À partir de 1\s149,99\s€ · 4,5 \/ 5<\/p>/);
   });
 
+  it("n'affiche pas de note pour une fiche d'exemple sans avis, seulement son prix (#121)", () => {
+    const html = renderToStaticMarkup(<Boutique />);
+    expect(html).not.toContain("0,0 / 5");
+    expect(html).toMatch(/<p[^>]*>À partir de 34,99\s€<\/p>/);
+  });
+
+  it("crédite sur la carte la photo du musée d'une fiche d'exemple (#121)", () => {
+    const html = renderToStaticMarkup(<Boutique />);
+    expect(html).toContain("Photo : Hannah Duerr, CC BY-SA 4.0");
+    expect(html).toContain("Photo : Hnhogan, CC BY-SA 3.0");
+    expect(html.match(/Photo : /g)).toHaveLength(4);
+  });
+
   it("montre la photo de chaque produit, décorative : le nom suit dans la carte", () => {
     const html = renderToStaticMarkup(<Boutique />);
     const photos = html.match(/<img [^>]*>/g) ?? [];
@@ -31,7 +44,8 @@ describe("page boutique", () => {
     expect(photos.length).toBeGreaterThanOrEqual(2);
     for (const photo of photos) {
       expect(photo).toContain('alt=""');
-      expect(photo).toMatch(/src="https:\/\/contents\.mediadecathlon\.com\//);
+      // Photo Decathlon du jeu de données, ou photo créditée du musée pour une fiche d'exemple (#121).
+      expect(photo).toMatch(/src="(https:\/\/contents\.mediadecathlon\.com\/|\/musee3d\/img\/photos\/(sac|tente|ballon|gourde)\.jpg")/);
     }
   });
 });

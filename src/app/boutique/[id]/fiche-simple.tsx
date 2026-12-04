@@ -9,6 +9,10 @@ import { TableauCaracteristiques } from './fiche-technique';
 export function FicheSimple({ produit }: { produit: ProduitDecathlon }) {
   const prix = prixDe(produit);
   const climat = produit.climateImpactKgCO2e;
+  const lots = lotsDe(produit);
+  // Un sac ou une tente se vendent à l'unité : on ne parle de lot que pour un vrai lot (#121).
+  const parLots = lots.some((l) => l.paires > 1);
+  const { notation, count } = produit.reviews;
 
   return (
     <article className="flex flex-col gap-8" data-gabarit="simple">
@@ -24,15 +28,15 @@ export function FicheSimple({ produit }: { produit: ProduitDecathlon }) {
               À partir de <strong className="text-2xl">{euros(prix)}</strong> ·{' '}
             </>
           )}
-          {note(produit.reviews.notation)} sur {produit.reviews.count.toLocaleString('fr-FR')} avis
+          {count > 0 ? `${note(notation)} sur ${count.toLocaleString('fr-FR')} avis` : 'Pas encore d’avis'}
         </p>
       </header>
 
       <section aria-labelledby="lots" className="flex flex-col gap-3">
         <h2 id="lots" className="text-xl font-semibold">
-          Choisir son lot
+          {parLots ? 'Choisir son lot' : 'Choisir son modèle'}
         </h2>
-        <ChoixLot lots={lotsDe(produit)} />
+        <ChoixLot lots={lots} />
       </section>
 
       <section aria-labelledby="resistance" className="flex flex-col gap-3">
