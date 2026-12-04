@@ -101,21 +101,23 @@ export function PanneauA11y() {
   }, [ouvert]);
 
   return (
-    <div className="relative ml-auto">
+    // Mobile : le panneau s'ancre à la page (pas au bouton) et prend toute la largeur moins 1 rem de chaque côté ;
+    // dès 640 px, il redevient une bulle de 18 rem sous le bouton. Trop haut, il défile dans sa propre boîte.
+    <div className="ml-auto sm:relative">
       <button
         ref={bouton}
         type="button"
         aria-expanded={ouvert}
         aria-controls={idPanneau}
         onClick={() => setOuvert(!ouvert)}
-        className="rounded border px-3 py-1"
+        className="min-h-11 rounded border px-3 py-1"
       >
         Accessibilité
       </button>
       <div
         id={idPanneau}
         hidden={!ouvert}
-        className="absolute right-0 z-50 mt-2 flex w-72 max-w-[calc(100vw-3rem)] flex-col gap-4 rounded border bg-background p-4 text-foreground"
+        className="absolute inset-x-4 z-50 mt-2 flex max-h-[75dvh] flex-col gap-4 overflow-y-auto overscroll-contain rounded border bg-background p-4 text-foreground sm:inset-x-auto sm:right-0 sm:w-72 sm:max-w-[calc(100vw-2rem)]"
       >
         <fieldset className="flex flex-col gap-1">
           <legend className="font-semibold">Taille du texte</legend>
