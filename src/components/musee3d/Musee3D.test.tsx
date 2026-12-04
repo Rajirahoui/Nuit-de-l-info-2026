@@ -49,6 +49,14 @@ describe("musée 3D de l'accueil", () => {
     expect(conteneur.querySelector("canvas#scene")?.getAttribute("aria-label")).toContain("La vue liste donne accès aux mêmes œuvres sans 3D");
   });
 
+  it("montre toute la visite du plan en liens, à la place de la liste de la maquette (#74)", async () => {
+    const plan: PlanMusee = { zones: { ...PLAN.zones, sante: { nom: "Santé", cadres: [{ type: "salle", id: "sante", nom: "Santé", accroche: "Soigner" }], objets: [] } } };
+    const { conteneur } = await monter(<Musee3D plan={plan} demarrer={vi.fn(async () => fauxMusee())} />);
+    const liste = conteneur.querySelector("#list");
+    expect(liste?.querySelector('a[href="/salles/sante"]')?.textContent).toBe("Toute la salle SantéSoigner");
+    expect(liste?.querySelector("#list-groups")?.hasAttribute("hidden")).toBe(true);
+  });
+
   it("démarre le moteur sur le canvas avec le plan", async () => {
     const demarrer = vi.fn<Demarrer>(async () => fauxMusee());
     const { conteneur } = await monter(<Musee3D plan={PLAN} demarrer={demarrer} />);
