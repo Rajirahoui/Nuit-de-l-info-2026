@@ -10,15 +10,19 @@ export async function POST(requete: Request): Promise<Response> {
     enableJsonResponse: true,
   });
   // La lecture est ouverte à tous ; l'écriture demande `Authorization: Bearer <MCP_JETON>`.
-  await creerServeurMcp({ ecritureAutorisee: jetonValide(requete), origine: origineDe(requete) }).connect(transport);
+  await creerServeurMcp({
+    ecritureAutorisee: jetonValide(requete),
+    secret: process.env.MCP_JETON,
+    origine: origineDe(requete),
+  }).connect(transport);
   return transport.handleRequest(requete);
 }
 
-/** Adresse publique du site (derrière nginx : en-tête X-Forwarded-Host), pour les liens des visites et des fiches. */
+/** Adresse publique du site (derrière Apache : en-tête X-Forwarded-Host), pour les liens des visites et des fiches. */
 export function origineDe(requete: Request): string {
   const url = new URL(requete.url);
   const hote = requete.headers.get("x-forwarded-host")?.split(",")[0].trim() || url.host;
-  // Un vrai domaine est toujours servi en https. X-Forwarded-Proto ne fait pas foi : nginx sur le VPS
+  // Un vrai domaine est toujours servi en https. X-Forwarded-Proto ne fait pas foi : Apache sur le VPS
   // ne le transmet pas, et Next le remplit alors lui-même avec « http » (vu en préprod, #93).
   const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(hote);
   return `${local ? url.protocol : "https:"}//${hote}`;
