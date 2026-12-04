@@ -54,7 +54,7 @@ export default async function FicheInvention({ params }: Props) {
         <Link href={`/salles/${invention.salle}`} className="underline">
           Retour à la salle {salle?.nom}
         </Link>
-        <Link href="/casino/collection" className="underline">
+        <Link href="/casino/course" className="underline">
           Jouer cette carte
         </Link>
       </p>

@@ -6,7 +6,7 @@ import { after } from "next/server";
 import { GRADES } from "../../cartes/grades";
 import { chercher } from "../../donnees/inventions";
 import type { Reglement } from "../course/course";
-import { BLUFFS, estAuMusee, regler, tirerManche, type CarteBluff, type MiseBluff } from "./bluff";
+import { BLUFFS, idAuMusee, regler, tirerManche, type CarteBluff, type MiseBluff } from "./bluff";
 import { connexionIA, demanderAClaude } from "../../ia/claude";
 import { identifierVisiteur, limiteurIA } from "../../ia/quota";
 import { creerReserve, fabriquerBluff } from "./ia";
@@ -48,12 +48,16 @@ export async function nouvelleManche(): Promise<CarteBluff> {
   return reserve.prendre() ?? manche.carte;
 }
 
-/** Juge la réponse du visiteur et règle sa mise. */
-export async function repondre(titre: string, mise: MiseBluff): Promise<Reglement & { etaitVraie: boolean }> {
+/** Juge la réponse du visiteur et règle sa mise. `invention` : la fiche à montrer, si la carte était vraie. */
+export async function repondre(
+  titre: string,
+  mise: MiseBluff,
+): Promise<Reglement & { etaitVraie: boolean; invention?: string }> {
   if (typeof titre !== "string" || titre.trim() === "" || titre.length > TITRE_MAX) throw new Error("titre invalide");
   if (!PARIS.includes(mise.pari)) throw new Error("Le pari doit être « vrai » ou « bluff »");
   if (!GRADES.includes(mise.carte)) throw new Error("La carte misée n'est pas un grade connu");
   // shortcut: comme la course, ne vérifie pas que le joueur possède la carte misée et n'écrit rien en base
-  const etaitVraie = estAuMusee(titre);
-  return { ...regler(mise, etaitVraie), etaitVraie };
+  const invention = idAuMusee(titre);
+  const etaitVraie = invention !== undefined;
+  return { ...regler(mise, etaitVraie), etaitVraie, invention };
 }

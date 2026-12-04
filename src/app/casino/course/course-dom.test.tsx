@@ -19,9 +19,9 @@ import { Course } from "./course";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const coureurs = [
-  { id: "crispr-cas9", titre: "Les ciseaux génétiques", annee: 2012, grade: "Légendaire" as const, probabilite: 0.4 },
-  { id: "dart", titre: "DART dévie un astéroïde", annee: 2022, grade: "Rare" as const, probabilite: 0.35 },
-  { id: "velo-libre-service", titre: "Le vélo en libre-service", annee: 2007, grade: "Commune" as const, probabilite: 0.25 },
+  { id: "crispr-cas9", titre: "Les ciseaux génétiques", annee: 2012, grade: "Légendaire" as const, probabilite: 0.4, salle: "sante" as const },
+  { id: "dart", titre: "DART dévie un astéroïde", annee: 2022, grade: "Rare" as const, probabilite: 0.35, salle: "espace" as const },
+  { id: "velo-libre-service", titre: "Le vélo en libre-service", annee: 2007, grade: "Commune" as const, probabilite: 0.25, salle: "climat" as const },
 ];
 const cartes = [{ id: "arbitrage-video", titre: "L'arbitrage vidéo", grade: "Commune" as const, quantite: 1 }];
 const titresDeTest = { "james-webb": "Le télescope spatial James Webb", "arbitrage-video": "L'arbitrage vidéo" };
@@ -51,6 +51,7 @@ describe("écran de la course", () => {
     await monter();
     expect(conteneur.textContent).toContain("Les ciseaux génétiques");
     expect(conteneur.textContent).toContain("40 %");
+    for (const { id } of coureurs) expect(conteneur.querySelector(`a[href="/inventions/${id}"]`)).not.toBeNull();
   });
 
   it("demande un indice au croupier selon le niveau, et affiche sa réponse", async () => {
@@ -83,6 +84,8 @@ describe("écran de la course", () => {
     expect(conteneur.textContent).toContain("Le télescope spatial James Webb");
     expect(conteneur.textContent).toContain("DART avait 35 % de chances.");
     expect(conteneur.textContent).toContain("Va voir la salle Espace.");
+    expect(conteneur.querySelector('a[href="/salles/espace"]')).not.toBeNull();
+    expect(conteneur.querySelector('a[href="/inventions/james-webb"]')).not.toBeNull();
   });
 
   it("fête une carte mythique gagnée avec ses 1 000 coins (easter egg #35)", async () => {

@@ -17,13 +17,14 @@ it('chaque salle mène à toutes ses inventions', async () => {
   for (const { id } of salles()) {
     const html = renderToStaticMarkup(await PageSalle(params(id)));
     for (const i of inventionsDeSalle(id)) expect(html).toContain(`href="/inventions/${i.id}"`);
+    expect(html).toContain('href="/casino"');
   }
 });
 
 it('chaque fiche montre l’invention et ramène à sa salle', async () => {
   expect(fiches()).toHaveLength(30);
   const html = renderToStaticMarkup(await FicheInvention(params('vaccins-arnm')));
-  for (const texte of ['2020', '4 sur 4', 'Légendaire', 'href="/salles/sante"', 'Jouer cette carte']) expect(html).toContain(texte);
+  for (const texte of ['2020', '4 sur 4', 'Légendaire', 'href="/salles/sante"', 'href="/casino/course"', 'Jouer cette carte']) expect(html).toContain(texte);
 });
 
 it('une adresse inconnue donne une page introuvable', async () => {

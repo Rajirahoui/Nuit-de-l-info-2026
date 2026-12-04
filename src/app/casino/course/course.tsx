@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import type { Grade } from "../../../lib/donnees/inventions";
+import type { Grade, IdSalle } from "../../../lib/donnees/inventions";
 import { messageCarte } from "../../../lib/cartes/celebration";
 import { courir } from "../../../lib/jeux/course/actions";
 import { jouer } from "../../../lib/sons/sons";
@@ -11,7 +11,7 @@ import { commentaireDuCroupier, indiceDuCroupier, type ReponseCroupier } from ".
 import type { Niveau } from "../../../lib/jeux/croupier/repli";
 import { messageErreur, pourcentage } from "./etat";
 
-export type CoureurAffiche = { id: string; titre: string; annee: number; grade: Grade; probabilite: number };
+export type CoureurAffiche = { id: string; titre: string; annee: number; grade: Grade; probabilite: number; salle: IdSalle };
 export type CarteMisable = { id: string; titre: string; grade: Grade; quantite: number };
 type Resultat = Awaited<ReturnType<typeof courir>>;
 type Commentaire = Awaited<ReturnType<typeof commentaireDuCroupier>>;
@@ -51,6 +51,7 @@ export function Course({
   const [commentaire, setCommentaire] = useState<Commentaire | null>(null);
   const [erreur, setErreur] = useState("");
   const [enAttente, demarrer] = useTransition();
+  const salleGagnante = coureurs.find((c) => c.id === resultat?.gagnant)?.salle;
   const titre = (id: string) => titres[id] ?? coureurs.find((c) => c.id === id)?.titre ?? id;
 
   function demanderIndice() {
@@ -87,7 +88,10 @@ export function Course({
             <li key={c.id} className="rounded border p-3">
               <div className="flex items-baseline justify-between gap-3">
                 <span>
-                  <span className="font-medium">{c.titre}</span> · {c.annee} · {c.grade}
+                  <Link className="font-medium underline" href={`/inventions/${c.id}`}>
+                    {c.titre}
+                  </Link>{" "}
+                  · {c.annee} · {c.grade}
                   {gagnant && <strong className="ml-2">🏁 Gagnant</strong>}
                 </span>
                 <span className="tabular-nums">{pourcentage(c.probabilite)}</span>
@@ -180,10 +184,18 @@ export function Course({
           {resultat.gagne && messageCarte(resultat.carteGagnee ?? "") && (
             <p className="text-lg font-bold">{messageCarte(resultat.carteGagnee ?? "")}</p>
           )}
+          {resultat.carteGagnee && (
+            <Link className="self-start underline" href={`/inventions/${resultat.carteGagnee}`}>
+              Voir la fiche de ta nouvelle carte
+            </Link>
+          )}
           {commentaire && (
             <>
               <Croupier reponse={commentaire.explication} />
               <Croupier reponse={commentaire.salle} />
+              <Link className="self-start underline" href={`/salles/${salleGagnante}`}>
+                Visiter cette salle
+              </Link>
             </>
           )}
           <button type="button" onClick={() => router.refresh()} className="self-start rounded border px-4 py-2">

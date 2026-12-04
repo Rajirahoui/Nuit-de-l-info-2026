@@ -1,10 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useTransition } from 'react';
-import { GRADES } from '@/lib/cartes/grades';
-import type { Grade } from '@/lib/donnees/inventions';
-import { nouvelleManche, repondre } from '@/lib/jeux/bluff/actions';
-import type { CarteBluff, Pari } from '@/lib/jeux/bluff/bluff';
+import { GRADES } from '../../../lib/cartes/grades';
+import type { Grade } from '../../../lib/donnees/inventions';
+import { nouvelleManche, repondre } from '../../../lib/jeux/bluff/actions';
+import type { CarteBluff, Pari } from '../../../lib/jeux/bluff/bluff';
 
 type Resultat = Awaited<ReturnType<typeof repondre>>;
 
@@ -66,6 +67,11 @@ export function Jeu({ premiereCarte, salles }: { premiereCarte: CarteBluff; sall
       {resultat ? (
         <>
           <p className="font-medium">{phrase(resultat)}</p>
+          {resultat.invention && (
+            <Link className="underline" href={`/inventions/${resultat.invention}`}>
+              Voir sa fiche au musée
+            </Link>
+          )}
           <button type="button" onClick={suivante} disabled={enAttente} className="w-fit rounded border px-4 py-2 disabled:opacity-50">
             Carte suivante
           </button>

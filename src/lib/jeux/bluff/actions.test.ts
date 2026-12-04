@@ -25,6 +25,7 @@ describe("repondre", () => {
       gain: "Rare",
       perte: null,
       etaitVraie: true,
+      invention: "crispr-cas9",
     });
     expect(await repondre(fausse, { carte: "Commune", pari: "vrai" })).toEqual({
       gagne: false,

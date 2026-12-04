@@ -50,6 +50,9 @@ export default async function PageSalle({ params }: Props) {
           </li>
         ))}
       </ul>
+      <Link href="/casino" className="self-start underline">
+        Tenter sa chance au casino des inventions
+      </Link>
     </main>
   );
 }
