@@ -19,7 +19,11 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Musée des réussites de l'Humanité",
+  // Le titre de chaque page garde le nom du musée dans l'onglet (#126) ; l'accueil, sans titre propre, prend le défaut.
+  title: {
+    template: "%s · Musée des réussites",
+    default: "Musée des réussites de l'Humanité",
+  },
   description: "Les réussites de l'Humanité de 2006 à 2046, un musée ouvert à toutes et tous.",
 };
 
