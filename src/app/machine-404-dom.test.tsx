@@ -27,7 +27,7 @@ describe("machine à sous de la 404", () => {
     const levier = conteneur.querySelector("button")!;
 
     expect(levier.textContent).toBe("Ça tourne…");
-    expect(levier.disabled).toBe(true);
+    expect(levier.getAttribute("aria-disabled")).toBe("true");
     await act(async () => levier.click()); // ignoré pendant que ça tourne
 
     await act(async () => vi.advanceTimersByTime(ARRETS_MS.at(-1)!));

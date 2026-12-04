@@ -17,7 +17,7 @@ describe("page 404", () => {
   });
 
   it("arrive avec la machine qui tourne : bouton bloqué, 404 pas encore affiché", () => {
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Ça tourne…<\/button>/);
+    expect(html).toMatch(/<button[^>]*aria-disabled="true"[^>]*>Ça tourne…<\/button>/);
     expect(html).toContain("Les jeux sont faits…");
     expect(html).not.toContain("Résultat : 4 · 0 · 4");
   });

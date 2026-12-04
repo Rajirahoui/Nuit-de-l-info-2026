@@ -102,11 +102,14 @@ export function MachineASous({ police, titre, rouleaux, arrets, enCours, descrip
           </div>
         </div>
 
+        {/* aria-disabled, pas disabled : un bouton désactivé perd le focus clavier, qui repartirait en haut de la page. */}
         <button
           type="button"
-          onClick={onLancer}
-          disabled={enCours}
-          className={`${police} min-h-[52px] cursor-pointer rounded-[14px] bg-[#1A1030] text-lg text-[#FFF7E6] shadow-[0_5px_0_#000] disabled:cursor-wait`}
+          onClick={() => {
+            if (!enCours) onLancer();
+          }}
+          aria-disabled={enCours}
+          className={`${police} min-h-[52px] cursor-pointer rounded-[14px] bg-[#1A1030] text-lg text-[#FFF7E6] shadow-[0_5px_0_#000] aria-disabled:cursor-wait`}
         >
           {enCours ? "Ça tourne…" : libelle}
         </button>
