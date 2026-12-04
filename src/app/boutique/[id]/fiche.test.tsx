@@ -49,3 +49,22 @@ describe("texte selon le niveau", () => {
     expect(html).toContain("Je pratique déjà");
   });
 });
+
+describe("données Decathlon fidèles (#97)", () => {
+  it("fiche technique : un seul guide des tailles (celui du niveau 2) et un lien complet vers les pièces détachées", async () => {
+    const { FicheTechnique } = await import("./fiche-technique");
+    const { trouverProduit } = await import("../../../lib/boutique/produits");
+    const html = renderToStaticMarkup(<FicheTechnique produit={trouverProduit(VELO)!} />);
+    expect(html).not.toContain("XS : 154");
+    expect(html).toContain(`href="#niveau2-${VELO}-tailles"`);
+    expect(html).toContain('href="https://www.decathlon.fr/p-a/velo-gravel-sram-apex-1x12v-grvl-af-beige/_/N-0?mc=8766974"');
+  });
+
+  it("fiche simple : le lot noir à 3 € est marqué épuisé et ne sert pas de prix « à partir de »", async () => {
+    const { FicheSimple } = await import("./fiche-simple");
+    const { trouverProduit } = await import("../../../lib/boutique/produits");
+    const html = renderToStaticMarkup(<FicheSimple produit={trouverProduit(CHAUSSETTES)!} />);
+    expect(html).toMatch(/À partir de <strong[^>]*>3,79/);
+    expect(html).toMatch(/Épuisé/);
+  });
+});

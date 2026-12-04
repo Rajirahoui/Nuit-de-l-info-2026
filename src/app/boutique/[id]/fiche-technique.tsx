@@ -1,22 +1,26 @@
 // Gabarit « équipement technique » : on compare des caractéristiques, on choisit sa taille
 // d'après la géométrie, et on veut savoir comment l'entretenir à l'atelier.
 import { photoDe, taillesEnVente } from '../../../lib/boutique/disponibilite';
-import { prixDe, taillesDe, type ProduitDecathlon } from '../../../lib/boutique/produits';
+import { lienDecathlon, prixDe, taillesDe, type ProduitDecathlon } from '../../../lib/boutique/produits';
 import { euros, note, paragraphes } from '../format';
 import { ChoixTaille, Photo } from './disponibilite';
 
 /** Blocs de la fiche Decathlon qui parlent de taille et de position : rangés dans « Géométrie ». */
 const GEOMETRIE = /taille|position/i;
+/** Le guide des tailles (« CHOISIR LA TAILLE… ») est affiché en tableau par la boutique niveau 2 (#31, #97). */
+const GUIDE_TAILLES = /choisir la taille/i;
 /** Blocs qui parlent d'entretien ou de protection : rangés dans « Atelier ». */
 const ATELIER = /entretien|protection|petites choses/i;
 
 export function FicheTechnique({ produit }: { produit: ProduitDecathlon }) {
   const { min } = prixDe(produit);
   const blocs = produit.functionalities;
-  const geometrie = blocs.filter((b) => GEOMETRIE.test(b.functionalityTitle));
+  const guideTailles = blocs.filter((b) => GUIDE_TAILLES.test(b.functionalityTitle));
+  const geometrie = blocs.filter((b) => GEOMETRIE.test(b.functionalityTitle) && !guideTailles.includes(b));
   const atelier = blocs.filter((b) => ATELIER.test(b.functionalityTitle));
-  const composants = blocs.filter((b) => !geometrie.includes(b) && !atelier.includes(b));
+  const composants = blocs.filter((b) => !geometrie.includes(b) && !atelier.includes(b) && !guideTailles.includes(b));
   const modele = produit.models[0];
+  const piecesDetachees = lienDecathlon(modele.sparePartsUrl);
 
   return (
     <article className="flex flex-col gap-8" data-gabarit="technique">
@@ -81,6 +85,13 @@ export function FicheTechnique({ produit }: { produit: ProduitDecathlon }) {
             <p className="whitespace-pre-line">{b.functionalityValue}</p>
           </div>
         ))}
+        {guideTailles.length > 0 && (
+          <p>
+            <a className="underline" href={`#niveau2-${produit.supermodelId}-tailles`}>
+              Guide des tailles Decathlon et taille conseillée
+            </a>
+          </p>
+        )}
         {produit.usageRestriction && <p className="text-sm">{produit.usageRestriction}</p>}
       </section>
 
@@ -112,9 +123,9 @@ export function FicheTechnique({ produit }: { produit: ProduitDecathlon }) {
               </a>
             </li>
           )}
-          {modele?.sparePartsUrl && (
+          {piecesDetachees && (
             <li>
-              <a className="underline" href={modele.sparePartsUrl}>
+              <a className="underline" href={piecesDetachees}>
                 Pièces détachées
               </a>
             </li>

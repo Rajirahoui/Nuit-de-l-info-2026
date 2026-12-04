@@ -1,5 +1,5 @@
 // Photos, stock par taille et délais (#98), lus dans les JSON Decathlon.
-import { lotDe, type Modele, type ProduitDecathlon, type Sku } from "./produits";
+import { estEpuise, lotDe, type Modele, type ProduitDecathlon, type Sku } from "./produits";
 
 export type TailleEnVente = { taille: string; texte: string };
 export type Lot = {
@@ -46,7 +46,7 @@ export function lotsDe(produit: ProduitDecathlon): Lot[] {
       prixParPaire: prix / paires,
       couleurs: m.colors.map((c) => c.colorHexa),
       photo: photoDe(m),
-      epuise: m.skus.every((s) => !s.availability),
+      epuise: estEpuise(m),
       tailles: taillesEnVente(m),
     };
   });

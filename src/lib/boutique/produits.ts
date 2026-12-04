@@ -86,9 +86,52 @@ export function taillesDe(produit: ProduitDecathlon): string[] {
   return [...new Set(produit.models.flatMap((m) => m.skus.map((s) => s.size)))];
 }
 
+/** Un modèle est épuisé quand aucune de ses tailles n'est disponible (ex. le lot noir à 3 €). */
+export function estEpuise(modele: Pick<Modele, "skus">): boolean {
+  return modele.skus.every((s) => !s.availability);
+}
+
+/** Prix des tailles disponibles : un lot épuisé ne sert pas de prix « à partir de ». Tout épuisé : tous les prix. */
 export function prixDe(produit: ProduitDecathlon): { min: number; max: number } {
-  const prix = produit.models.flatMap((m) => m.skus.map((s) => s.price));
+  const skus = produit.models.flatMap((m) => m.skus);
+  const disponibles = skus.filter((s) => s.availability);
+  const prix = (disponibles.length > 0 ? disponibles : skus).map((s) => s.price);
   return { min: Math.min(...prix), max: Math.max(...prix) };
+}
+
+const DECATHLON = "https://www.decathlon.fr/";
+
+/** Les liens du JSON (pièces détachées, fiche) sont relatifs au site Decathlon : on les complète. */
+export function lienDecathlon(chemin: string | null | undefined): string | undefined {
+  if (!chemin) return undefined;
+  if (/^https?:\/\//.test(chemin)) return chemin;
+  return DECATHLON + chemin.replace(/^\/+/, "");
+}
+
+export type GuideTailles = { conseil: string; lignes: { taille: string; min: number; max: number }[] };
+
+/** Guide des tailles écrit par Decathlon dans la fiche (« XS : 154 - 165 cm »…), lu tel quel. */
+export function guideTaillesDe(produit: ProduitDecathlon): GuideTailles | undefined {
+  const bloc = produit.functionalities.find((f) => /choisir la taille/i.test(f.functionalityTitle));
+  if (!bloc) return undefined;
+  const lignes = [...bloc.functionalityValue.matchAll(/^\s*([A-Z0-9]+)\s*:\s*(\d+)\s*-\s*(\d+)\s*cm/gm)].map((m) => ({
+    taille: m[1],
+    min: Number(m[2]),
+    max: Number(m[3]),
+  }));
+  if (lignes.length === 0) return undefined;
+  const conseil = bloc.functionalityValue
+    .split("\n")
+    .filter((l) => l.trim() && !/^\s*[A-Z0-9]+\s*:\s*\d/.test(l))
+    .join(" ")
+    .trim();
+  return { conseil, lignes };
+}
+
+/** « /boutique/999 » : une fiche qui ne correspond à aucun produit (le proxy répond 404 avant l'affichage). */
+export function produitInconnu(chemin: string): boolean {
+  const fiche = /^\/boutique\/([^/]+)\/?$/.exec(chemin);
+  return !!fiche && !trouverProduit(decodeURIComponent(fiche[1]));
 }
 
 /** « … lot de 3 » → 3 paires ; 1 sans lot. */

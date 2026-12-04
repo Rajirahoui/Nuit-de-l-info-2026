@@ -14,13 +14,15 @@ describe("BlocsNiveau2", () => {
     expect(rendu.match(/<section[^>]*aria-labelledby="[^"]+"/g)).toHaveLength(5);
   });
 
-  it("donne un tableau des tailles lisible par les lecteurs d'écran, et dit quand il est indicatif", () => {
+  it("donne un tableau des tailles lisible par les lecteurs d'écran, avec les chiffres et le conseil de Decathlon", () => {
     const rendu = html(VELO);
     expect(rendu).toContain("<caption");
     expect(rendu).toMatch(/<th[^>]*scope="col"/);
-    expect(rendu).toMatch(/<th[^>]*scope="row"[^>]*>M<\/th>/);
-    expect(rendu).toMatch(/indicati/i);
-    expect(html(CHAUSSETTES)).not.toMatch(/indicati/i);
+    expect(rendu).toMatch(/<th[^>]*scope="row"[^>]*>M<\/th><td[^>]*>173 à 180<\/td>/);
+    expect(rendu).toMatch(/plus petite/);
+    expect(rendu).toMatch(/XXL est en vente/);
+    expect(rendu).not.toMatch(/indicati/i);
+    expect(rendu.match(/<table/g)).toHaveLength(1);
   });
 
   it("propose un chercheur de taille utilisable au clavier, avec une réponse annoncée", () => {
