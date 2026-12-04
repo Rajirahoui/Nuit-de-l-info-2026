@@ -36,7 +36,7 @@ describe("avis triés (affichage)", () => {
       source: "ia",
     });
     const html = await rendre();
-    expect(html).toContain("Triés par l’IA");
+    expect(html).toContain("Triés par l’IA, du plus utile au moins utile pour ton niveau.");
     expect(html).not.toContain("IA indisponible");
     expect(html).toContain("Solide, mais un réglage à prévoir.");
     expect(html.indexOf("Le dérailleur")).toBeLessThan(html.indexOf("Très beau vélo."));
