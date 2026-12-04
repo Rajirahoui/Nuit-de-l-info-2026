@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FilAriane } from '../../../components/a11y/fil-ariane';
-import { BORDURE } from '../../../lib/cartes/grades';
+import { BORDURE, PASTILLE } from '../../../lib/cartes/grades';
 import { inventionsDeSalle, listerSalles } from '../../../lib/donnees/inventions';
 
 type Props = { params: Promise<{ id: string }> };
@@ -41,9 +41,9 @@ export default async function PageSalle({ params }: Props) {
         {inventionsDeSalle(salle.id).map((i) => (
           <li key={i.id}>
             <Link className={`carte carte-lien border-2 ${BORDURE[i.grade]}`} href={`/inventions/${i.id}`}>
-              <p className="flex flex-wrap gap-2">
+              <p className="flex flex-wrap items-center gap-2">
                 <span className="puce">{i.annee}</span>
-                <span className="puce">{i.grade}</span>
+                <span className={`rounded-full px-3 py-0.5 text-xs font-bold ${PASTILLE[i.grade]}`}>{i.grade}</span>
               </p>
               <h2 className="text-xl font-semibold">{i.titre}</h2>
             </Link>
