@@ -1,5 +1,5 @@
 // Zone du musée 3D : Boutique Decathlon (salle Sport, #78).
-// Portée de la maquette V10 ; les cadres et les 2 vrais produits viennent du plan du musée (plan/types.ts).
+// Portée de la maquette V10 ; les cadres et les produits de la boutique viennent du plan du musée (plan/types.ts).
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import * as THREE from "three";
 import { accrocherCadres } from "./accrocher.js";
@@ -9,6 +9,8 @@ export async function construire(a) {
   const { add, canvas, ceiling, extraCircles, extraRects, floor, lampes, LOGO_W, logoCanvas, M, markClick, model, normalFrom, place, plantes, productTag, rng, scene, sign, standPoints, strip, tex, textCanvas, V, wall } = a;
   const produit = (id, nom) => a.plan?.zones?.boutique?.objets?.find((e) => e.type === "produit" && e.id === id) ?? { type: "produit", id, nom };
   const velo = produit("342976", "Vélo gravel"), chaussettes = produit("300219", "Chaussettes de sport");
+  // Les 4 articles de la maquette ont leur fiche dans la boutique (#121) : chaque objet ouvre la sienne.
+  const sac = produit("sac", "Sac à dos de randonnée 20 L"), tente = produit("tente", "Tente de camping 2 places"), ballon = produit("ballon", "Ballon de football taille 5"), gourde = produit("gourde", "Gourde isotherme 0,5 L");
   /* ===== BOUTIQUE SPORT V9 : vrai magasin de sport (18 × 14 m), gondoles, îlots, bacs à ballons, estrade camping, vélos, caisses ===== */
   {
     const SX1 = 10, SX2 = 28, SZ1 = -10, SZ2 = 4, SH2 = 5;
@@ -118,17 +120,17 @@ export async function construire(a) {
       const top = (y) => y + 0.0125, back = zWall + dir * 0.17;
       if (kind === "hooks") {
         // sacs de trekking posés sur le socle, sacs suspendus sur deux rangées de crochets
-        if (P9.backpack_trekking) [-0.31, 0.31].forEach((dx) => inst(P9.backpack_trekking, "trek", bx + dx, 0.12, back + dir * (sizeOf(P9.backpack_trekking).z / 2 + 0.01), ry, 1, "sac"));
+        if (P9.backpack_trekking) [-0.31, 0.31].forEach((dx) => inst(P9.backpack_trekking, "trek", bx + dx, 0.12, back + dir * (sizeOf(P9.backpack_trekking).z / 2 + 0.01), ry, 1, sac));
         [1.5, 2.15].forEach((yh, r) => along(3, 1.02).forEach((dx, c) => {
           add(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.26, 6), metal), bx + dx, yh, back + dir * 0.13).rotation.x = Math.PI / 2;
           const day = (r + c) % 2 === 1, p = day ? P9.backpack_daypack : P9.backpack_rucksack; if (!p) return; const d = sizeOf(p);
-          inst(p, day ? "day" : "ruck", bx + dx, yh - 0.03 - d.y, back + dir * (d.z / 2 + 0.01), ry, 1, "sac");
+          inst(p, day ? "day" : "ruck", bx + dx, yh - 0.03 - d.y, back + dir * (d.z / 2 + 0.01), ry, 1, sac);
         }));
         return;
       }
       if (kind === "rackets") {
         if (P9.tennis_racket) [1.02, 1.77].forEach((yc) => along(4, 1.1).forEach((dx, c) => inst(P9.tennis_racket, "racket", bx + dx, yc - sizeOf(P9.tennis_racket).y / 2, back + dir * 0.03, ry + (c % 2 ? 0.04 : -0.04))));
-        if (P9.rugby_ball) along(4).forEach((dx) => inst(P9.rugby_ball, "b3", bx + dx, top(levels[0]), zc, ry, 1, "ballon"));
+        if (P9.rugby_ball) along(4).forEach((dx) => inst(P9.rugby_ball, "b3", bx + dx, top(levels[0]), zc, ry, 1, ballon));
         return;
       }
       if (kind === "camping") { if (P9.cooler_open) inst(P9.cooler_open, "cooler", bx - 0.29, 0.12, zc, ry); [0.17, 0.42].forEach((dx, k) => inst(sacks[(k + bi + 2) % 4], `sack${(k + bi + 2) % 4}`, bx + dx, 0.12, zc, k)); }
@@ -139,10 +141,10 @@ export async function construire(a) {
           else along(3).forEach((dx) => boxStack(bx + dx, t, zc, ry, 3));
         }
         if (kind === "run" && shoeM) along(3).forEach((dx) => { inst(shoeM, "run", bx + dx - 0.075, t, zc, ry + 0.1); inst(shoeM, "run", bx + dx + 0.075, t, zc, ry + 0.16); });
-        if (kind === "bottles") { if (li % 2 === 0 && bottleM) along(7).forEach((dx, k) => inst(bottleM, "bottle", bx + dx, t, zc + (k % 2 ? 0.06 : -0.06), 0, 1, "gourde")); else if (thermM) along(5).forEach((dx) => inst(thermM, "thermos", bx + dx, t, zc, 0.4, 1, "gourde")); }
+        if (kind === "bottles") { if (li % 2 === 0 && bottleM) along(7).forEach((dx, k) => inst(bottleM, "bottle", bx + dx, t, zc + (k % 2 ? 0.06 : -0.06), 0, 1, gourde)); else if (thermM) along(5).forEach((dx) => inst(thermM, "thermos", bx + dx, t, zc, 0.4, 1, gourde)); }
         if (kind === "camping") {
           if (li === 0) along(4).forEach((dx, k) => inst(sacks[(k + bi) % 4], `sack${(k + bi) % 4}`, bx + dx, t, zc, k * 0.7));
-          else if (li === 1 && thermM) along(5).forEach((dx) => inst(thermM, "thermos", bx + dx, t, zc, 0.4, 1, "gourde"));
+          else if (li === 1 && thermM) along(5).forEach((dx) => inst(thermM, "thermos", bx + dx, t, zc, 0.4, 1, gourde));
           else along(2, 1.0).forEach((dx, k) => { inst(tentBags[(k + bi) % 3], `tbag${(k + bi) % 3}`, bx + dx, t, zc - 0.1, ry); inst(tentBags[(k + bi + 1) % 3], `tbag${(k + bi + 1) % 3}`, bx + dx, t, zc + 0.1, ry); });
         }
         if (kind === "fitness") {
@@ -150,11 +152,11 @@ export async function construire(a) {
           else if (li === 1 && P9.dumbbell_hex) along(3).forEach((dx) => { inst(P9.dumbbell_hex, "dh", bx + dx, t, zc - 0.09, ry); inst(P9.dumbbell_hex, "dh", bx + dx, t, zc + 0.09, ry); });
           else if (yogaL.length) { [-0.285, 0.285].forEach((dx, k) => { inst(yogaL[(k + bi) % 4], `yoga${(k + bi) % 4}`, bx + dx, t, zc - 0.088, ry, 0.9); inst(yogaL[(k + bi + 1) % 4], `yoga${(k + bi + 1) % 4}`, bx + dx, t, zc + 0.088, ry, 0.9); }); inst(yogaL[(bi + 2) % 4], `yoga${(bi + 2) % 4}`, bx, t + 0.145, zc, ry, 0.9); }
         }
-        if (kind === "balls") { const k0 = (li + bi) % 4, p = BALLS[k0]; if (p) along(4).forEach((dx) => inst(p, `b${k0}`, bx + dx, t, zc + (rr9() - 0.5) * 0.06, k0 === 3 ? ry : rr9() * 6, 1, "ballon")); }
+        if (kind === "balls") { const k0 = (li + bi) % 4, p = BALLS[k0]; if (p) along(4).forEach((dx) => inst(p, `b${k0}`, bx + dx, t, zc + (rr9() - 0.5) * 0.06, k0 === 3 ? ry : rr9() * 6, 1, ballon)); }
         if (kind === "cycle") {
           if (li === 0 && pumpM) along(4).forEach((dx) => inst(pumpM, "pump", bx + dx, t, zc, 0.2));
           else if (li === 1 && P9.bike_helmet) [-0.27, 0.27].forEach((dx) => inst(P9.bike_helmet, "helm", bx + dx, t, zc, ry));
-          else if (li === 2 && bottleM) along(7).forEach((dx, k) => inst(bottleM, "bottle", bx + dx, t, zc + (k % 2 ? 0.06 : -0.06), 0, 1, "gourde"));
+          else if (li === 2 && bottleM) along(7).forEach((dx, k) => inst(bottleM, "bottle", bx + dx, t, zc + (k % 2 ? 0.06 : -0.06), 0, 1, gourde));
           else along(3).forEach((dx) => boxStack(bx + dx, t, zc, ry, 2));
         }
         if (kind === "boxes") along(3).forEach((dx) => boxStack(bx + dx, t, zc, ry, 3));
@@ -194,7 +196,7 @@ export async function construire(a) {
       g.add(place(new THREE.Mesh(new THREE.CircleGeometry(R, 32), darkMetal), { position: V(0, 0.03, 0), rotation: new THREE.Euler(-Math.PI / 2, 0, 0) }));
       extraCircles.push([bx, bz, R + 0.1]);
     }
-    const binBalls = (p3, key, bx, bz, n, seed) => { const r5 = rng(seed); for (let k = 0; k < n; k++) { const a = r5() * Math.PI * 2, rr = Math.sqrt(r5()) * 0.3, lay2 = Math.floor(k / 7); inst(p3, key, bx + Math.cos(a) * rr, 0.05 + lay2 * 0.2 + r5() * 0.04, bz + Math.sin(a) * rr, r5() * 6, 1, "ballon"); } };
+    const binBalls = (p3, key, bx, bz, n, seed) => { const r5 = rng(seed); for (let k = 0; k < n; k++) { const a = r5() * Math.PI * 2, rr = Math.sqrt(r5()) * 0.3, lay2 = Math.floor(k / 7); inst(p3, key, bx + Math.cos(a) * rr, 0.05 + lay2 * 0.2 + r5() * 0.04, bz + Math.sin(a) * rr, r5() * 6, 1, ballon); } };
     [[15.6, 1.9], [16.9, 1.9]].forEach(([bx, bz], bi) => { wireBin(bx, bz, 0.45, 0.72); binBalls(bi ? P9.basketball || footballP : footballP, bi ? "b1" : "b0", bx, bz, 22, 90 + bi); });
     // têtes d'îlot : bac de tapis de yoga roulés debout, bac de chaussettes
     wireBin(12.42, -6.6, 0.33, 0.42);
@@ -211,12 +213,17 @@ export async function construire(a) {
     [-0.36, -0.06, 0.24].forEach((dx, k) => inst(socks[k % 2], `sock${k % 2}`, 22.98 + dx, 1.08, -6.57, 0, 1, chaussettes));
     productTag(chaussettes, 22.98, 1.68, -6.59, 0, 0.96);
     standPoints[chaussettes.id] = { x: 22.98, z: -4.4, yaw: 0 };
+    // « Voir dans le musée » (/?voir=<id>) : devant l'estrade camping, le podium, les bacs à ballons et les gourdes du rayon camping.
+    standPoints[tente.id] = { x: 22.7, z: -4.0, yaw: Math.PI };
+    standPoints[sac.id] = { x: 15.6, z: -1.8, yaw: Math.PI / 2 };
+    standPoints[ballon.id] = { x: 16.25, z: -0.3, yaw: Math.PI };
+    standPoints[gourde.id] = { x: 19.83, z: -7.9, yaw: 0 };
 
     // --- grande estrade camping en gazon synthétique : trois tentes montées, chaises, glacière ---
     { const x1 = 18.2, x2 = 27.6, z1 = -1.6, z2 = 1.9;
       add(new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, 0.14, z2 - z1), M.oakFloor), (x1 + x2) / 2, 0.07, (z1 + z2) / 2);
       add(new THREE.Mesh(new THREE.BoxGeometry(x2 - x1 - 0.08, 0.02, z2 - z1 - 0.08), grassMat), (x1 + x2) / 2, 0.15, (z1 + z2) / 2);
-      [[P9.tent_dome_green, 19.45, 0.0, 0.3], [P9.tent_family_red, 22.7, -0.05, -0.1], [P9.tent_dome_blue, 26.1, -0.1, -0.35]].forEach(([p, x, z, r]) => { if (!p) return; const o = p.clone(); o.position.set(x, 0.16, z); o.rotation.y = r; scene.add(o); markClick(o, "tente"); });
+      [[P9.tent_dome_green, 19.45, 0.0, 0.3], [P9.tent_family_red, 22.7, -0.05, -0.1], [P9.tent_dome_blue, 26.1, -0.1, -0.35]].forEach(([p, x, z, r]) => { if (!p) return; const o = p.clone(); o.position.set(x, 0.16, z); o.rotation.y = r; scene.add(o); markClick(o, tente); });
       if (P9.camping_chair) [[20.95, 1.3, 0.45], [24.45, 1.32, -0.5]].forEach(([x, z, r]) => { const o = P9.camping_chair.clone(); o.position.set(x, 0.16, z); o.rotation.y = r; scene.add(o); });
       if (P9.cooler_open) { const o = P9.cooler_open.clone(); o.position.set(23.55, 0.16, 1.45); o.rotation.y = -0.2; scene.add(o); }
       inst(sacks[0], "sack0", 18.75, 0.16, 1.45, 0.2); inst(sacks[2], "sack2", 18.98, 0.16, 1.6, 1.1); inst(tentBags[0], "tbag0", 25.2, 0.16, 1.55, 0.3);
@@ -228,7 +235,7 @@ export async function construire(a) {
     { const pod = new THREE.Group(); pod.position.set(13.4, 0, -1.8); scene.add(pod);
       pod.add(place(new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.5, 48), M.white), { position: V(0, 0.25, 0) }));
       pod.add(place(new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.02, 8, 64), blueMat), { position: V(0, 0.5, 0), rotation: new THREE.Euler(Math.PI / 2, 0, 0) }));
-      const hero = P9.backpack_trekking ? P9.backpack_trekking.clone() : null; if (hero) { hero.position.set(0, 0.5, 0); hero.rotation.y = -0.6; pod.add(hero); } markClick(pod, "sac");
+      const hero = P9.backpack_trekking ? P9.backpack_trekking.clone() : null; if (hero) { hero.position.set(0, 0.5, 0); hero.rotation.y = -0.6; pod.add(hero); } markClick(pod, sac);
       const ps = new THREE.SpotLight("#FFF6EA", 16, 6, 0.4, 0.6, 2); ps.position.set(13.4, SH2 - 0.2, -1.0); ps.target.position.set(13.4, 0.8, -1.8); scene.add(ps, ps.target); extraCircles.push([13.4, -1.8, 0.8]); }
 
     // --- coin musculation : rack d'haltères et kettlebells ---
