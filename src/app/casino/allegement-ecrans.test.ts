@@ -63,6 +63,7 @@ describe("écrans du casino", () => {
       "app/casino/collection/tirage.tsx",
       "app/casino/course/course.tsx",
       "app/casino/jackpot/machine.tsx",
+      "app/casino/roulette/roulette.tsx",
       "app/machine-404.tsx",
     ]);
   });
