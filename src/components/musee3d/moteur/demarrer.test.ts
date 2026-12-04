@@ -963,3 +963,63 @@ describe("cadence du musée 3D (#83)", () => {
     expect(conteneur.querySelector(".musee-ips")).toBeNull();
   }, 60_000);
 });
+
+describe("salles à la demande (?zones=1, #83)", () => {
+  /** Les salles que le moteur annonce sur sa racine (data-salles-pretes, data-salles-visibles), triées. */
+  const annonce = (conteneur: HTMLElement, cle: "sallesPretes" | "sallesVisibles") =>
+    (conteneur.querySelector<HTMLElement>(".musee3d")?.dataset[cle] ?? "").split(" ").filter(Boolean).sort((a, b) => a.localeCompare(b));
+  /** Démarre le moteur avec ?zones=1, à 20 images par seconde (une demande de salle toutes les 5 images). */
+  async function lancerALaDemande() {
+    window.history.replaceState(null, "", "/?zones=1");
+    etat.delta = 0.05;
+    return lancer();
+  }
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("ne construit que l'atrium au démarrage, puis chaque salle à l'approche de sa porte, modèles compris", async () => {
+    const { conteneur, rappels } = await lancerALaDemande();
+    expect(annonce(conteneur, "sallesPretes")).toEqual(["hall"]);
+    // l'atrium n'a chargé que ses modèles : ceux de la boutique (vélos, tentes…) attendent qu'on s'approche
+    const total = Object.keys(manifeste.models).length;
+    const charges = Number(/(\d+) \//.exec(conteneur.querySelector("#loader-text")?.textContent ?? "")?.[1]);
+    expect(charges).toBeGreaterThan(0);
+    expect(charges).toBeLessThan(total);
+    // l'entrée est au pied de la porte de l'aile Espace : elle se construit d'abord, et elle seule
+    await images(6);
+    await vi.waitFor(() => expect(annonce(conteneur, "sallesPretes")).toEqual(["espace", "hall"]));
+    // devant la porte vitrée de la boutique : elle se construit, et ses produits se visent comme avant
+    cam(8, -4, -Math.PI / 2);
+    await images(6);
+    await vi.waitFor(() => expect(annonce(conteneur, "sallesPretes")).toEqual(["boutique", "espace", "hall"]));
+    expect(Number(/(\d+) \//.exec(conteneur.querySelector("#loader-text")?.textContent ?? "")?.[1])).toBeGreaterThan(charges);
+    cam(24.5, -6.94, -Math.PI / 2, -0.5);
+    await images(4);
+    touche("KeyR");
+    expect(rappels.ouvrir).toHaveBeenLastCalledWith("/boutique/342976");
+  }, 60_000);
+
+  it("ne dessine que ce qu'on peut voir : dans une salle à la porte pleine et fermée, rien qu'elle", async () => {
+    const { conteneur } = await lancerALaDemande();
+    await images(6);
+    await vi.waitFor(() => expect(annonce(conteneur, "sallesPretes")).toContain("espace"));
+    await images(2);
+    // dans l'atrium : l'aile Espace (sa porte s'ouvre, elle est prête) et les salles aux portes vitrées
+    expect(annonce(conteneur, "sallesVisibles")).toEqual(["boutique", "climat", "espace", "hall", "sante"]);
+    // au fond de l'aile Espace, sa porte pleine s'est refermée : ni l'atrium ni les autres salles ne sont dessinés
+    cam(0, 25, Math.PI);
+    await images(20);
+    expect(annonce(conteneur, "sallesVisibles")).toEqual(["espace"]);
+    expect(annonce(conteneur, "sallesPretes")).toEqual(["espace", "hall"]);
+  }, 60_000);
+
+  it("?voir= vers une salle pas encore construite : on y va, elle se construit, puis on se place devant le cadre", async () => {
+    const { conteneur, musee } = await lancerALaDemande();
+    expect(musee.allerA("greenskill")).toBe(true);
+    await images(30);
+    await vi.waitFor(() => expect(annonce(conteneur, "sallesPretes")).toContain("defis"));
+    await images(30);
+    touche("KeyJ");
+    const moi = conteneur.querySelector("#plan-map circle");
+    expect([Number(moi?.getAttribute("cx")), Number(moi?.getAttribute("cy"))]).toEqual([expect.closeTo(-16, 5), expect.closeTo(-7.6, 5)]);
+  }, 60_000);
+});
