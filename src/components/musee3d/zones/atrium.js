@@ -1,11 +1,12 @@
 // Zone du musée 3D : Atrium d'entrée (salle Société, #76) : grand salon, horloge, jardin intérieur.
-// Portée de la maquette V10 ; la tâche indiquée la branche sur le plan du musée (plan/types.ts).
+// Portée de la maquette V10 ; les cadres viennent du plan du musée (plan/types.ts).
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import * as THREE from "three";
+import { accrocherCadres } from "./accrocher.js";
 
 /** Construit la zone dans la scène ; reçoit le moteur commun (`Atelier`), rend ce que la boucle anime. */
 export async function construire(a) {
-  const { LOGO_W, M, V, add, bust, canvas, ceiling, extraCircles, extraRects, floor, hang, inv, isTouch, logoCanvas, manifest, model, place, plant, reduceMotion, scene, sign, strip, tex, textCanvas, wall } = a;
+  const { LOGO_W, M, V, add, bust, canvas, ceiling, extraCircles, extraRects, floor, isTouch, logoCanvas, manifest, model, place, plant, reduceMotion, scene, sign, strip, tex, textCanvas, wall } = a;
   /* ===== GRAND SALON : musée + casino ===== */
   const HH = 7;
   floor(M.parquet, -10, -14, 10, 8);
@@ -59,11 +60,14 @@ export async function construire(a) {
   clock.add(place(new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), M.goldSmooth), { position: V(0, 0, 0.12) }));
   const clockSpot = new THREE.SpotLight("#FFE2B8", 40, 10, 0.35, 0.6, 2); clockSpot.position.set(0, 6.6, -11.4); clockSpot.target.position.set(0, 5.3, -14); scene.add(clockSpot, clockSpot.target);
 
-  // tableaux du salon
-  // Accrochage façon salon : grands formats à hauteur d'œil, petits formats variés au-dessus
-  const top = { noSpot: true, noCartel: true };
-  hang(inv("smartphone"), "N", -5.7, -14, 2.65, 1.3, 2.0, { style: "ornate" });
-  hang(inv("ia"), "N", 5.7, -14, 2.7, 2.4, 1.6, { style: "ornate" });
+  // tableaux du salon : les inventions de la salle Société (`stand` : recul du visiteur, devant les poufs et les massifs)
+  accrocherCadres(a, "atrium", [
+    ["N", -5.7, -14, 2.65, 1.3, 2.0, { style: "ornate" }],
+    ["N", 5.7, -14, 2.7, 2.4, 1.6, { style: "ornate" }],
+    ["S", -6.4, 8, 2.6, 2.1, 1.4, { style: "ornate", stand: 3.5 }],
+    ["S", 6.2, 8, 2.6, 2.1, 1.4, { style: "ornate", stand: 3.5 }],
+    ["W", -10, -0.6, 2.4, 0.8, 1.1, { style: "ornate", stand: 2 }],
+  ]);
 
   [[-5, -3], [5, -3]].forEach(([x, z]) => { const pl = new THREE.PointLight("#FFE2C0", 26, 16, 2); pl.position.set(x, 5.8, z); scene.add(pl); });
 

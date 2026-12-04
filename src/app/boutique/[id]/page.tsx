@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { urlVoir } from '../../../components/musee3d/plan/liens';
 import { gabaritDe, listerProduits, trouverProduit } from '../../../lib/boutique/produits';
 import { carteSportDe } from '../../../lib/cartes/achat/carte-sport';
 import { AchatCarte } from './achat-carte';
@@ -10,6 +11,7 @@ import { FicheTechnique } from './fiche-technique';
 import { BlocsNiveau2 } from '../_niveau2/blocs-niveau2';
 import { AvisTries } from './avis';
 import { TexteSelonNiveau } from './niveau';
+import { FicheAuNiveau } from './contexte-niveau';
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -35,15 +37,20 @@ export default async function FicheProduit({ params }: Props) {
         <Link href="/boutique" className="underline">
           Boutique
         </Link>{' '}
-        / {produit.natureLabel}
+        / {produit.natureLabel} ·{' '}
+        <Link href={urlVoir(produit.supermodelId)} className="underline">
+          Voir dans le musée
+        </Link>
       </nav>
-      {gabaritDe(produit) === 'technique' ? <FicheTechnique produit={produit} /> : <FicheSimple produit={produit} />}
-      {carte && <AchatCarte produitId={produit.supermodelId} carte={carte} />}
-      <TexteSelonNiveau id={produit.supermodelId} />
-      <BlocsNiveau2 supermodelId={produit.supermodelId} />
-      <Suspense fallback={<p>Tri des avis…</p>}>
-        <AvisTries id={produit.supermodelId} />
-      </Suspense>
+      <FicheAuNiveau>
+        {gabaritDe(produit) === 'technique' ? <FicheTechnique produit={produit} /> : <FicheSimple produit={produit} />}
+        {carte && <AchatCarte produitId={produit.supermodelId} carte={carte} />}
+        <TexteSelonNiveau id={produit.supermodelId} />
+        <BlocsNiveau2 supermodelId={produit.supermodelId} />
+        <Suspense fallback={<p>Tri des avis…</p>}>
+          <AvisTries id={produit.supermodelId} />
+        </Suspense>
+      </FicheAuNiveau>
     </main>
   );
 }

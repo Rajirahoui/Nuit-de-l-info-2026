@@ -4,6 +4,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import type { Musee, demarrerMusee } from "./moteur/demarrer";
+import { VueListe } from "./interface/VueListe";
 import type { PlanMusee } from "./plan/types";
 import "./musee3d.css";
 
@@ -102,7 +103,9 @@ export function Musee3D({ plan, demarrer }: Props) {
         <div className="list-inner">
           <div className="page-bar"><h1 id="list-title">Toute la visite</h1><button type="button" className="btn btn-gold" id="close-list">Retour en 3D</button></div>
           <p className="notice" id="no3d" hidden>La 3D n’est pas disponible sur cet appareil. Toutes les œuvres restent accessibles ici.</p>
-          <div id="list-groups" />
+          {/* Liste de la maquette, remplie par le moteur : remplacée par la vue liste du plan (#74). */}
+          <div id="list-groups" hidden />
+          <VueListe plan={plan} />
           <section><h2>Crédits des photos et des modèles 3D</h2><div className="credits" id="credits">Chargement…</div></section>
         </div>
       </section>
