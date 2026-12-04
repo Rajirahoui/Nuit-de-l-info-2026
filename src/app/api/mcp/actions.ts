@@ -24,6 +24,12 @@ export type Depot = {
 /** Minutes passées devant chaque invention d'une visite. */
 export const MINUTES_PAR_INVENTION = 2;
 
+/**
+ * Nombre maximal d'inventions dans une visite : la limite de la base (contrainte sur `visites.invention_ids`,
+ * migration 20261203195500_musee.sql). Au-delà, l'enregistrement serait refusé ; les deux valeurs changent ensemble.
+ */
+export const INVENTIONS_PAR_VISITE_MAX = 30;
+
 function normaliser(texte: string): string {
   return texte.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
@@ -45,7 +51,7 @@ export function composerParcours(theme: string, dureeMinutes: number): Invention
     candidates = [...vus.values()];
   }
 
-  const nombre = Math.max(1, Math.floor(dureeMinutes / MINUTES_PAR_INVENTION));
+  const nombre = Math.min(INVENTIONS_PAR_VISITE_MAX, Math.max(1, Math.floor(dureeMinutes / MINUTES_PAR_INVENTION)));
   return candidates
     .sort((a, b) => b.impact - a.impact || a.annee - b.annee)
     .slice(0, nombre)

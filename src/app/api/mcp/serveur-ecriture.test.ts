@@ -1,9 +1,19 @@
 // Tools qui écrivent (#27) : jeton, modération, longueurs, lien de visite.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Depot, NouvelleProposition, NouvelleVisite } from "./actions";
 import { creerServeurMcp } from "./serveur";
+
+const base = vi.hoisted(() => ({ tables: [] as string[] }));
+vi.mock("../../../lib/supabase/serveur", () => ({
+  clientServeur: () => ({
+    from: (table: string) => {
+      base.tables.push(table);
+      return { insert: () => ({ select: () => ({ single: async () => ({ data: { id: "base-1" }, error: null }) }) }) };
+    },
+  }),
+}));
 
 type Resultat = { content: { type: string; text: string }[]; isError?: boolean };
 
@@ -23,16 +33,19 @@ function depotEspion() {
   return { depot, propositions, visites };
 }
 
+/** Sans `depot`, le serveur écrit dans la base du serveur (ici un faux `clientServeur`). */
 async function connecter(ecritureAutorisee: boolean, depot?: Depot) {
   const [cote1, cote2] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: "test", version: "0.0.0" });
   await Promise.all([
-    creerServeurMcp({ ecritureAutorisee, origine: "https://musee.test", depot: () => depot! }).connect(cote1),
+    creerServeurMcp({ ecritureAutorisee, origine: "https://musee.test", ...(depot && { depot: () => depot }) }).connect(cote1),
     client.connect(cote2),
   ]);
   return async (name: string, args: Record<string, unknown>) =>
     (await client.callTool({ name, arguments: args })) as Resultat;
 }
+
+afterEach(() => vi.restoreAllMocks());
 
 const proposition = {
   titre: "La pile à hydrogène de poche",
@@ -64,6 +77,38 @@ describe("proposer_invention", () => {
     expect(r.isError).toBe(true);
     expect(r.content[0].text).toMatch(/lien/i);
     expect(propositions).toEqual([]);
+  });
+
+  it("enregistre le texte sans les espaces autour, et refuse un titre trop court une fois nettoyé", async () => {
+    const { depot, propositions } = depotEspion();
+    const appeler = await connecter(true, depot);
+    expect((await appeler("proposer_invention", { ...proposition, titre: `  ${proposition.titre}  ` })).isError).toBeFalsy();
+    expect(propositions[0].titre).toBe(proposition.titre);
+    expect((await appeler("proposer_invention", { ...proposition, titre: "ab   " })).isError).toBe(true);
+    expect(propositions).toHaveLength(1);
+  });
+
+  it("signale proprement une base indisponible, et note la panne dans les logs", async () => {
+    const journal = vi.spyOn(console, "error").mockImplementation(() => {});
+    const depot: Depot = {
+      ajouterProposition: async () => {
+        throw new Error("connexion refusée");
+      },
+      ajouterVisite: async () => "x",
+    };
+    const r = await (await connecter(true, depot))("proposer_invention", proposition);
+    expect(r.isError).toBe(true);
+    expect(r.content[0].text).toMatch(/réessaie/i);
+    expect(r.content[0].text).not.toContain("connexion refusée");
+    expect(journal).toHaveBeenCalledWith(expect.stringContaining("connexion refusée"));
+  });
+
+  it("écrit dans la base du serveur quand aucun dépôt n'est fourni", async () => {
+    base.tables = [];
+    const r = await (await connecter(true))("proposer_invention", proposition);
+    expect(r.isError).toBeFalsy();
+    expect(r.content[0].text).toContain("n° base-1");
+    expect(base.tables).toEqual(["propositions"]);
   });
 
   it("refuse une année hors 2006-2046 (schéma)", async () => {
@@ -102,6 +147,7 @@ describe("composer_visite", () => {
   });
 
   it("signale proprement une base indisponible", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     const depot: Depot = {
       ajouterProposition: async () => "x",
       ajouterVisite: async () => {

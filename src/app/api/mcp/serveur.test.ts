@@ -70,6 +70,11 @@ describe("serveur MCP du musée", () => {
       const resultat = await appeler("chercher_invention", { salle: "cuisine" });
       expect(resultat.isError).toBe(true);
     });
+
+    it("accepte un mot-clé de 80 caractères, refuse au-delà", async () => {
+      expect((await appeler("chercher_invention", { motCle: "z".repeat(80) })).isError).toBeFalsy();
+      expect((await appeler("chercher_invention", { motCle: "z".repeat(81) })).isError).toBe(true);
+    });
   });
 
   describe("consulter_fiche", () => {
@@ -85,6 +90,16 @@ describe("serveur MCP du musée", () => {
       const resultat = await appeler("consulter_fiche", { id: "machine-a-voyager" });
       expect(resultat.isError).toBe(true);
       expect(resultat.content[0].text).toMatch(/chercher_invention/);
+    });
+
+    it("refuse un id démesuré sans le recopier dans la réponse", async () => {
+      const id = "x".repeat(101);
+      const resultat = await appeler("consulter_fiche", { id });
+      expect(resultat.isError).toBe(true);
+      expect(resultat.content[0].text).not.toContain(id);
+
+      const juste = await appeler("consulter_fiche", { id: "x".repeat(100) });
+      expect(juste.content[0].text).toMatch(/chercher_invention/);
     });
   });
 

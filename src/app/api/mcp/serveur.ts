@@ -29,6 +29,8 @@ function memeTitre(a: string, b: string): boolean {
 }
 
 const PROCHES_MAX = 5;
+/** Longueur maximale d'un identifiant d'invention, la même que dans la base (colonne `invention_id`). */
+const ID_MAX = 100;
 
 export type OptionsServeur = {
   /** Vrai seulement si la requête porte le bon jeton (voir `jetonValide`). */
@@ -49,6 +51,11 @@ async function depotParDefaut(): Promise<Depot> {
 
 const INDISPONIBLE = "Le musée n'arrive pas à enregistrer pour l'instant. Réessaie dans un moment.";
 
+/** La panne reste lisible dans les logs du serveur ; l'IA ne reçoit que la phrase ci-dessus. */
+function noterPanne(erreur: unknown) {
+  console.error(`[mcp] enregistrement impossible : ${erreur instanceof Error ? erreur.message : String(erreur)}`);
+}
+
 const SANS_ECRITURE: OptionsServeur = { ecritureAutorisee: false };
 
 export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpServer {
@@ -68,6 +75,7 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
         motCle: z
           .string()
           .min(1)
+          .max(LIMITES.theme)
           .optional()
           .describe("Mot cherché dans le titre et le texte, sans tenir compte des accents ni de la casse."),
         annee: z.number().int().min(2006).max(2046).optional().describe("Année exacte de l'invention."),
@@ -92,7 +100,8 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
         "Renvoie la fiche complète d'une invention du musée (titre, année, salle, impact, grade, texte, lien) " +
         "à partir de son id, obtenu avec chercher_invention.",
       inputSchema: {
-        id: z.string().min(1).describe("Identifiant de l'invention, par exemple « crispr-cas9 »."),
+        // Borné : l'id revient dans la réponse quand il est inconnu, un texte sans fin n'a pas à faire l'aller-retour.
+        id: z.string().min(1).max(ID_MAX).describe("Identifiant de l'invention, par exemple « crispr-cas9 »."),
       },
       annotations: { readOnlyHint: true },
     },
@@ -148,10 +157,11 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
         "publiée qu'après relecture par l'équipe. Textes modérés : pas de lien, de HTML ni de coordonnées. " +
         "Demande l'accord de l'utilisateur avant d'appeler ce tool. Nécessite un jeton.",
       inputSchema: {
-        titre: z.string().min(3).max(LIMITES.titre).describe("Nom court de l'invention."),
+        // Longueurs vérifiées sans les espaces autour : c'est ce texte-là qui est enregistré (contraintes de la base).
+        titre: z.string().trim().min(3).max(LIMITES.titre).describe("Nom court de l'invention."),
         annee: z.number().int().min(2006).max(2046).describe("Année de l'invention, de 2006 à 2046."),
         salle: z.enum(SALLES).describe("Salle du musée où elle irait."),
-        texte: z.string().min(10).max(LIMITES.texte).describe("Explication courte et accessible : ce que c'est, pourquoi c'est une réussite."),
+        texte: z.string().trim().min(10).max(LIMITES.texte).describe("Explication courte et accessible : ce que c'est, pourquoi c'est une réussite."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
@@ -160,9 +170,10 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
         if (!champ.ok) return texte(champ.raison, true);
       }
       try {
-        const id = await (await depot()).ajouterProposition({ titre: titre.trim(), annee, salle_id: salle, texte: corps.trim() });
+        const id = await (await depot()).ajouterProposition({ titre, annee, salle_id: salle, texte: corps });
         return texte(`Proposition enregistrée (n° ${id}), en attente de modération : elle sera publiée après relecture par l'équipe du musée.`);
-      } catch {
+      } catch (erreur) {
+        noterPanne(erreur);
         return texte(INDISPONIBLE, true);
       }
     }),
@@ -177,9 +188,9 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
         "pour une durée et un public donnés, l'enregistre et renvoie son lien à ouvrir dans le navigateur. " +
         "Environ 2 minutes par invention. Nécessite un jeton.",
       inputSchema: {
-        theme: z.string().min(2).max(LIMITES.theme).describe("Salle (santé, climat, espace, numérique, sport, société) ou mot-clé."),
+        theme: z.string().trim().min(2).max(LIMITES.theme).describe("Salle (santé, climat, espace, numérique, sport, société) ou mot-clé."),
         duree_minutes: z.number().int().min(5).max(240).describe("Durée de la visite en minutes, de 5 à 240."),
-        public_vise: z.string().min(2).max(PUBLIC_MAX).describe("À qui s'adresse la visite, par exemple « collégien » ou « famille »."),
+        public_vise: z.string().trim().min(2).max(PUBLIC_MAX).describe("À qui s'adresse la visite, par exemple « collégien » ou « famille »."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
@@ -196,9 +207,9 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
       }
       try {
         const id = await (await depot()).ajouterVisite({
-          theme: theme.trim(),
+          theme,
           duree_minutes,
-          public_vise: public_vise.trim(),
+          public_vise,
           invention_ids: parcours.map((i) => i.id),
         });
         return texte({
@@ -206,7 +217,8 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
           duree_minutes,
           inventions: parcours.map(({ titre, annee, salle }) => ({ titre, annee, salle })),
         });
-      } catch {
+      } catch (erreur) {
+        noterPanne(erreur);
         return texte(INDISPONIBLE, true);
       }
     }),
