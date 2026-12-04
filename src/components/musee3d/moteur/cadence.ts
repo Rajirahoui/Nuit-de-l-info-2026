@@ -8,8 +8,11 @@ export const CIBLE_IPS = 30;
 const MARGE = 1.2;
 /** Une mesure par seconde. */
 const FENETRE_MS = 1000;
-/** Un trou plus long entre deux images (onglet caché, compilation d'un shader) n'est pas une saccade durable. */
-const TROU_MS = 250;
+/**
+ * Un trou plus long entre deux images (onglet caché) n'est pas une saccade durable. Une seconde : en dessous, une machine
+ * très lente (WebGL logiciel, 3 i/s) doit encore pouvoir baisser sa résolution ; une compilation isolée coûte au plus un palier.
+ */
+const TROU_MS = 1000;
 /** Écart entre deux résolutions (ratio de pixels du rendu). */
 const PAS = 0.25;
 /** Secondes confortables d'affilée avant de remonter d'un palier. */

@@ -1051,7 +1051,15 @@ describe("salles à la demande (?zones=1, #83)", () => {
     expect(rappels.ouvrir).toHaveBeenLastCalledWith("/boutique/342976");
   }, 60_000);
 
-  it("au toucher, c'est le mode par défaut, sans paramètre", async () => {
+  it("au toucher, sans ?zones=1 : toutes les salles et tous les modèles dès le démarrage (pas de salle vide en pleine visite)", async () => {
+    const { conteneur } = await lancer((q) => q.includes("coarse"));
+    const total = Object.keys(manifeste.models).length;
+    expect(conteneur.querySelector<HTMLElement>(".musee3d")?.dataset.sallesPretes).toBeUndefined();
+    expect(conteneur.querySelector("#loader-text")?.textContent).toBe(`Accrochage des tableaux… ${total} / ${total} modèles`);
+  }, 60_000);
+
+  it("au toucher, ?zones=1 garde les salles à la demande", async () => {
+    window.history.replaceState(null, "", "/?zones=1");
     const { conteneur } = await lancer((q) => q.includes("coarse"));
     expect(annonce(conteneur, "sallesPretes")).toEqual(["hall"]);
   }, 60_000);
@@ -1087,5 +1095,38 @@ describe("salles à la demande (?zones=1, #83)", () => {
     touche("KeyJ");
     const moi = conteneur.querySelector("#plan-map circle");
     expect([Number(moi?.getAttribute("cx")), Number(moi?.getAttribute("cy"))]).toEqual([expect.closeTo(-16, 5), expect.closeTo(-7.6, 5)]);
+  }, 60_000);
+
+  it("un autre déplacement avant la fin de la salle attendue l'emporte : la salle finie ne ramène pas en arrière", async () => {
+    // la boutique attend un modèle lent (la pagaie) : elle ne se termine que sur demande
+    const fetchDuTest = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string) => {
+      const reponse = await fetchDuTest(url);
+      if (!url.endsWith("manifest.json")) return reponse;
+      const m = await reponse.json();
+      return { ok: true, json: async () => ({ ...m, models: { ...m.models, paddle: { ...m.models.paddle, path: "models/tardif/paddle.glb" } } }) };
+    });
+    const { conteneur, musee } = await lancerALaDemande();
+    const ou = () => {
+      touche("KeyJ");
+      const moi = conteneur.querySelector("#plan-map circle");
+      const position = [Number(moi?.getAttribute("cx")), Number(moi?.getAttribute("cy"))];
+      touche("Escape");
+      return position;
+    };
+    // ?voir= vers un produit de la boutique, pas encore construite : on entre dans la boutique, elle se construit
+    expect(musee.allerA("sac")).toBe(true);
+    await images(30);
+    expect(conteneur.querySelector("#room-name")?.textContent).toBe("Boutique · salle Sport");
+    expect(annonce(conteneur, "sallesPretes")).not.toContain("boutique");
+    expect(etat.finirModeleLent).not.toBeNull();
+    // on demande la salle des défis, puis la boutique se termine alors qu'on y est encore
+    await clic(conteneur.querySelector('[data-room="defis"]'));
+    await act(async () => { etat.finirModeleLent?.(); await vider(); });
+    await vi.waitFor(() => expect(annonce(conteneur, "sallesPretes")).toContain("boutique"));
+    await images(40);
+    // on arrive à l'entrée de la salle des défis, pas devant le sac
+    expect(ou()).toEqual([expect.closeTo(-11.6, 1), expect.closeTo(-4, 1)]);
+    expect(conteneur.querySelector("#room-name")?.textContent).toBe("Salle des défis");
   }, 60_000);
 });

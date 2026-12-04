@@ -45,6 +45,13 @@ describe("cadence du musée 3D (#83)", () => {
     expect(ratios(tourner(cadence, 50, 3020, 8000)).every((r) => r === 0.75)).toBe(true);
   });
 
+  it("à 3 images par seconde (une image toutes les 333 ms, WebGL logiciel), baisse quand même la résolution", () => {
+    const mesures = tourner(creerCadence({ ratioMax: 1.5, ratioMin: 0.75 }), 3, 0, 4000);
+    expect(mesures.length).toBeGreaterThanOrEqual(3);
+    expect(mesures.every((m) => m.ips === 3)).toBe(true);
+    expect(ratios(mesures).slice(0, 3)).toEqual([1.25, 1, 0.75]);
+  });
+
   it("une pause (onglet caché, compilation d'un shader) ne compte pas comme une saccade", () => {
     const cadence = creerCadence({ ratioMax: 1.5, ratioMin: 0.75 });
     const avant = tourner(cadence, 50, 0, 500);
