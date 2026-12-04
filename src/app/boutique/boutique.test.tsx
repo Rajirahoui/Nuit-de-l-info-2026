@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { CHAUSSETTES, VELO, trouverProduit } from "../../lib/boutique/produits";
+import { CHAUSSETTES, VELO, listerProduits, trouverProduit } from "../../lib/boutique/produits";
 import { FicheSimple } from "./[id]/fiche-simple";
 import { FicheTechnique } from "./[id]/fiche-technique";
 import Boutique from "./page";
@@ -19,8 +19,20 @@ describe("page boutique", () => {
 
   it("donne le prix « à partir de » et la note de chaque produit", () => {
     const html = renderToStaticMarkup(<Boutique />);
-    expect(html).toMatch(/<p>À partir de 3,79\s€ · 4,8 \/ 5<\/p>/);
-    expect(html).toMatch(/<p>À partir de 1\s149,99\s€ · 4,5 \/ 5<\/p>/);
+    expect(html).toMatch(/<p[^>]*>À partir de 3,79\s€ · 4,8 \/ 5<\/p>/);
+    expect(html).toMatch(/<p[^>]*>À partir de 1\s149,99\s€ · 4,5 \/ 5<\/p>/);
+  });
+
+  it("montre la photo de chaque produit, décorative : le nom suit dans la carte", () => {
+    const html = renderToStaticMarkup(<Boutique />);
+    const photos = html.match(/<img [^>]*>/g) ?? [];
+    // Une photo par produit qui en a une : la liste suit le catalogue, quel que soit le nombre de produits.
+    expect(photos).toHaveLength(listerProduits().filter((p) => p.models.some((m) => m.image)).length);
+    expect(photos.length).toBeGreaterThanOrEqual(2);
+    for (const photo of photos) {
+      expect(photo).toContain('alt=""');
+      expect(photo).toMatch(/src="https:\/\/contents\.mediadecathlon\.com\//);
+    }
   });
 });
 

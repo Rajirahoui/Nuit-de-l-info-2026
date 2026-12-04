@@ -10,24 +10,26 @@ type Props = {
   action: (etat: Etat, formulaire: FormData) => Promise<Etat>;
 };
 
-const CHAMP = 'w-full rounded border border-current/40 bg-transparent px-3 py-2';
+// Bordure grise de la maquette (--muted) : contraste ≥ 3:1 sur le blanc de la carte ; 44 px de haut au doigt.
+const CHAMP = 'min-h-11 w-full rounded-lg border border-muted bg-white px-3 py-2 text-base font-normal text-ink';
+const ETIQUETTE = 'flex flex-col gap-1.5 text-sm font-semibold';
 
 export function Formulaire({ titre, bouton, nouveau = false, action }: Props) {
   const [etat, envoyer, enCours] = useActionState(action, { message: '' });
   return (
-    <form action={envoyer} className="flex flex-1 flex-col gap-4">
-      <h2 className="text-xl font-semibold">{titre}</h2>
+    <form action={envoyer} className="carte w-full flex-1 gap-4">
+      <h2 className="text-[22px] font-semibold">{titre}</h2>
       {nouveau && (
-        <label>
+        <label className={ETIQUETTE}>
           Pseudo
           <input className={CHAMP} name="pseudo" autoComplete="nickname" required minLength={2} maxLength={30} />
         </label>
       )}
-      <label>
+      <label className={ETIQUETTE}>
         E-mail
         <input className={CHAMP} name="email" type="email" autoComplete="email" required />
       </label>
-      <label>
+      <label className={ETIQUETTE}>
         Mot de passe{nouveau && ' (8 caractères minimum)'}
         <input
           className={CHAMP}
@@ -39,7 +41,7 @@ export function Formulaire({ titre, bouton, nouveau = false, action }: Props) {
         />
       </label>
       <p role="status">{etat.message}</p>
-      <button type="submit" className="rounded bg-foreground px-4 py-2 text-background disabled:opacity-60" disabled={enCours}>
+      <button type="submit" className="bouton bouton-nuit self-start" disabled={enCours}>
         {enCours ? 'Un instant…' : bouton}
       </button>
     </form>
