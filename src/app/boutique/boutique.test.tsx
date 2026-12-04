@@ -31,7 +31,8 @@ describe("page boutique", () => {
     expect(photos.length).toBeGreaterThanOrEqual(2);
     for (const photo of photos) {
       expect(photo).toContain('alt=""');
-      expect(photo).toMatch(/src="https:\/\/contents\.mediadecathlon\.com\//);
+      // Photo Decathlon du jeu de données, ou photo créditée du musée pour une fiche d'exemple (#121).
+      expect(photo).toMatch(/src="(https:\/\/contents\.mediadecathlon\.com\/|\/musee3d\/img\/photos\/(sac|tente|ballon|gourde)\.jpg")/);
     }
   });
 });
