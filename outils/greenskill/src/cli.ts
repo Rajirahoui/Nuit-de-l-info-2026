@@ -9,7 +9,7 @@ type Contrat = typeof import("./contrat");
 
 // Import par URL : Node charge le .ts directement, TypeScript garde les types ci-dessus.
 const { analyser } = (await import(new URL("./analyse.ts", import.meta.url).href)) as Analyse;
-const { doitAnalyser, versContrat } = (await import(new URL("./contrat.ts", import.meta.url).href)) as Contrat;
+const { doitAnalyser, estIgnoree, versContrat } = (await import(new URL("./contrat.ts", import.meta.url).href)) as Contrat;
 
 function lister(dossier: string, racine: string): string[] {
   return readdirSync(dossier, { withFileTypes: true }).flatMap((e) => {
@@ -30,7 +30,8 @@ const fichiers = (dossiers.length ? dossiers : ["src"])
   .sort()
   .map((chemin) => ({ chemin, contenu: readFileSync(join(racine, chemin), "utf8").replaceAll("\r\n", "\n") }));
 
-const resultat = versContrat(analyser(fichiers), new Date().toISOString());
+const ignoree = estIgnoree(join(racine, ".greenskill", "statuts.json"));
+const resultat = versContrat(analyser(fichiers, ignoree), new Date().toISOString());
 
 if (json) {
   process.stdout.write(JSON.stringify(resultat, null, 2) + "\n");

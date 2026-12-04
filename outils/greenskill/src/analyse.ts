@@ -59,7 +59,8 @@ function profondeur(ligne: string): number {
   return d;
 }
 
-export function analyser(fichiers: Fichier[]): Rapport {
+// « ignoree » : détections jugées fausses (statut du skill) ; listées, mais hors du score.
+export function analyser(fichiers: Fichier[], ignoree: (d: Detection) => boolean = () => false): Rapport {
   const detections: Detection[] = [];
 
   for (const { chemin, contenu } of fichiers) {
@@ -158,7 +159,7 @@ export function analyser(fichiers: Fichier[]): Rapport {
   }
 
   const regroupees = regrouper(detections);
-  const score = calculerScore(regroupees);
+  const score = calculerScore(regroupees.filter((d) => !ignoree(d)));
   return { detections: regroupees, score, note: noter(score) };
 }
 
