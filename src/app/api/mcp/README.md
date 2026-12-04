@@ -1,9 +1,9 @@
 # Brancher un assistant IA au musée (MCP)
 
-Le musée 2006-2046 a un serveur MCP. Un assistant (Claude Desktop, Claude Code) peut y chercher une invention, lire sa fiche, proposer une invention et composer une visite.
+Le musée 2006-2046 a un serveur MCP. Un assistant (Claude Desktop, Claude Code) peut y chercher une invention, lire sa fiche (avec son lien sur le site), démasquer un bobard, proposer une invention et composer une visite.
 
 - **Adresse :** `https://ndli.maxdevtech.fr/api/mcp` (transport HTTP)
-- **Lecture** (`chercher_invention`, `consulter_fiche`) : ouverte à tous, sans jeton.
+- **Lecture** (`chercher_invention`, `consulter_fiche`, `demasquer_bobard`) : ouverte à tous, sans jeton. Essaie : « Est-ce que la téléportation est au musée ? »
 - **Écriture** (`proposer_invention`, `composer_visite`) : jeton obligatoire. Demande-le à l'équipe du musée.
 
 ## Claude Code, en 3 étapes
