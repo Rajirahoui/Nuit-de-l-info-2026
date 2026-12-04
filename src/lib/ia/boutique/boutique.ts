@@ -8,13 +8,14 @@ import { MAX_TEXTE_VISITEUR, type DemandeIA, type ResultatIA } from "../claude";
 
 export type Niveau = "debutant" | "confirme";
 /** Ce dont l'IA a besoin d'un produit du JSON Decathlon (#24) : à construire depuis la fiche. */
-export type FicheProduit = { nom: string; texte: string };
+export type FicheProduit = { nom: string; texte: string; composants?: string };
 export type Avis = { note: number; texte: string };
 export type Source = "ia" | "repli";
 
 export type Demandeur = (demande: DemandeIA) => Promise<ResultatIA>;
 
-const TEXTE_IA_MAX = 800;
+/** Débutant : un texte court ; confirmé : environ 200 mots qui citent les composants (#100). */
+const TEXTE_IA_MAX: Record<Niveau, number> = { debutant: 800, confirme: 1800 };
 const AVIS_TEXTE_MAX = 200;
 
 const CONSIGNES: Record<Niveau, string> = {
@@ -22,12 +23,14 @@ const CONSIGNES: Record<Niveau, string> = {
     "Tu réécris la fiche d'un article de sport pour un visiteur débutant : des mots simples, à quoi il sert, " +
     "pour qui, ce qu'il apporte au quotidien. Pas de jargon technique non expliqué.",
   confirme:
-    "Tu réécris la fiche d'un article de sport pour un visiteur confirmé : les caractéristiques techniques " +
-    "précises, ce qu'elles changent dans la pratique, les limites à connaître.",
+    "Tu réécris la fiche d'un article de sport pour un visiteur confirmé, qui s'y connaît : cite les composants " +
+    "fournis et leurs caractéristiques techniques précises, ce qu'elles changent dans la pratique, les limites à connaître.",
 };
 
+const LONGUEUR: Record<Niveau, string> = { debutant: " 80 mots au plus,", confirme: " Environ 200 mots," };
+
 const REGLES_TEXTE =
-  " 80 mots au plus, en français, en texte simple sans Markdown (le texte est affiché tel quel et lu par les " +
+  " en français, en texte simple sans Markdown (le texte est affiché tel quel et lu par les " +
   "lecteurs d'écran). N'invente aucune caractéristique absente de la fiche.";
 
 async function demanderSansPanne(demander: Demandeur | null, demande: DemandeIA): Promise<string | undefined> {
@@ -44,9 +47,10 @@ function phrases(texte: string): string[] {
   return texte.trim().split(/(?<=[.!?])\s+/);
 }
 
-/** Repli : les deux premières phrases pour un débutant, la fiche entière pour un confirmé. */
+/** Repli : les deux premières phrases pour un débutant, la fiche entière et ses composants pour un confirmé. */
 function texteDeRepli(fiche: FicheProduit, niveau: Niveau): string {
-  return niveau === "debutant" ? phrases(fiche.texte).slice(0, 2).join(" ") : fiche.texte;
+  if (niveau === "debutant") return phrases(fiche.texte).slice(0, 2).join(" ");
+  return fiche.composants ? `${fiche.texte} Composants : ${fiche.composants}` : fiche.texte;
 }
 
 export async function adapterTexte(
@@ -55,12 +59,13 @@ export async function adapterTexte(
   demander: Demandeur | null,
 ): Promise<{ texte: string; source: Source }> {
   // La fiche vient d'un tiers (JSON Decathlon) : elle part comme donnée, pas comme instruction.
+  const composants = niveau === "confirme" && fiche.composants ? `\nComposants : ${fiche.composants}` : "";
   const texte = await demanderSansPanne(demander, {
-    consigne: CONSIGNES[niveau] + REGLES_TEXTE,
+    consigne: CONSIGNES[niveau] + LONGUEUR[niveau] + REGLES_TEXTE,
     message: `Réécris la fiche du produit « ${fiche.nom} » pour ce niveau.`,
-    texteVisiteur: fiche.texte,
+    texteVisiteur: (fiche.texte + composants).slice(0, MAX_TEXTE_VISITEUR),
   });
-  if (!texte || texte.length > TEXTE_IA_MAX) return { texte: texteDeRepli(fiche, niveau), source: "repli" };
+  if (!texte || texte.length > TEXTE_IA_MAX[niveau]) return { texte: texteDeRepli(fiche, niveau), source: "repli" };
   return { texte, source: "ia" };
 }
 
@@ -111,9 +116,16 @@ function pluriel(n: number, mot: string): string {
   return `${n} ${mot}${n >= 2 ? "s" : ""}`;
 }
 
-/** Repli : les avis les plus détaillés d'abord, et un résumé chiffré. */
-function triDeRepli(avis: Avis[]): { avis: Avis[]; resume: string } {
-  const tries = [...avis].sort((a, b) => b.texte.length - a.texte.length);
+/** Ce qui compte pour chaque niveau dans un avis (#100). */
+const AVIS_SELON_NIVEAU: Record<Niveau, string> = {
+  debutant: " Le lecteur débute : privilégie les avis sur la prise en main, le confort et la facilité d'usage.",
+  confirme: " Le lecteur s'y connaît : privilégie les avis techniques (composants, durabilité, performances, défauts précis).",
+};
+
+/** Repli : pour un débutant, les mieux notés d'abord ; sinon les plus détaillés d'abord. Et un résumé chiffré. */
+function triDeRepli(avis: Avis[], niveau?: Niveau): { avis: Avis[]; resume: string } {
+  const detail = (a: Avis, b: Avis) => b.texte.length - a.texte.length;
+  const tries = [...avis].sort(niveau === "debutant" ? (a, b) => b.note - a.note || detail(a, b) : detail);
   const moyenne = (avis.reduce((s, a) => s + a.note, 0) / avis.length).toFixed(1).replace(".", ",");
   const positifs = avis.filter((a) => a.note >= 4).length;
   const negatifs = avis.filter((a) => a.note <= 2).length;
@@ -129,15 +141,16 @@ function triDeRepli(avis: Avis[]): { avis: Avis[]; resume: string } {
 export async function trierAvis(
   avis: Avis[],
   demander: Demandeur | null,
+  niveau?: Niveau,
 ): Promise<{ avis: Avis[]; resume: string; source: Source }> {
   if (avis.length === 0) return { avis: [], resume: "Pas encore d'avis.", source: "repli" };
   // Les avis sont écrits par des clients : ils partent balisés comme donnée (texteVisiteur).
   const reponse = await demanderSansPanne(demander, {
-    consigne: CONSIGNE_AVIS,
+    consigne: CONSIGNE_AVIS + (niveau ? AVIS_SELON_NIVEAU[niveau] : ""),
     message: "Trie ces avis et résume-les.",
     texteVisiteur: avisPourIA(avis),
   });
   const tri = reponse === undefined ? undefined : schemaTri.safeParse(extraireJson(reponse));
-  if (!tri?.success) return { ...triDeRepli(avis), source: "repli" };
+  if (!tri?.success) return { ...triDeRepli(avis, niveau), source: "repli" };
   return { avis: appliquerOrdre(avis, tri.data.ordre), resume: tri.data.resume, source: "ia" };
 }
