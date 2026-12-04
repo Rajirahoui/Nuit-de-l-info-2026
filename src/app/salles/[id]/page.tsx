@@ -27,26 +27,30 @@ export default async function PageSalle({ params }: Props) {
   if (!salle) notFound();
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-6 py-12">
-      <FilAriane etapes={[{ href: '/salles', libelle: 'Salles' }]} ici={salle.nom} />
-      <h1 className="text-3xl font-semibold tracking-tight">{salle.nom}</h1>
-      <p className="text-lg">{salle.accroche}</p>
-      <p>{salle.texte}</p>
-      <ul className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+    <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-8 px-5 py-10 sm:px-6 sm:py-14">
+      <div className="flex flex-col gap-3">
+        <div className="text-muted">
+          <FilAriane etapes={[{ href: '/salles', libelle: 'Salles' }]} ici={salle.nom} />
+        </div>
+        <p className="surtitre">Salle</p>
+        <h1 className="titre-page">{salle.nom}</h1>
+        <p className="chapeau">{salle.accroche}</p>
+        <p className="max-w-[62ch] leading-relaxed text-[#44403C]">{salle.texte}</p>
+      </div>
+      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {inventionsDeSalle(salle.id).map((i) => (
-          <li key={i.id} className={`rounded border-2 p-4 ${BORDURE[i.grade]}`}>
-            <p className="text-sm">
-              {i.annee} · {i.grade}
-            </p>
-            <h2 className="font-semibold">
-              <Link className="underline" href={`/inventions/${i.id}`}>
-                {i.titre}
-              </Link>
-            </h2>
+          <li key={i.id}>
+            <Link className={`carte carte-lien border-2 ${BORDURE[i.grade]}`} href={`/inventions/${i.id}`}>
+              <p className="flex flex-wrap gap-2">
+                <span className="puce">{i.annee}</span>
+                <span className="puce">{i.grade}</span>
+              </p>
+              <h2 className="text-xl font-semibold">{i.titre}</h2>
+            </Link>
           </li>
         ))}
       </ul>
-      <Link href="/casino" className="self-start underline">
+      <Link href="/casino" className="bouton bouton-clair self-start">
         Tenter sa chance au casino des inventions
       </Link>
     </main>
