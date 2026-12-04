@@ -35,14 +35,12 @@ describe("fiche produit (page)", () => {
   });
 
   it("caméléon : choisit le gabarit d'après le produit, et propose sa carte sport", async () => {
-    // Les blocs de la fiche sont rangés dans <FicheAuNiveau> (#100), sous le fil d'Ariane.
-    const blocs = async (id: string) => {
-      const page: ReactElement<{ children: ReactNode }> = await FicheProduit(params(id));
-      const fiche = Children.toArray(page.props.children)
-        .filter((bloc): bloc is ReactElement<{ children: ReactNode }> => isValidElement(bloc))
-        .find((bloc) => bloc.type === FicheAuNiveau)!;
-      return Children.toArray(fiche.props.children).filter(isValidElement).map((bloc) => bloc.type);
-    };
+    // Les blocs de la fiche sont rangés dans <FicheAuNiveau> (#100), lui-même dans le moule du gabarit (#99).
+    type Bloc = ReactElement<{ children?: ReactNode }>;
+    const enfants = (bloc: Bloc) => Children.toArray(bloc.props.children).filter((e): e is Bloc => isValidElement(e));
+    const trouver = (bloc: Bloc): Bloc | undefined =>
+      bloc.type === FicheAuNiveau ? bloc : enfants(bloc).map(trouver).find((trouve) => trouve !== undefined);
+    const blocs = async (id: string) => enfants(trouver(await FicheProduit(params(id)))!).map((bloc) => bloc.type);
     const chaussettes = await blocs(CHAUSSETTES);
     expect(chaussettes).toContain(FicheSimple);
     expect(chaussettes).not.toContain(FicheTechnique);
@@ -96,5 +94,25 @@ describe("données Decathlon fidèles (#97)", () => {
     const html = renderToStaticMarkup(<FicheSimple produit={trouverProduit(CHAUSSETTES)!} />);
     expect(html).toMatch(/À partir de <strong[^>]*>3,79/);
     expect(html).toMatch(/Épuisé/);
+  });
+});
+
+describe("un thème par gabarit (#99)", () => {
+  type Noeud = { props?: { "data-moule"?: string; className?: string; children?: unknown } };
+  function chercherMoule(noeud: unknown): Noeud["props"] | undefined {
+    if (!noeud || typeof noeud !== "object") return undefined;
+    if (Array.isArray(noeud)) return noeud.map(chercherMoule).find(Boolean);
+    const props = (noeud as Noeud).props;
+    if (props?.["data-moule"]) return props;
+    return chercherMoule(props?.children);
+  }
+
+  it("habille les chaussettes en quotidien et le vélo en technique", async () => {
+    const simple = chercherMoule(await FicheProduit(params(CHAUSSETTES)));
+    const technique = chercherMoule(await FicheProduit(params(VELO)));
+    expect(simple?.["data-moule"]).toBe("simple");
+    expect(simple?.className).toContain("moule-quotidien");
+    expect(technique?.["data-moule"]).toBe("technique");
+    expect(technique?.className).toContain("moule-technique");
   });
 });

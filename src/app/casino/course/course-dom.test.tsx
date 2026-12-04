@@ -227,6 +227,15 @@ describe("écran de la course", () => {
     expect(bouton(/lancer/i)).toBeDefined();
   });
 
+  it("explique la double mise : la carte n'est plus là (erreur renvoyée par le serveur)", async () => {
+    courir.mockResolvedValue({ ok: false, code: "carte_absente" });
+    await monter();
+    await cliquer(conteneur.querySelector('input[value="dart"]')!);
+    await cliquer(bouton(/lancer/i));
+    expect(conteneur.querySelector('[role="alert"]')?.textContent).toMatch(/plus cette carte/i);
+    expect(commentaireDuCroupier).not.toHaveBeenCalled();
+  });
+
   it("dit que le croupier ne répond pas, sans planter, si l'action échoue", async () => {
     indiceDuCroupier.mockRejectedValue(new Error("réseau"));
     await monter();
