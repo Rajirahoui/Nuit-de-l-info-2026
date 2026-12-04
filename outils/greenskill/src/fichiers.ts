@@ -32,5 +32,5 @@ export function listerFichiers(cibles: string[], racine: string, garder: Filtre)
     }
     return parcourir(absolu, racine, garder);
   });
-  return [...new Set(chemins)].sort();
+  return [...new Set(chemins)].sort((a, b) => a.localeCompare(b));
 }
