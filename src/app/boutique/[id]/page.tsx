@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { FilAriane } from '../../../components/a11y/fil-ariane';
 import { gabaritDe, listerProduits, trouverProduit } from '../../../lib/boutique/produits';
 import { carteSportDe } from '../../../lib/cartes/achat/carte-sport';
 import { AchatCarte } from './achat-carte';
@@ -32,12 +32,7 @@ export default async function FicheProduit({ params }: Props) {
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-6 py-12">
-      <nav aria-label="Fil d'Ariane" className="text-sm">
-        <Link href="/boutique" className="underline">
-          Boutique
-        </Link>{' '}
-        / {produit.natureLabel}
-      </nav>
+      <FilAriane etapes={[{ href: '/boutique', libelle: 'Boutique' }]} ici={produit.natureLabel} />
       <FicheAuNiveau>
         {gabaritDe(produit) === 'technique' ? <FicheTechnique produit={produit} /> : <FicheSimple produit={produit} />}
         {carte && <AchatCarte produitId={produit.supermodelId} carte={carte} />}

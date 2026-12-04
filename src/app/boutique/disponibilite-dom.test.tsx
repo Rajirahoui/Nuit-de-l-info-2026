@@ -52,6 +52,27 @@ it("laisse choisir un lot, grise le lot épuisé et change la photo", async () =
   expect(annonce(page)).toBe("En stock dans 266 magasins, livraison sous 48 h.");
 });
 
+it("marque les pastilles de couleur comme décor : la lecture épurée les retire, le nom de la couleur reste écrit", async () => {
+  const page = await monter(<ChoixLot lots={lotsDe(chaussettes)} />);
+  const pastilles = page.querySelectorAll("[data-decoratif]");
+  expect(pastilles).toHaveLength(4);
+  for (const p of pastilles) expect(p.getAttribute("aria-hidden")).toBe("true");
+  expect(page.textContent).toContain("Lot de 3, blanc ultra");
+});
+
+it("n'affiche ni liste ni annonce de stock pour un modèle sans aucune taille", async () => {
+  const page = await monter(<ChoixTaille tailles={[]} />);
+  expect(page.innerHTML).toBe("");
+});
+
+it("garde la fiche debout quand le seul lot n'a aucune taille : épuisé, sans choix de taille", async () => {
+  const sansTaille = { ...chaussettes, models: [{ ...chaussettes.models[2], skus: [] }] };
+  const page = await monter(<ChoixLot lots={lotsDe(sansTaille)} />);
+  expect(page.textContent).toContain("Épuisé");
+  expect(page.querySelector("select")).toBeNull();
+  expect(page.querySelector('input[type="radio"]')!.hasAttribute("disabled")).toBe(true);
+});
+
 it("montre une photo et le stock sur les deux fiches", async () => {
   for (const fiche of [<FicheTechnique key="v" produit={velo} />, <FicheSimple key="c" produit={chaussettes} />]) {
     const page = await monter(fiche);

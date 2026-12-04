@@ -4,8 +4,10 @@ import { avisTries } from '../../../lib/ia/boutique/actions';
 import type { Avis, Source } from '../../../lib/ia/boutique/boutique';
 import { SelonNiveau } from './contexte-niveau';
 
+/** Cinq étoiles, pleines pour la note : une note hors de 0 à 5, ou à virgule, est ramenée à l'entier le plus proche. */
 function etoiles(note: number): string {
-  return '★'.repeat(note) + '☆'.repeat(5 - note);
+  const pleines = Math.min(5, Math.max(0, Math.round(note)));
+  return '★'.repeat(pleines) + '☆'.repeat(5 - pleines);
 }
 
 const TRI_DE_REPLI = {
