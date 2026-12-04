@@ -28,6 +28,11 @@ describe("fiche produit (page)", () => {
     await expect(FicheProduit(params("inconnu"))).rejects.toThrow();
     expect((await FicheProduit(params(VELO))).type).toBe("main");
   });
+
+  it("propose de voir le produit dans le musée 3D (#78)", async () => {
+    const [navigation] = (await FicheProduit(params(VELO))).props.children;
+    expect(renderToStaticMarkup(navigation)).toMatch(/href="\/\?voir=342976"[^>]*>Voir dans le musée</);
+  });
 });
 
 describe("avis triés", () => {

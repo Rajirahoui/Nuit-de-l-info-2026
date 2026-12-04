@@ -334,6 +334,23 @@ describe("moteur du musée 3D", () => {
     expect(cadres.filter((c) => !musee.allerA(c.id))).toEqual([]);
   }, 60_000);
 
+  it("accroche les inventions Sport dans la boutique et ouvre la fiche des 2 vrais produits (#78)", async () => {
+    const { musee, rappels } = await lancer();
+    const { cadres, objets } = PLAN.zones.boutique;
+    const produits = objets.filter((o) => o.type === "produit");
+    expect([cadres.length, produits.length]).toEqual([5, 2]);
+    expect([...cadres, ...produits].filter((e) => !musee.allerA(e.id))).toEqual([]);
+    const viser = async (x: number, z: number, yaw: number, pitch: number) => {
+      cam(x, z, yaw, pitch);
+      await images(4);
+      touche("KeyR");
+      return rappels.ouvrir.mock.lastCall?.[0];
+    };
+    expect(await viser(24.5, -6.55, -Math.PI / 2, 0)).toBe("/boutique/342976"); // étiquette des vélos
+    expect(await viser(24.5, -6.94, -Math.PI / 2, -0.5)).toBe("/boutique/342976"); // un vélo
+    expect(await viser(22.98, -4.4, 0, -0.55)).toBe("/boutique/300219"); // bac de chaussettes
+  }, 60_000);
+
   it("s'arrête proprement : plus de boucle ni d'écouteurs", async () => {
     const { conteneur, musee } = await lancer();
     musee.arreter();

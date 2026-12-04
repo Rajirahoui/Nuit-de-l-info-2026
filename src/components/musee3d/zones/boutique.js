@@ -1,11 +1,14 @@
 // Zone du musée 3D : Boutique Decathlon (salle Sport, #78).
-// Portée de la maquette V10 ; la tâche indiquée la branche sur le plan du musée (plan/types.ts).
+// Portée de la maquette V10 ; les cadres et les 2 vrais produits viennent du plan du musée (plan/types.ts).
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import * as THREE from "three";
+import { accrocherCadres } from "./accrocher.js";
 
 /** Construit la zone dans la scène ; reçoit le moteur commun (`Atelier`), rend ce que la boucle anime. */
 export async function construire(a) {
-  const { LOGO_W, M, V, add, byId, canvas, ceiling, clickables, extraCircles, extraRects, floor, logoCanvas, markClick, model, normalFrom, place, plant, productTag, rng, scene, sign, strip, tex, textCanvas, wall } = a;
+  const { LOGO_W, M, V, add, canvas, ceiling, extraCircles, extraRects, floor, logoCanvas, markClick, model, normalFrom, place, plant, productTag, rng, scene, sign, standPoints, strip, tex, textCanvas, wall } = a;
+  const produit = (id, nom) => a.plan?.zones?.boutique?.objets?.find((e) => e.type === "produit" && e.id === id) ?? { type: "produit", id, nom };
+  const velo = produit("342976", "Vélo gravel"), chaussettes = produit("300219", "Chaussettes de sport");
   /* ===== BOUTIQUE SPORT V9 : vrai magasin de sport (18 × 14 m), gondoles, îlots, bacs à ballons, estrade camping, vélos, caisses ===== */
   {
     const SX1 = 10, SX2 = 28, SZ1 = -10, SZ2 = 4, SH2 = 5;
@@ -49,7 +52,7 @@ export async function construire(a) {
     // instanciation : un InstancedMesh par maillage du modèle (des centaines d'articles pour quelques appels de dessin)
     const INST = new Map();
     function inst(proto, key, x, y, z, ry = 0, s3 = 1, click = null) { if (!proto) return; if (!INST.has(key)) INST.set(key, { proto, list: [], click }); INST.get(key).list.push(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), V(s3, s3, s3))); }
-    function flushInst() { for (const [, e] of INST) { const root = e.proto; root.updateMatrixWorld(true); root.traverse((m) => { if (!m.isMesh) return; const local = m.matrixWorld.clone(); const im = new THREE.InstancedMesh(m.geometry, m.material, e.list.length); e.list.forEach((mx, i) => im.setMatrixAt(i, new THREE.Matrix4().multiplyMatrices(mx, local))); im.castShadow = true; im.receiveShadow = true; if (e.click) { im.userData.item = e.click; clickables.push(im); } scene.add(im); }); } }
+    function flushInst() { for (const [, e] of INST) { const root = e.proto; root.updateMatrixWorld(true); root.traverse((m) => { if (!m.isMesh) return; const local = m.matrixWorld.clone(); const im = new THREE.InstancedMesh(m.geometry, m.material, e.list.length); e.list.forEach((mx, i) => im.setMatrixAt(i, new THREE.Matrix4().multiplyMatrices(mx, local))); im.castShadow = true; im.receiveShadow = true; if (e.click) markClick(im, e.click); scene.add(im); }); } }
     const SIZE = new Map(), sizeOf = (o) => { if (!o) return V(0, 0, 0); if (!SIZE.has(o)) SIZE.set(o, new THREE.Box3().setFromObject(o, true).getSize(new THREE.Vector3())); return SIZE.get(o); };
     const fab = (c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.85, sheen: 0.6, sheenRoughness: 0.7, sheenColor: new THREE.Color("#FFFFFF") });
     // couche un modèle d'un quart de tour puis le repose au sol, centré
@@ -164,6 +167,8 @@ export async function construire(a) {
     // mur sud : Sports collectifs · Cycle
     wallBays(15.0, 6, SZ2 - 0.12, -1, "SPORTS COLLECTIFS", ["balls", "balls", "rackets", "balls", "balls", "rackets"]);
     wallBays(22.5, 4, SZ2 - 0.12, -1, "CYCLE", ["cycle", "cycle", "cycle", "cycle"]);
+    // les inventions de la salle Sport, au-dessus des sports collectifs (`stand` : vues depuis l'allée centrale)
+    accrocherCadres(a, "boutique", [0, 1, 2, 3, 4].map((i) => ["S", 15.75 + i * 1.5, SZ2, 3.4, 1.1, 0.85, { style: "black", noCartel: true, stand: 6.4 }]));
     // pagaies en éventail au-dessus du camping
     if (P9.paddle) [[18.9, 0.3], [19.2, 0], [19.5, -0.3]].forEach(([x, a]) => { const inner = P9.paddle.clone(); inner.rotation.x = Math.PI / 2; const g = new THREE.Group(); g.add(inner); g.rotation.z = Math.PI / 2 + a; g.position.set(x, 3.3, SZ1 + 0.135); scene.add(g); });
 
@@ -191,11 +196,21 @@ export async function construire(a) {
     }
     const binBalls = (p3, key, bx, bz, n, seed) => { const r5 = rng(seed); for (let k = 0; k < n; k++) { const a = r5() * Math.PI * 2, rr = Math.sqrt(r5()) * 0.3, lay2 = Math.floor(k / 7); inst(p3, key, bx + Math.cos(a) * rr, 0.05 + lay2 * 0.2 + r5() * 0.04, bz + Math.sin(a) * rr, r5() * 6, 1, "ballon"); } };
     [[15.6, 1.9], [16.9, 1.9]].forEach(([bx, bz], bi) => { wireBin(bx, bz, 0.45, 0.72); binBalls(bi ? P9.basketball || footballP : footballP, bi ? "b1" : "b0", bx, bz, 22, 90 + bi); });
-    // têtes d'îlot : bac de tapis de yoga roulés debout, bac de ballons de volley
+    // têtes d'îlot : bac de tapis de yoga roulés debout, bac de chaussettes
     wireBin(12.42, -6.6, 0.33, 0.42);
     if (P9.yoga_mat) { const yogaS = [P9.yoga_mat, recolor(P9.yoga_mat, "#6C5CE7"), recolor(P9.yoga_mat, "#2E86DE"), recolor(P9.yoga_mat, "#E8735A")]; [[0, 0], ...Array.from({ length: 6 }, (_, k) => [Math.cos(k * 1.047) * 0.2, Math.sin(k * 1.047) * 0.2])].forEach(([dx, dz], k) => inst(yogaS[k % 4], `yogaS${k % 4}`, 12.42 + dx, 0.03, -6.6 + dz, k)); }
-    if (P9.volleyball) { wireBin(22.98, -6.6, 0.45, 0.72); binBalls(P9.volleyball, "b2", 22.98, -6.6, 20, 97); }
-    productTag(byId.ballon, 16.25, 0.95, 1.3, 0);
+    wireBin(22.98, -6.6, 0.45, 0.72);
+    const sockP = (col, band) => {
+      const s = new THREE.Shape(); s.moveTo(-0.045, 0.36); s.lineTo(0.045, 0.36); s.lineTo(0.045, 0.12); s.quadraticCurveTo(0.05, 0.085, 0.09, 0.08); s.lineTo(0.15, 0.07); s.quadraticCurveTo(0.2, 0.06, 0.195, 0.025); s.quadraticCurveTo(0.185, 0, 0.15, 0); s.lineTo(0, 0); s.quadraticCurveTo(-0.05, 0, -0.045, 0.06);
+      const g = new THREE.Group(); g.add(place(new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.02, bevelSize: 0.01, bevelThickness: 0.012, bevelSegments: 3, curveSegments: 10 }), fab(col)), { position: V(0, 0.01, -0.01) }));
+      g.add(place(new THREE.Mesh(new RoundedBoxGeometry(0.114, 0.03, 0.048, 2, 0.01), fab(band)), { position: V(0, 0.32, 0) })); return g;
+    };
+    const socks = [sockP("#F4F4F1", BLUE), sockP("#1E2124", "#F4F4F1")];
+    for (let k = 0; k < 30; k++) { const an = k * 2.4, r = 0.06 + (k % 5) * 0.05; inst(socks[k % 2], `sock${k % 2}`, 22.98 + Math.cos(an) * r, k < 15 ? 0.05 : 0.46, -6.6 + Math.sin(an) * r, k * 1.7, 1, chaussettes); }
+    add(new THREE.Mesh(new THREE.BoxGeometry(1, 1.1, 0.03), pegMat), 22.98, 1.27, -6.62);
+    [-0.36, -0.06, 0.24].forEach((dx, k) => inst(socks[k % 2], `sock${k % 2}`, 22.98 + dx, 1.08, -6.57, 0, 1, chaussettes));
+    productTag(chaussettes, 22.98, 1.68, -6.59, 0, 0.96);
+    standPoints[chaussettes.id] = { x: 22.98, z: -4.4, yaw: 0 };
 
     // --- grande estrade camping en gazon synthétique : trois tentes montées, chaises, glacière ---
     { const x1 = 18.2, x2 = 27.6, z1 = -1.6, z2 = 1.9;
@@ -205,7 +220,6 @@ export async function construire(a) {
       if (P9.camping_chair) [[20.95, 1.3, 0.45], [24.45, 1.32, -0.5]].forEach(([x, z, r]) => { const o = P9.camping_chair.clone(); o.position.set(x, 0.16, z); o.rotation.y = r; scene.add(o); });
       if (P9.cooler_open) { const o = P9.cooler_open.clone(); o.position.set(23.55, 0.16, 1.45); o.rotation.y = -0.2; scene.add(o); }
       inst(sacks[0], "sack0", 18.75, 0.16, 1.45, 0.2); inst(sacks[2], "sack2", 18.98, 0.16, 1.6, 1.1); inst(tentBags[0], "tbag0", 25.2, 0.16, 1.55, 0.3);
-      productTag(byId.tente, 18.6, 0.45, 1.98, 0);
       [20.6, 25.0].forEach((x) => { const s = new THREE.SpotLight("#FFF2E0", 22, 9, 0.75, 0.6, 2); s.position.set(x, SH2 - 0.2, 0.3); s.target.position.set(x, 0, 0.1); scene.add(s, s.target); });
       extraRects.push([x1 - 0.1, z1 - 0.1, x2 + 0.1, z2 + 0.1]);
     }
@@ -215,7 +229,6 @@ export async function construire(a) {
       pod.add(place(new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.5, 48), M.white), { position: V(0, 0.25, 0) }));
       pod.add(place(new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.02, 8, 64), blueMat), { position: V(0, 0.5, 0), rotation: new THREE.Euler(Math.PI / 2, 0, 0) }));
       const hero = P9.backpack_trekking ? P9.backpack_trekking.clone() : null; if (hero) { hero.position.set(0, 0.5, 0); hero.rotation.y = -0.6; pod.add(hero); } markClick(pod, "sac");
-      productTag(byId.sac, 13.4, 0.42, -1.12, 0);
       const ps = new THREE.SpotLight("#FFF6EA", 16, 6, 0.4, 0.6, 2); ps.position.set(13.4, SH2 - 0.2, -1.0); ps.target.position.set(13.4, 0.8, -1.8); scene.add(ps, ps.target); extraCircles.push([13.4, -1.8, 0.8]); }
 
     // --- coin musculation : rack d'haltères et kettlebells ---
@@ -224,7 +237,8 @@ export async function construire(a) {
 
     // --- rayon vélo (mur est) : six vélos alignés, roue arrière dans le râtelier ---
     { const bk = [P9.bike_mtb, P9.bike_city]; add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 4.4), darkMetal), 27.62, 0.03, -6.55);
-      for (let k = 0; k < 6; k++) { const z = -8.5 + k * 0.78, p = bk[k % 2]; if (p) inst(p, k % 2 ? "bikeC" : "bikeM", 26.95, 0, z, Math.PI); add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.05), darkMetal), 27.66, 0.17, z + 0.07); }
+      for (let k = 0; k < 6; k++) { const z = -8.5 + k * 0.78, p = bk[k % 2]; if (p) inst(p, k % 2 ? "bikeC" : "bikeM", 26.95, 0, z, Math.PI, 1, velo); add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.05), darkMetal), 27.66, 0.17, z + 0.07); }
+      productTag(velo, SX2 - 0.14, 1.65, -6.55, -Math.PI / 2, 1.8); standPoints[velo.id] = { x: 24.5, z: -6.55, yaw: -Math.PI / 2 };
       extraRects.push([25.95, -9.0, 28, -4.1]); }
 
     // --- caisses près de l'entrée, paniers à roulettes ---
