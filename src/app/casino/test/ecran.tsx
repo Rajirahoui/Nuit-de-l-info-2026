@@ -2,13 +2,18 @@
 // Un seul endroit pour ce code : les fichiers de test sont comptés comme du code par l'analyse de duplication.
 import { act, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach } from "vitest";
+import { afterEach, vi } from "vitest";
+import { ARRETS_MS } from "../../../lib/jeux/machine-404/machine-404";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 afterEach(() => {
   document.body.innerHTML = "";
+  vi.useRealTimers();
 });
+
+/** Laisse les rouleaux d'une machine à sous s'arrêter. Le test doit avoir appelé `vi.useFakeTimers()`. */
+export const laisserTourner = () => act(async () => void vi.advanceTimersByTime(ARRETS_MS.at(-1)!));
 
 export type Ecran = {
   conteneur: HTMLDivElement;

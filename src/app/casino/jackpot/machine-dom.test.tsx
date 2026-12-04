@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Le hasard est fixé à une seule valeur pour les trois rouleaux : aucun test ne dépend du vrai hasard ni de l'ordre des appels.
 const tirage = vi.hoisted(() => ({ valeur: 0 }));
 vi.mock("../../../lib/jeux/hasard", () => ({ hasard: () => tirage.valeur }));
 
-import { afficher } from "../test/ecran";
+import { afficher, laisserTourner } from "../test/ecran";
 import { Machine } from "./machine";
 
 // Deux Communes de la salle Santé dans les années 2000, données dans le désordre : la visite les remet par année.
@@ -23,10 +23,13 @@ const hasardFixe = (valeur: number) => {
   tirage.valeur = valeur;
 };
 
+// Les rouleaux tournent puis s'arrêtent (minuteurs) : le temps est simulé.
+beforeEach(() => void vi.useFakeTimers());
+
 describe("machine du jackpot", () => {
   it("n'affiche aucun tirage avant le premier lancer", async () => {
     const ecran = await afficher(<Machine musee={musee} salles={salles} />);
-    expect(ecran.conteneur.querySelectorAll("p, li")).toHaveLength(0);
+    expect(ecran.conteneur.querySelector("[aria-live]")!.querySelectorAll("p, li")).toHaveLength(0);
     expect(ecran.conteneur.querySelector("[aria-live]")?.textContent).toBe("");
     expect(ecran.bouton("Tirer les rouleaux").disabled).toBe(false);
   });
@@ -35,6 +38,7 @@ describe("machine du jackpot", () => {
     hasardFixe(GAGNANT);
     const ecran = await afficher(<Machine musee={musee} salles={salles} />);
     await ecran.appuyer("Tirer les rouleaux");
+    await laisserTourner();
     expect(ecran.texte()).toContain("Santé · années 2000 · Commune");
     // Seul le résultat est annoncé aux lecteurs d'écran : le bouton n'est pas dans la zone annoncée.
     const annonce = ecran.conteneur.querySelector("[aria-live]")!;
@@ -49,13 +53,27 @@ describe("machine du jackpot", () => {
     hasardFixe(PERDANT);
     const ecran = await afficher(<Machine musee={musee} salles={salles} />);
     await ecran.appuyer("Tirer les rouleaux");
+    await laisserTourner();
     expect(ecran.texte()).toContain("numerique · années 2020 · Épique");
     expect(ecran.texte()).toContain("Pas de chance cette fois");
     expect(ecran.conteneur.querySelectorAll("li")).toHaveLength(0);
 
     hasardFixe(GAGNANT);
     await ecran.appuyer("Tirer les rouleaux");
+    await laisserTourner();
     expect(ecran.texte()).toContain("Jackpot ! Ta visite :");
     expect(ecran.texte()).not.toContain("Pas de chance");
+  });
+
+  it("les rouleaux tournent sans rien annoncer, puis s'arrêtent sur la salle, l'époque et le grade", async () => {
+    hasardFixe(GAGNANT);
+    const ecran = await afficher(<Machine musee={musee} salles={salles} />);
+    expect(ecran.texte()).toContain("SalleÉpoqueGrade");
+    await ecran.appuyer("Tirer les rouleaux");
+    expect(ecran.bouton("Ça tourne…").disabled).toBe(true);
+    expect(ecran.conteneur.querySelector("[aria-live]")?.textContent).toBe("");
+    await laisserTourner();
+    expect(ecran.texte()).toContain("Santéannées 2000Commune");
+    expect(ecran.bouton("Tirer les rouleaux").disabled).toBe(false);
   });
 });

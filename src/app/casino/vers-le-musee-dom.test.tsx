@@ -21,6 +21,7 @@ import { carteDeJackpot, jackpot, tirerRouleaux } from "../../lib/jeux/jackpot/j
 import { Table } from "./blackjack/table";
 import { Jeu } from "./bluff/jeu";
 import { Machine } from "./jackpot/machine";
+import { laisserTourner } from "./test/ecran";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -45,11 +46,13 @@ it("le blackjack mène à la fiche de chaque carte posée", async () => {
 });
 
 it("le jackpot mène aux fiches de la visite gagnée", async () => {
+  vi.useFakeTimers();
   const musee = chercher({}).map(carteDeJackpot);
   const chance = Array.from({ length: 100 }, (_, i) => i / 100).find((h) => jackpot(musee, tirerRouleaux(() => h)).gagnant)!;
   tirage.valeur = chance;
   await monter(<Machine musee={musee} salles={listerSalles()} />);
   await cliquer("Tirer les rouleaux");
+  await laisserTourner();
   expect(fiches()).toEqual(jackpot(musee, tirerRouleaux(() => chance)).visite.map((i) => `/inventions/${i.id}`));
   expect(fiches()).not.toHaveLength(0);
 });
