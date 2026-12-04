@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Fraunces, Inter } from "next/font/google";
 import { LienEvitement } from "../components/a11y/panneau";
 import { Entete, Pied } from "../components/entete";
 import "./globals.css";
 
-// Une seule police téléchargée : Geist_Mono n'était utilisée par aucune page (GreenSkill #30).
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Polices de la maquette : Fraunces pour les titres, Inter pour le texte.
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
   subsets: ["latin"],
+  weight: ["600", "700"],
+});
+
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -19,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
-      className={`${geistSans.variable} h-full antialiased`}
+      className={`${fraunces.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {/* Mise en page commune (#15) : lien d'évitement et panneau d'accessibilité de #34. */}

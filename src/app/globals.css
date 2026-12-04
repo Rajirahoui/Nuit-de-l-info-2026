@@ -1,26 +1,41 @@
 @import "tailwindcss";
 
+/* Palette et polices de la maquette (#80). Les pages 2D sont sur papier clair. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #1C1917;
+  --night: #1E1B4B;
+  --gold: #F5B301;
+  --paper: #FAFAF9;
+  --line: #E7E5E4;
+  --muted: #57534E;
+
+  --display: var(--font-fraunces), Georgia, serif;
+  --text: var(--font-inter), Arial, Helvetica, sans-serif;
+
+  --background: var(--paper);
+  --foreground: var(--ink);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-ink: var(--ink);
+  --color-night: var(--night);
+  --color-gold: var(--gold);
+  --color-paper: var(--paper);
+  --color-line: var(--line);
+  --color-muted: var(--muted);
+  --font-sans: var(--text);
+  --font-display: var(--display);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--text);
+}
+
+h1, h2, h3 {
+  font-family: var(--display);
 }
