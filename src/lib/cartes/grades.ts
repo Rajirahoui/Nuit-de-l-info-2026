@@ -27,5 +27,14 @@ export const BORDURE: Record<Grade, string> = {
   Rare: 'border-sky-500',
   Épique: 'border-violet-500',
   Légendaire: 'border-amber-500',
-  Mythique: 'border-rose-500',
+  Mythique: 'border-night',
+};
+
+/** Pastille du grade, aux couleurs de la maquette : fond et texte (classes Tailwind). */
+export const PASTILLE: Record<Grade, string> = {
+  Commune: 'bg-[#F5F5F4] text-[#44403C]',
+  Rare: 'bg-[#DBEAFE] text-[#1E40AF]',
+  Épique: 'bg-[#EDE9FE] text-[#5B21B6]',
+  Légendaire: 'bg-[#FEF3C7] text-[#92400E]',
+  Mythique: 'bg-night text-gold',
 };
