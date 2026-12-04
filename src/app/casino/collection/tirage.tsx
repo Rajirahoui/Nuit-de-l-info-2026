@@ -1,15 +1,26 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { jouer } from '../../../lib/sons/sons';
 import { tirer } from './actions';
-import { duree } from './cartes';
+// ./temps, pas ./cartes : le bouton n'embarque pas le musée (GreenSkill #30).
+import { duree } from './temps';
+
+/** Ce qu'affiche le bouton : le tirage en cours, sinon l'attente restante, sinon l'invitation à tirer. */
+function libelle(enCours: boolean, reste: number): string {
+  if (enCours) return 'Tirage…';
+  return reste > 0 ? `Prochaine carte dans ${duree(reste)}` : 'Tirer ma carte gratuite';
+}
 
 function Bouton({ secondes, enCours }: { secondes: number; enCours: boolean }) {
   const [reste, setReste] = useState(secondes);
+  // L'échéance est fixée une seule fois pour ces `secondes`. Quand la page est cachée puis réaffichée (navigation),
+  // l'effet repart : sans cette mémoire, le compte à rebours repartait du début au lieu de reprendre où il en est.
+  const echeance = useRef<{ secondes: number; fin: number } | null>(null);
   useEffect(() => {
     if (secondes === 0) return;
-    const fin = Date.now() + secondes * 1000;
+    if (echeance.current?.secondes !== secondes) echeance.current = { secondes, fin: Date.now() + secondes * 1000 };
+    const { fin } = echeance.current;
     const minuteur = setInterval(() => {
       const r = Math.max(0, Math.ceil((fin - Date.now()) / 1000));
       setReste(r);
@@ -20,7 +31,7 @@ function Bouton({ secondes, enCours }: { secondes: number; enCours: boolean }) {
 
   return (
     <button className="rounded bg-foreground px-4 py-2 text-background disabled:opacity-60" disabled={enCours || reste > 0}>
-      {enCours ? 'Tirage…' : reste > 0 ? `Prochaine carte dans ${duree(reste)}` : 'Tirer ma carte gratuite'}
+      {libelle(enCours, reste)}
     </button>
   );
 }
