@@ -54,7 +54,10 @@
   background-color: #0f172a;
   color: #e2e8f0;
 }
-.moule-technique dt,
 .moule-technique caption {
   color: #94a3b8;
+}
+/* Les libellés de la fiche technique sont en opacité 70 % : une couleur plus claire les garde au-dessus de 4,5 pour 1. */
+.moule-technique dt {
+  color: #cbd5e1;
 }

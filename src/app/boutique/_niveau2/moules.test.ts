@@ -25,6 +25,15 @@ describe("thèmes des deux gabarits de la boutique (#99)", () => {
     expect(ratioContraste(technique.attenue, technique.fond)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("garde lisibles les libellés de la fiche technique, même à 70 % d'opacité (classe opacity-70)", () => {
+    const { fond, etiquette } = COULEURS_MOULES.technique;
+    const canal = (hex: string, i: number) => parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16);
+    const melange = (avant: string, arriere: string, alpha: number) =>
+      "#" + [0, 1, 2].map((i) => Math.round(alpha * canal(avant, i) + (1 - alpha) * canal(arriere, i)).toString(16).padStart(2, "0")).join("");
+    expect(ratioContraste(melange(etiquette, fond, 0.7), fond)).toBeGreaterThanOrEqual(4.5);
+    expect(ratioContraste(melange(etiquette, fond, 0.8), fond)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("donne deux ambiances opposées : fond clair au quotidien, fond sombre pour l'équipement", () => {
     expect(ratioContraste(COULEURS_MOULES.quotidien.fond, COULEURS_MOULES.technique.fond)).toBeGreaterThanOrEqual(7);
   });

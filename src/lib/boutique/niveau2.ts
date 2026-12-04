@@ -232,5 +232,5 @@ export const MOULE = { simple: "moule-quotidien", technique: "moule-technique" }
 /** Couleurs des deux thèmes, reprises telles quelles dans moules.css et vérifiées par les tests. */
 export const COULEURS_MOULES = {
   quotidien: { fond: "#fff8ec", texte: "#1c1917", accent: "#9a3412", trait: "#e7d8c3" },
-  technique: { fond: "#0f172a", texte: "#e2e8f0", accent: "#7dd3fc", attenue: "#94a3b8", trait: "#334155" },
+  technique: { fond: "#0f172a", texte: "#e2e8f0", accent: "#7dd3fc", attenue: "#94a3b8", etiquette: "#cbd5e1", trait: "#334155" },
 } as const;
