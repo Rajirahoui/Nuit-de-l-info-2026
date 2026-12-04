@@ -5,7 +5,12 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
 const repondre = vi.fn();
-vi.mock("../../lib/jeux/bluff/actions", () => ({ repondre: (...a: unknown[]) => repondre(...a), nouvelleManche: vi.fn() }));
+vi.mock("../../lib/jeux/bluff/actions", () => ({
+  repondre: (...a: unknown[]) => repondre(...a),
+  expliquer: async () => null,
+  nouvelleManche: vi.fn(),
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 import { chercher, listerSalles } from "../../lib/donnees/inventions";
 import { carteDeBlackjack } from "../../lib/jeux/blackjack/blackjack";
@@ -48,17 +53,18 @@ it("le jackpot mène aux fiches de la visite gagnée", async () => {
 
 it("le bluff ne montre la fiche qu'après la réponse, et seulement si l'invention existe", async () => {
   const carte = { titre: "Les ciseaux génétiques CRISPR-Cas9", annee: 2012, salle: "sante" as const, texte: "" };
-  const reglement = { gagne: true, gain: "Rare", perte: null };
+  const resultat = { gagne: true, carteGagnee: null, cartePerdue: null };
+  const jeu = <Jeu premiereCarte={carte} salles={{}} titres={{ "crispr-cas9": carte.titre }} cartes={null} />;
 
-  repondre.mockResolvedValue({ ...reglement, etaitVraie: true, invention: "crispr-cas9" });
-  await monter(<Jeu premiereCarte={carte} salles={{}} />);
+  repondre.mockResolvedValue({ ...resultat, etaitVraie: true });
+  await monter(jeu);
   expect(fiches()).toEqual([]);
   await cliquer("Vrai");
   expect(fiches()).toEqual(["/inventions/crispr-cas9"]);
 
   document.body.innerHTML = "";
-  repondre.mockResolvedValue({ ...reglement, etaitVraie: false });
-  await monter(<Jeu premiereCarte={carte} salles={{}} />);
+  repondre.mockResolvedValue({ ...resultat, etaitVraie: false });
+  await monter(jeu);
   await cliquer("Bluff");
   expect(document.body.textContent).toContain("n’existe pas");
   expect(fiches()).toEqual([]);

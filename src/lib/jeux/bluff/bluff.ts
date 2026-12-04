@@ -18,16 +18,11 @@ function normaliser(texte: string): string {
   return texte.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 }
 
-const IDS_PAR_TITRE = new Map(chercher({}).map((i) => [normaliser(i.titre), i.id]));
-
-/** L'invention du musée qui porte ce titre, s'il y en a une. */
-export function idAuMusee(titre: string): string | undefined {
-  return IDS_PAR_TITRE.get(normaliser(titre));
-}
+const TITRES_DU_MUSEE = new Set(chercher({}).map((i) => normaliser(i.titre)));
 
 /** Vrai si ce titre est celui d'une invention du musée : c'est ce qui fait foi pour juger une manche. */
 export function estAuMusee(titre: string): boolean {
-  return idAuMusee(titre) !== undefined;
+  return TITRES_DU_MUSEE.has(normaliser(titre));
 }
 
 function carteDe({ titre, annee, salle, texte }: CarteBluff): CarteBluff {
