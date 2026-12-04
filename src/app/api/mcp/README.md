@@ -38,9 +38,9 @@ Le musée 2006-2046 a un serveur MCP. Un assistant (Claude Desktop, Claude Code)
 | Règle | Comment (`securite.ts`) |
 |---|---|
 | Pas d'écriture sans jeton | `jetonValide()` lit `Authorization: Bearer`, comparé à `MCP_JETON` à temps constant. `ecriture()` refuse le tool sans l'exécuter. Sans `MCP_JETON` (ou moins de 24 caractères) côté serveur, toute écriture est fermée. |
-| Modération | `moderer()` refuse texte vide, liens, balises HTML, coordonnées personnelles et texte tout en majuscules. Une proposition acceptée reste « en attente » : l'équipe la publie après relecture. |
-| Longueurs maximales | `LIMITES` : titre 80, texte 600, thème 80 caractères. |
-| Pas d'injection de prompt | `commeDonnee()` entoure le texte d'un visiteur de `<texte_visiteur>` et retire les balises qu'il aurait écrites pour s'échapper. |
+| Modération | `moderer()` refuse texte vide, liens (avec ou sans `http` : `exemple.com` aussi, sur une courte liste d'extensions courantes), balises HTML, coordonnées personnelles et texte tout en majuscules. C'est un premier filtre, pas une garantie : une proposition acceptée reste « en attente », l'équipe la publie après relecture. |
+| Longueurs maximales | `LIMITES` : titre 80, texte 600, thème 80 caractères ; mot-clé de recherche 80, identifiant 100. Une visite compte 30 inventions au plus (limite de la base). |
+| Texte de visiteur rendu à l'IA | Aujourd'hui, aucun tool ne renvoie de texte écrit par un visiteur : les tools de lecture ne servent que le contenu du musée, et les propositions ne se relisent pas par MCP. `commeDonnee()` est prête pour le jour où un tool le fera (elle entoure le texte de `<texte_visiteur>` et retire les balises écrites pour s'en échapper) : tant qu'aucun tool ne l'appelle, ce n'est pas une protection en service. |
 
 Tests : `securite.test.ts`, `route.test.ts`.
 
@@ -49,3 +49,4 @@ Tests : `securite.test.ts`, `route.test.ts`.
 - Le jeton vit dans la variable `MCP_JETON` du fichier `.env` de chaque clone sur le VPS (`~/preprod` et `~/prod`, droits 600), 24 caractères au moins, puis `docker compose up -d`. Jamais dans le repo ni dans la CI. Pour en tirer un : `openssl rand -hex 24`.
 - Preprod (suit `main`) : `https://preprod.ndli.maxdevtech.fr/api/mcp`, pour tester avant la prod.
 - Nouveau tool qui écrit : `registerTool("nom", config, ecriture(options.ecritureAutorisee, async (args) => …))`, avec `moderer()` sur chaque texte libre et `LIMITES` dans le schéma zod.
+- Nouveau tool qui renvoie un texte écrit par un visiteur (relire les propositions, par exemple) : passer ce texte par `commeDonnee()` avant de le rendre à l'IA.

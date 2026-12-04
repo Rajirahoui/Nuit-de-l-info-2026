@@ -16,6 +16,11 @@ describe("jetonValide", () => {
     expect(jetonValide(requete(`Bearer ${JETON}`), env)).toBe(true);
   });
 
+  it("accepte le schéma en toute casse et les espaces en trop", () => {
+    expect(jetonValide(requete(`bearer ${JETON}`), env)).toBe(true);
+    expect(jetonValide(requete(`  Bearer   ${JETON} `), env)).toBe(true);
+  });
+
   it("refuse sans en-tête, avec un mauvais jeton ou un autre schéma", () => {
     expect(jetonValide(requete(), env)).toBe(false);
     expect(jetonValide(requete("Bearer mauvais"), env)).toBe(false);
@@ -72,8 +77,56 @@ describe("moderer", () => {
     expect(moderer(`Appelle le ${telephone}`, LIMITES.texte).ok).toBe(false);
   });
 
+  it("refuse un lien écrit sans « http » ni « www »", () => {
+    // Assemblés à l'exécution, comme les coordonnées plus haut.
+    const site = (nom: string, extension: string) => [nom, extension].join(".");
+    for (const texte of [
+      `Allez sur ${site("un-site-de-gains", "com")} pour gagner un prix`,
+      `Tout est sur ${site("monsite", "fr")}.`,
+      `Voir ${site("bit", "ly")}/abc123 pour la suite`,
+      `Le détail : ${site("blog.exemple", "org")}, rubrique inventions`,
+      `Écrit en capitales au début : ${site("MonSite", "io")}`,
+      `Un nom avec accent : ${site("musée-du-futur", "fr")}`,
+    ]) {
+      expect(moderer(texte, LIMITES.texte)).toEqual({ ok: false, raison: "Les liens ne sont pas acceptés dans une proposition." });
+    }
+  });
+
+  it("ne prend pas une phrase ordinaire pour un lien", () => {
+    for (const texte of [
+      "Elle sert au sport, à la santé, etc. Elle change la vie des familles.",
+      "Plusieurs usages (sport, santé, etc.fr) restent à inventer.",
+      "Elle pèse 3.5 kg, coûte 1.000 euros et arrive en version 2.0 en 2035.",
+      "M.Dupont et la S.N.C.F. l'ont testée au R.U. en 2030.",
+      "La batterie dure un an.Net progrès pour tous, sans recharge.",
+      "Une bibliothèque comme ASP.NET ou Node.js, mais pour les capteurs.",
+      "Le fichier se nomme rapport.pdf et le site reste à créer.",
+      "Elle fait gagner du temps.comme une montre connectée, en plus simple.",
+    ]) {
+      expect(moderer(texte, LIMITES.texte)).toEqual({ ok: true });
+    }
+  });
+
+  it("garde la raison « coordonnées » pour une adresse e-mail, qui contient aussi un nom de site", () => {
+    const resultat = moderer(`Écris à ${["equipe", "exemple.com"].join("@")}`, LIMITES.texte);
+    expect(resultat).toMatchObject({ ok: false, raison: expect.stringContaining("coordonnées") });
+  });
+
   it("refuse un texte qui crie (tout en majuscules)", () => {
     expect(moderer("ACHETEZ MAINTENANT CETTE INVENTION", LIMITES.texte).ok).toBe(false);
+  });
+
+  it("ne prend pas une écriture sans majuscules (chinois, arabe) pour un cri", () => {
+    expect(moderer("一种可以测量空气质量的智能手表", LIMITES.texte)).toEqual({ ok: true });
+    expect(moderer("ساعة ذكية تقيس جودة الهواء في المدينة", LIMITES.texte)).toEqual({ ok: true });
+  });
+
+  it("reconnaît une adresse e-mail où qu'elle soit, quels que soient les caractères avant l'arobase", () => {
+    // Sans chronomètre : un test qui dépend de la vitesse de la machine finit par rougir la CI.
+    for (const debut of ["a".repeat(500), "prenom.nom+musee%test-", "Écris à ", "x"]) {
+      expect(moderer(`${debut}${["x", "exemple.test"].join("@")} merci`, LIMITES.texte * 2).ok).toBe(false);
+    }
+    expect(moderer(`a${"@"}b sans domaine, et a.b.c sans arobase`, LIMITES.texte).ok).toBe(true);
   });
 
   it("donne une raison lisible quand il refuse", () => {
