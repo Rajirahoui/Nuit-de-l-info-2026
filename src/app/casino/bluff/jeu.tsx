@@ -149,7 +149,7 @@ export function Jeu({
         <>
           {cartes === null && (
             <p>
-              <Link className="underline" href="/compte">
+              <Link className="underline" href="/compte?suite=/casino/bluff">
                 Connecte-toi
               </Link>{' '}
               pour miser une carte de ta collection. Sans compte, tu joues pour le score.
