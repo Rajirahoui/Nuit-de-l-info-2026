@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { compter } from "../../../lib/donnees/accord";
 import { clientServeur } from "../../../lib/supabase/serveur";
-import { lireVisite, type BaseLecture } from "../lire";
+import { ouvrirVisite, type BaseLecture } from "../lire";
 
 export const metadata: Metadata = { title: "Visite guidée" };
 
@@ -20,17 +21,31 @@ export default function PageVisite({ params }: Props) {
   );
 }
 
+/** Le client Supabase du serveur, réduit à ce que la lecture d'une visite demande : une ligne par son id. */
+function baseDesVisites(): BaseLecture {
+  const client = clientServeur();
+  return {
+    from: (table) => ({
+      select: (colonnes) => ({
+        eq: (colonne, valeur) => ({
+          maybeSingle: () => client.from(table).select(colonnes).eq(colonne, valeur).maybeSingle<Record<string, unknown>>(),
+        }),
+      }),
+    }),
+  };
+}
+
 // L'id n'est connu qu'à la requête : lecture dans le Suspense (Cache Components).
 async function ContenuVisite({ params }: Props) {
   const { id } = await params;
-  const visite = await lireVisite(clientServeur() as unknown as BaseLecture, id);
+  const visite = await ouvrirVisite(id, baseDesVisites);
   if (!visite) notFound();
 
   return (
     <>
       <h1 className="text-3xl font-semibold tracking-tight">Visite : {visite.theme}</h1>
       <p className="opacity-80">
-        {visite.duree_minutes} minutes · pour {visite.public_vise} · {visite.inventions.length} étapes
+        {compter(visite.duree_minutes, "minute")} · pour {visite.public_vise} · {compter(visite.inventions.length, "étape")}
       </p>
       <ol className="flex w-full flex-col gap-3">
         {visite.inventions.map((inv, i) => (
