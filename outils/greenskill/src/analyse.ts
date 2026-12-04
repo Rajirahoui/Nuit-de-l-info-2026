@@ -87,7 +87,7 @@ function fuites(lignes: string[]): { nombre: number; ligne: number } {
 // avec des nombres comme « along(3) ») ou parcours de l'élément courant d'une boucle englobante (parent → enfants).
 // Le nom ne suffit jamais : une MAJUSCULE n'est pas une constante tant qu'elle n'est pas déclarée avec un littéral.
 const RE_FOR = /\bfor\s*\(/g;
-const RE_FOR_COMPTEUR = /\bfor\s*\([^;)]*;\s*[\w$.]+\s*<=?\s*([^;]+);/g;
+const RE_FOR_COMPTEUR = /\bfor\s*\([^;)]*;\s*[\w$.]+\s*<=?\s*([^;\s][^;]*);/g;
 const RE_FOR_OF = /\bfor\s*\(\s*(?:const|let|var)\s+(\[[^\]]*\]|\{[^}]*\}|[\w$]+)\s+of\s+/g;
 const RE_WHILE = /\bwhile\s*\(([^)]*)/g;
 const RE_PARCOURS = /\.(?:forEach|map)\s*\(/g;
@@ -95,7 +95,7 @@ const RE_PARCOURS = /\.(?:forEach|map)\s*\(/g;
 const RE_PARAM_PARCOURS = /\.(?:forEach|map)\s*\(\s*(?:\(\s*(\[[^\]]*\]|\{[^}]*\}|[\w$]+)|([\w$]+)\s*=>)/g;
 const RE_ARGS_NUMERIQUES = /^\s*-?[\d.]+(\s*,\s*-?[\d.]+)*\s*$/;
 const RE_IDENTIFIANT = /[A-Za-z_$][\w$]*/g;
-const RE_CHAINE = /[A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*/g;
+const RE_CHAINE = /(?<![\w$])[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*/g;
 
 const identifiants = (texte: string) => texte.match(RE_IDENTIFIANT) ?? [];
 
@@ -132,15 +132,15 @@ function constantesDuFichier(contenu: string): { constantes: Set<string>; tables
   const tables = new Set<string>();
   const autres = new Set<string>();
   for (const decl of contenu.matchAll(/\bconst\s+([^;]+)/g)) {
-    for (const m of decl[1].matchAll(/([A-Za-z_$][\w$]*)\s*(?::[^=,]+)?=(?![=>])\s*/g)) {
-      const suite = decl[1].slice(m.index + m[0].length);
+    for (const m of decl[1].matchAll(/(?<![\w$])([A-Za-z_$][\w$]*)\s*(?::[^=,]+)?=(?![=>])/g)) {
+      const suite = decl[1].slice(m.index + m[0].length).trimStart();
       if (/^-?\d[\d.]*\s*(,|$)/.test(suite)) constantes.add(m[1]);
       else if (suite.startsWith("[") && tableauLitteral(suite, 0)) tables.add(m[1]);
       else autres.add(m[1]);
     }
   }
   for (const m of contenu.matchAll(/\b(?:let|var)\s+([A-Za-z_$][\w$]*)/g)) autres.add(m[1]);
-  for (const m of contenu.matchAll(/\bfunction\b[^(]*\(([^)]*)\)|\(([^()]*)\)\s*=>|([A-Za-z_$][\w$]*)\s*=>/g)) {
+  for (const m of contenu.matchAll(/\bfunction\b[^(]*\(([^)]*)\)|\(([^()]*)\)\s*=>|(?<![\w$])([A-Za-z_$][\w$]*)\s*=>/g)) {
     for (const nom of identifiants(m[1] ?? m[2] ?? m[3] ?? "")) autres.add(nom);
   }
   for (const nom of autres) {
@@ -174,7 +174,14 @@ function ouvrante(texte: string, ouvre: string, ferme: string): number {
   return -1;
 }
 
-const racineEnFin = (texte: string) => texte.match(/([A-Za-z_$][\w$]*)(?:\s*\.\s*[\w$]+)*\s*$/)?.[1] ?? "";
+/** Racine de la chaîne « a.b.c » qui termine `texte` (« ...a.b » : copie étalée de a.b ; « f().b » : aucune). */
+function racineEnFin(texte: string): string {
+  const t = texte.trimEnd();
+  let i = t.length;
+  while (i > 0 && /[\w$.]/.test(t[i - 1])) i--;
+  const chaine = t.slice(i).startsWith("...") ? t.slice(i + 3) : t.slice(i);
+  return /^[A-Za-z_$][\w$]*/.exec(chaine)?.[0] ?? "";
+}
 
 /** Ce qu'un forEach/map/includes… parcourt (le texte qui le précède) est-il de taille fixe ou un enfant de l'élément courant ? */
 function receveurFixe(avant: string, connus: Connus): boolean {
