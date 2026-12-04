@@ -1,10 +1,11 @@
 // Zone du musée 3D : Aile Santé (#75).
-// Portée de la maquette V10 ; la tâche indiquée la branche sur le plan du musée (plan/types.ts).
+// Portée de la maquette V10 ; les cadres viennent du plan du musée (plan/types.ts), aux places de la maquette.
 import * as THREE from "three";
+import { accrocherCadres } from "./accrocher.js";
 
 /** Construit la zone dans la scène ; reçoit le moteur commun (`Atelier`), rend ce que la boucle anime. */
 export async function construire(a) {
-  const { M, add, bust, ceiling, floor, hang, inv, scene, strip, wall } = a;
+  const { M, add, bust, ceiling, floor, scene, strip, wall } = a;
   /* ===== AILE SANTÉ (nord) : galerie à colonnes, verrière, buste sous vitrine ===== */
   const SH = 6.2;
   M.marble.userData.tile = 3;
@@ -19,12 +20,14 @@ export async function construire(a) {
   const shaft = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.34, SH - 0.6, 28), stone, colPos.length), base = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.3, 0.9), stone, colPos.length), cap = new THREE.InstancedMesh(new THREE.BoxGeometry(0.85, 0.3, 0.85), stone, colPos.length);
   const mtx = new THREE.Matrix4(); colPos.forEach(([x, z], i) => { shaft.setMatrixAt(i, mtx.makeTranslation(x, SH / 2, z)); base.setMatrixAt(i, mtx.makeTranslation(x, 0.15, z)); cap.setMatrixAt(i, mtx.makeTranslation(x, SH - 0.15, z)); });
   scene.add(shaft, base, cap);
-  hang(inv("crispr"), "W", -9, -20, 2.75, 1.9, 1.9, { style: "ornate" });
-  hang(inv("arn"), "W", -9, -28.5, 2.7, 2.4, 1.6, { style: "ornate" });
-  hang(inv("pansement"), "E", 9, -20, 2.7, 2.3, 1.72, { style: "ornate" });
-  hang(inv("voix"), "E", 9, -28.5, 2.7, 2.4, 1.4, { style: "black" });
-  hang(inv("organe"), "N", -3.4, -34, 2.8, 2.1, 1.85, { style: "ornate" });
-  hang(inv("alphafold"), "N", 3.4, -34, 2.85, 1.15, 1.7, { shape: "oval", style: "black" });
+  accrocherCadres(a, "sante", [
+    ["W", -9, -20, 2.75, 1.9, 1.9, { style: "ornate" }],
+    ["W", -9, -28.5, 2.7, 2.4, 1.6, { style: "ornate" }],
+    ["E", 9, -20, 2.7, 2.3, 1.72, { style: "ornate" }],
+    ["E", 9, -28.5, 2.7, 2.4, 1.4, { style: "black" }],
+    ["N", -3.4, -34, 2.8, 2.1, 1.85, { style: "ornate" }],
+    ["N", 3.4, -34, 2.85, 1.15, 1.7, { shape: "oval", style: "black" }],
+  ]);
   add(new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, 1.0), stone), 0, 0.55, -24);
   if (bust) { const b = bust.clone(); b.position.set(0, 1.1, -24); scene.add(b); }
   add(new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), new THREE.MeshStandardMaterial({ color: "#DDEEFF", transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0, depthWrite: false })), 0, 1.58, -24);

@@ -2,11 +2,13 @@
 // Portée de la maquette V10 ; la tâche indiquée la branche sur le plan du musée (plan/types.ts).
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import * as THREE from "three";
+import { cibleJeu } from "./jeux.js";
 
 /** Construit la zone dans la scène ; reçoit le moteur commun (`Atelier`), rend ce que la boucle anime. */
 export async function construire(a) {
   const { M, V, add, alea, canvas, casinoCircles, ceiling, extraCircles, extraRects, floor, floors, isTouch, markClick, model, place, reduceMotion, rng, scene, sign, strip, tex, textCanvas, wall } = a;
-  // roulette géante (casino)
+  const course = cibleJeu(a, "course"), blackjack = cibleJeu(a, "blackjack"), jackpot = cibleJeu(a, "jackpot"), bluff = cibleJeu(a, "bluff");
+  // roulette géante (casino) : la Roue du Temps (#36) est abandonnée, elle mène à la course
   const roul = new THREE.Group(); roul.position.set(-18, 0, -19.4); scene.add(roul);
   roul.add(place(new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.75, 0.95, 64), [M.wainscot, M.black, M.black]), { position: V(0, 0.475, 0) }));
   roul.add(place(new THREE.Mesh(new THREE.TorusGeometry(1.56, 0.05, 12, 96), M.goldSmooth), { position: V(0, 0.95, 0), rotation: new THREE.Euler(Math.PI / 2, 0, 0) }));
@@ -27,6 +29,7 @@ export async function construire(a) {
   const roulSpot = new THREE.SpotLight("#FFDDA8", 55, 11, 0.4, 0.55, 2); roulSpot.position.set(-18, 5.8, -19.4); if (!isTouch) { roulSpot.castShadow = true; roulSpot.shadow.mapSize.set(1024, 1024); roulSpot.shadow.bias = -0.0004; roulSpot.shadow.radius = 4; } roulSpot.target.position.set(-18, 1, -19.4); scene.add(roulSpot, roulSpot.target);
   const plaque = sign(textCanvas([{ text: "CASINO DES INVENTIONS", font: '700 60px "Inter", system-ui, sans-serif', color: "#D4AF37", y: 50, spacing: "12px" }, { text: "Mise tes cartes · aucun argent réel", font: '500 40px "Inter", system-ui, sans-serif', color: "#EDE6DA", y: 112 }], 1400, 150, { bg: "#1A1210" }), 2.9, 0.31, -18, 0.01, -16.2, 0, { metalness: 0.2, transparent: false });
   plaque.rotation.set(-Math.PI / 2, 0, 0);
+  markClick(roul, course);
 
   /* ===== GRAND SALON enrichi : machines à sous, blackjack, Roue du Temps, tapis, lustre ===== */
   const chrome = new THREE.MeshStandardMaterial({ color: "#E4E4E4", metalness: 1, roughness: 0.13 });
@@ -74,7 +77,7 @@ export async function construire(a) {
     g.add(place(new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.02, 0.1), M.black), { position: V(0, 0.335, 0.36) }));
     [-0.395, 0.395].forEach((bx) => g.add(place(new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.86, 0.02), chrome), { position: V(bx, 0.93, 0.31) })));
     stool(g, 0, 0.8);
-    markClick(g, "ux");
+    markClick(g, jackpot);
     slots.push({ reels, bA, bB, spin: 0, timer: 2 + i * 2.7, k: i });
     const wx = x + Math.sin(ry) * 0.4, wz = z + Math.cos(ry) * 0.4; casinoCircles.push([wx, wz, 0.8]);
   }
@@ -109,7 +112,7 @@ export async function construire(a) {
     g.add(place(new THREE.Mesh(new THREE.PlaneGeometry(0.063, 0.088), cardMat), { position: V(-0.05, 0.8025, 0.32), rotation: new THREE.Euler(-Math.PI / 2, 0, 0) }));
     g.add(place(new THREE.Mesh(new THREE.PlaneGeometry(0.063, 0.088), backMat), { position: V(0.03, 0.8025, 0.32), rotation: new THREE.Euler(-Math.PI / 2, 0, 0) }));
     for (let k = 0; k < 5; k++) { const a = ((k + 0.5) / 5) * Math.PI; stool(g, -Math.cos(a) * 1.75, Math.sin(a) * 1.75); }
-    markClick(g, "ux"); casinoCircles.push([-14.2, -26.05, 1.95]);
+    markClick(g, blackjack); casinoCircles.push([-14.2, -26.05, 1.95]);
   }
 
   // --- Roue du Temps (murale) ---
@@ -126,7 +129,7 @@ export async function construire(a) {
   const wbA = [], wbB = []; for (let k = 0; k < 28; k++) { const a = (k / 28) * Math.PI * 2, b = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), k % 2 ? bulbOn : bulbOff); b.position.set(Math.cos(a) * 1.29, Math.sin(a) * 1.29, 0.09); wheelOfTime.add(b); (k % 2 ? wbA : wbB).push(b); }
   wheelOfTime.add(place(new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 16), M.goldSmooth), { position: V(0, 0, 0.16) }));
   wheelOfTime.add(place(new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.24, 20), lacRed), { position: V(0, 1.26, 0.16), rotation: new THREE.Euler(0, 0, Math.PI) }));
-  markClick(wheelOfTime, "ux");
+  markClick(wheelOfTime, course);
   const wheelSpin = { vel: 0, timer: 4 };
 
   // --- tapis rouge de l'entrée à la roulette, lustre ---
@@ -175,12 +178,12 @@ export async function construire(a) {
     race.add(place(new THREE.Mesh(new THREE.BoxGeometry(3.12, 0.08, 1.44), M.goldDark), { position: V(0, 0.86, 0) }));
     [[-1.4, -0.6], [1.4, -0.6], [-1.4, 0.6], [1.4, 0.6]].forEach(([x, z]) => race.add(place(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.84, 12), M.goldSmooth), { position: V(x, 0.42, z) })));
     const tokens = laneCol.map((c4, i) => { const tk = new THREE.Group(); tk.position.set(-1.25, 0.93, -0.52 + i * 0.234 * 1.0); tk.add(place(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.06, 20), new THREE.MeshStandardMaterial({ color: c4, roughness: 0.35, metalness: 0.2 })), { position: V(0, 0.03, 0) })); tk.add(place(new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), new THREE.MeshStandardMaterial({ color: c4, roughness: 0.3 })), { position: V(0, 0.09, 0) })); race.add(tk); return tk; });
-    markClick(race, "ux");
+    markClick(race, course);
     const odds = textCanvas([{ text: "COURSE D’INVENTIONS", font: '700 54px "Fraunces", Georgia, serif', color: "#D4AF37", y: 60 }, ...lanes.map((ln, i) => ({ text: `×${[2, 3, 6, 12, 4][i]}   ${ln}`, font: '600 34px "Inter", sans-serif', color: "#F4EFE7", y: 130 + i * 52 }))], 900, 400, { bg: "#140A0C" });
     sign(odds, 2.25, 1.0, -21.2, 2.9, -10.56, Math.PI, { metalness: 0, transparent: false });
     // table de poker
-    const cardT = await model(["card_table"], null); if (cardT) { const ct2 = cardT.clone(); ct2.position.set(-13.4, 0, -15.6); scene.add(ct2); }
-    const arm2 = await model(["armchair"], null); if (arm2) [[-13.4, -14.6, Math.PI], [-13.4, -16.6, 0]].forEach(([x, z, r3]) => { const a4 = arm2.clone(); a4.position.set(x, 0, z); a4.rotation.y = r3; scene.add(a4); });
+    const cardT = await model(["card_table"], null); if (cardT) { const ct2 = cardT.clone(); ct2.position.set(-13.4, 0, -15.6); scene.add(ct2); markClick(ct2, bluff); }
+    const arm2 = await model(["armchair"], null); if (arm2) [[-13.4, -14.6, Math.PI], [-13.4, -16.6, 0]].forEach(([x, z, r3]) => { const a4 = arm2.clone(); a4.position.set(x, 0, z); a4.rotation.y = r3; scene.add(a4); markClick(a4, bluff); });
     extraCircles.push([-13.4, -15.6, 1.4]); extraRects.push([-22.9, -13.4, -19.5, -11.8]);
     // --- croupiers stylisés en uniforme (chemise blanche, gilet noir, nœud papillon), chacun tourné vers sa table ---
     function makeCroupier(i) {
@@ -234,7 +237,7 @@ export async function construire(a) {
     }
     const crew = [];
     [[-18, -21.55, -14.5, -14.0], [-14.2, -27.45, -14.2, -20], [-12.45, -15.6, -16, -15.6], [-21.2, -11.45, -21.2, -16]].forEach(([x, z, lx, lz], i) => {
-      const c = makeCroupier(i); c.g.position.set(x, 0, z); c.g.rotation.y = Math.atan2(lx - x, lz - z); scene.add(c.g); markClick(c.g, "ux"); crew.push(c); casinoCircles.push([x, z, 0.35]);
+      const c = makeCroupier(i); c.g.position.set(x, 0, z); c.g.rotation.y = Math.atan2(lx - x, lz - z); scene.add(c.g); markClick(c.g, course); crew.push(c); casinoCircles.push([x, z, 0.35]);
     });
     // geste du croupier : il distribue d'une main, regarde la table, respire
     window.__crewTick = (t) => { if (reduceMotion) return; crew.forEach((c, i) => { const p = t * 0.9 + i * 1.9; c.body.scale.y = 1 + Math.sin(t * 1.6 + i) * 0.004; c.head.rotation.y = Math.sin(p * 0.45) * 0.28; c.head.rotation.x = 0.06 + Math.sin(p * 0.3) * 0.04; const a = c.arms[i % 2]; a.el.rotation.x = -0.95 + Math.max(0, Math.sin(p * 1.3)) * 0.35; a.sh.rotation.y = a.s * Math.sin(p * 1.3) * 0.12; }); };

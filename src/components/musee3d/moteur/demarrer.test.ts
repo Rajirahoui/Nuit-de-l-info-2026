@@ -200,7 +200,7 @@ describe("moteur du musée 3D", () => {
 
   it("va devant un tableau accroché, ignore un identifiant inconnu, change de salle et de mode", async () => {
     const { musee, rappels } = await lancer();
-    expect(musee.allerA("crispr")).toBe(true);
+    expect(musee.allerA("crispr-cas9")).toBe(true);
     expect(musee.allerA("inconnu")).toBe(false);
     musee.allerZone("sante");
     musee.allerZone("atrium");
@@ -231,6 +231,21 @@ describe("moteur du musée 3D", () => {
     expect(rappels.ouvrir).toHaveBeenCalledWith("/salles/sante");
     touche("Escape");
     expect(conteneur.querySelector("#list")?.hasAttribute("hidden")).toBe(true);
+  }, 60_000);
+
+  it("ouvre le jeu du casino de l'objet visé dans la salle de jeu (#77)", async () => {
+    const { rappels } = await lancer();
+    const viser = async (x: number, z: number, yaw: number, pitch: number) => {
+      cam(x, z, yaw, pitch);
+      await images(4);
+      touche("KeyR");
+      return rappels.ouvrir.mock.lastCall?.[0];
+    };
+    expect(await viser(-24.2, -21.8, Math.PI / 2, 0)).toBe("/casino/jackpot"); // machine à sous
+    expect(await viser(-14.2, -23.6, 0, -0.4)).toBe("/casino/blackjack"); // table de blackjack
+    expect(await viser(-14.2, -23, 0, 0)).toBe("/casino/course"); // croupier derrière la table
+    expect(await viser(-13.4, -18.2, Math.PI, -0.3)).toBe("/casino/bluff"); // table de poker
+    expect(await viser(-18, -16.6, 0, -0.3)).toBe("/casino/course"); // roulette : la Roue du Temps est abandonnée
   }, 60_000);
 
   it("se pilote au clavier : marche, audioguide, plan, photo, fiche visée, portes", async () => {
@@ -312,6 +327,30 @@ describe("moteur du musée 3D", () => {
     expect(rappels.ouvrir.mock.calls.every(([lien]) => lien.startsWith("/"))).toBe(true);
   }, 60_000);
 
+  it("accroche les 5 inventions de la salle Société dans l'atrium (#76)", async () => {
+    const { musee } = await lancer();
+    const { cadres } = PLAN.zones.atrium;
+    expect(cadres).toHaveLength(5);
+    expect(cadres.filter((c) => !musee.allerA(c.id))).toEqual([]);
+  }, 60_000);
+
+  it("accroche les inventions Sport dans la boutique et ouvre la fiche des 2 vrais produits (#78)", async () => {
+    const { musee, rappels } = await lancer();
+    const { cadres, objets } = PLAN.zones.boutique;
+    const produits = objets.filter((o) => o.type === "produit");
+    expect([cadres.length, produits.length]).toEqual([5, 2]);
+    expect([...cadres, ...produits].filter((e) => !musee.allerA(e.id))).toEqual([]);
+    const viser = async (x: number, z: number, yaw: number, pitch: number) => {
+      cam(x, z, yaw, pitch);
+      await images(4);
+      touche("KeyR");
+      return rappels.ouvrir.mock.lastCall?.[0];
+    };
+    expect(await viser(24.5, -6.55, -Math.PI / 2, 0)).toBe("/boutique/342976"); // étiquette des vélos
+    expect(await viser(24.5, -6.94, -Math.PI / 2, -0.5)).toBe("/boutique/342976"); // un vélo
+    expect(await viser(22.98, -4.4, 0, -0.55)).toBe("/boutique/300219"); // bac de chaussettes
+  }, 60_000);
+
   it("s'arrête proprement : plus de boucle ni d'écouteurs", async () => {
     const { conteneur, musee } = await lancer();
     musee.arreter();
@@ -322,7 +361,7 @@ describe("moteur du musée 3D", () => {
 
   it("s'adapte au tactile et au mouvement réduit", async () => {
     const { musee } = await lancer((q) => q.includes("coarse") || q.includes("reduce"));
-    expect(musee.allerA("smartphone")).toBe(true);
+    expect(musee.allerA("paiement-mobile")).toBe(true);
     musee.allerZone("boutique");
     await images(4);
     expect(etat.rendus).toBeGreaterThan(0);
@@ -332,7 +371,7 @@ describe("moteur du musée 3D", () => {
     etat.sansModeles = true;
     const { musee } = await lancer();
     await images(2);
-    expect(musee.allerA("crispr")).toBe(true);
+    expect(musee.allerA("crispr-cas9")).toBe(true);
   }, 60_000);
 
   it("rejette sans WebGL et ouvre la vue liste", async () => {
