@@ -250,3 +250,154 @@ h1, h2, h3 {
     opacity: 0.5;
   }
 }
+
+/* Cartes TCG du casino (#136) : format carte à jouer, cadre aux couleurs du grade, reflet holographique au-dessus. */
+@layer components {
+  .tcg {
+    --tcg-cadre: linear-gradient(145deg, #E7E5E4, #A8A29E);
+    --tcg-fond: #FFFFFF;
+    --tcg-accent: #57534E;
+    --tcg-texte: var(--ink);
+    position: relative;
+    display: block;
+    aspect-ratio: 63 / 88;
+    padding: 9px;
+    border-radius: 16px;
+    background: var(--tcg-cadre);
+    color: var(--tcg-texte);
+    text-decoration: none;
+    box-shadow: 0 10px 24px rgba(28, 25, 23, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+  }
+  .tcg-rare { --tcg-cadre: linear-gradient(145deg, #93C5FD, #1E40AF); --tcg-fond: #EFF6FF; --tcg-accent: #1E40AF; }
+  .tcg-epique { --tcg-cadre: linear-gradient(145deg, #C4B5FD, #5B21B6); --tcg-fond: #F5F3FF; --tcg-accent: #5B21B6; }
+  .tcg-legendaire { --tcg-cadre: linear-gradient(145deg, #FDE68A, #F5B301 45%, #92400E); --tcg-fond: #FFFBEB; --tcg-accent: #92400E; }
+  .tcg-mythique {
+    --tcg-cadre: linear-gradient(145deg, #F5B301, #1E1B4B 40%, #F5B301 70%, #1E1B4B);
+    --tcg-fond: #1E1B4B;
+    --tcg-accent: #F5B301;
+    --tcg-texte: #FAFAF9;
+  }
+
+  .tcg-cadre {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    height: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--tcg-fond);
+    overflow: hidden;
+  }
+  .tcg-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tcg-nom {
+    font-family: var(--display);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.15;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .tcg-puissance {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--tcg-accent);
+    color: var(--tcg-fond);
+    font-weight: 800;
+    font-size: 16px;
+  }
+  .tcg-image {
+    display: grid;
+    flex: none;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    border: 3px solid var(--tcg-accent);
+    border-radius: 6px;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 40%, #FFFFFF, color-mix(in srgb, var(--tcg-accent) 35%, #FFFFFF));
+  }
+  .tcg-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .tcg-embleme { font-size: 64px; line-height: 1; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.25)); }
+  .tcg-type {
+    align-self: stretch;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--tcg-accent) 14%, transparent);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .tcg-texte {
+    flex: 1;
+    font-size: 13px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .tcg-pied {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid color-mix(in srgb, var(--tcg-accent) 30%, transparent);
+    color: var(--tcg-accent);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .tcg-exemplaires {
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--night);
+    color: var(--gold);
+    font-weight: 800;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Reflet holographique : une bande irisée qui traverse la carte. */
+  .tcg-legendaire::after,
+  .tcg-mythique::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.55) 38%, rgba(255, 64, 200, 0.3) 44%,
+      rgba(0, 220, 255, 0.3) 50%, rgba(255, 240, 120, 0.3) 56%, transparent 68%);
+    background-size: 250% 250%;
+    background-position: 40% 40%;
+    mix-blend-mode: overlay;
+  }
+
+  .tcg:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tcg { transition: transform 0.2s, box-shadow 0.2s; }
+  .tcg:hover,
+  .tcg:focus-visible { transform: translateY(-6px) rotate(-1deg); box-shadow: 0 18px 36px rgba(28, 25, 23, 0.25); }
+  .tcg-legendaire::after,
+  .tcg-mythique::after { animation: tcg-holo 4s linear infinite; }
+  .tcg-mythique::after { animation-duration: 2.5s; }
+}
+
+@keyframes tcg-holo {
+  from { background-position: 120% 120%; }
+  to { background-position: -20% -20%; }
+}
