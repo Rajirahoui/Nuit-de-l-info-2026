@@ -6,6 +6,7 @@ import type { CarteBlackjack } from '../../../lib/jeux/blackjack/blackjack';
 import { jouer } from '../../../lib/sons/sons';
 import { SEUIL, melanger, nouvellePartie, rester, tirer, type Partie } from '../../../lib/jeux/blackjack/blackjack';
 import { hasard } from '../../../lib/jeux/hasard';
+import styles from './table.module.css';
 
 /** Ce que dit la table quand la partie s'est arrêtée (perdue ou terminée). */
 function messageFin({ etat, total }: Partie): string {
@@ -27,6 +28,13 @@ export function Table({ cartes }: { cartes: CarteBlackjack[] }) {
         <p className="text-lg">
           Total : <strong>{partie.total}</strong> / {SEUIL}
         </p>
+        {/* La jauge du total : elle rougit à l'approche du seuil. */}
+        <div aria-hidden="true" className="h-3 w-full max-w-md overflow-hidden rounded-full bg-zinc-500/30">
+          <div
+            className={`h-full rounded-full motion-safe:transition-[width] motion-safe:duration-500 ${partie.total > SEUIL ? 'bg-red-600' : partie.total >= SEUIL - 4 ? 'bg-amber-400' : 'bg-emerald-400'}`}
+            style={{ width: `${Math.min(100, (partie.total / SEUIL) * 100)}%` }}
+          />
+        </div>
         {!enCours && <p className="font-medium">{messageFin(partie)}</p>}
       </div>
 
@@ -59,17 +67,20 @@ export function Table({ cartes }: { cartes: CarteBlackjack[] }) {
         </button>
       </div>
 
-      <ol className="flex flex-col gap-2">
+      <ol className={`${styles.tapis} flex min-h-52 flex-wrap items-start gap-3 rounded-2xl border-4 border-[#5a3418] p-4 shadow-inner`}>
         {partie.cartes.map((carte, i) => {
           const precedente = partie.cartes[i - 1];
           const ecart = precedente ? Math.abs(carte.annee - precedente.annee) : 0;
           return (
-            <li key={carte.id} className="rounded border p-3">
-              <Link className="font-medium underline" href={`/inventions/${carte.id}`}>
+            <li
+              key={carte.id}
+              className={`${styles.carte} relative flex h-44 w-32 flex-col justify-between rounded-xl border border-zinc-300 bg-[#FFF7E6] p-2 text-[#1A1030] shadow-[0_6px_0_rgba(0,0,0,0.35)]`}
+            >
+              <Link className="text-sm font-medium leading-tight underline" href={`/inventions/${carte.id}`}>
                 {carte.titre}
               </Link>{' '}
-              · {carte.annee}
-              {precedente && <span className="ml-2 text-sm opacity-70">(+{ecart})</span>}
+              <span className="self-end font-[family-name:var(--font-bungee)] text-2xl text-[#D7263D]">· {carte.annee}</span>
+              {precedente && <span className="absolute -top-2 -right-2 rounded-full bg-[#FFD23F] px-2 text-sm font-bold text-[#1A1030]">(+{ecart})</span>}
             </li>
           );
         })}
