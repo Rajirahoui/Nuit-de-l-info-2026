@@ -2,6 +2,42 @@
 // d'après la géométrie, et on veut savoir comment l'entretenir à l'atelier.
 import { lienDecathlon, prixDe, taillesDe, type ProduitDecathlon } from '../../../lib/boutique/produits';
 import { euros, note, paragraphes } from '../format';
+import { SelonNiveau } from './contexte-niveau';
+
+type Bloc = ProduitDecathlon['functionalities'][number];
+
+/** Expert (#100) : toutes les caractéristiques d'un coup d'œil, en tableau. */
+export function TableauCaracteristiques({ produit }: { produit: ProduitDecathlon }) {
+  return (
+    <table className="w-full border-collapse text-left">
+      <caption className="sr-only">Caractéristiques détaillées</caption>
+      <tbody>
+        {produit.productBenefits.map((b) => (
+          <tr key={b.productBenefitLabel} className="border-b">
+            <th scope="row" className="py-2 pr-4 align-top font-semibold capitalize">
+              {b.productBenefitLabel}
+            </th>
+            <td className="py-2">{b.productBenefitValue}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** Débutant : composants repliés ; expert : dépliés (#100). */
+function Composants({ blocs, ouverts }: { blocs: Bloc[]; ouverts: boolean }) {
+  return (
+    <>
+      {blocs.map((b) => (
+        <details key={b.functionalityTitle} open={ouverts} className="rounded border p-3">
+          <summary className="cursor-pointer font-medium">{b.functionalityTitle.toLowerCase()}</summary>
+          <p className="mt-2 whitespace-pre-line">{b.functionalityValue}</p>
+        </details>
+      ))}
+    </>
+  );
+}
 
 /** Blocs de la fiche Decathlon qui parlent de taille et de position : rangés dans « Géométrie ». */
 const GEOMETRIE = /taille|position/i;
@@ -49,26 +85,26 @@ export function FicheTechnique({ produit }: { produit: ProduitDecathlon }) {
         <h2 id="caracteristiques" className="text-xl font-semibold">
           Caractéristiques
         </h2>
-        <dl className="grid gap-3 sm:grid-cols-2">
-          {produit.productBenefits.map((b) => (
-            <div key={b.productBenefitLabel} className="rounded border p-3">
-              <dt className="text-sm font-semibold capitalize">{b.productBenefitLabel}</dt>
-              <dd>{b.productBenefitValue}</dd>
-            </div>
-          ))}
-        </dl>
+        <SelonNiveau
+          debutant={
+            <dl className="grid gap-3 sm:grid-cols-2">
+              {produit.productBenefits.map((b) => (
+                <div key={b.productBenefitLabel} className="rounded border p-3">
+                  <dt className="text-sm font-semibold capitalize">{b.productBenefitLabel}</dt>
+                  <dd>{b.productBenefitValue}</dd>
+                </div>
+              ))}
+            </dl>
+          }
+          expert={<TableauCaracteristiques produit={produit} />}
+        />
       </section>
 
       <section aria-labelledby="composants" className="flex flex-col gap-2">
         <h2 id="composants" className="text-xl font-semibold">
           Composants
         </h2>
-        {composants.map((b) => (
-          <details key={b.functionalityTitle} className="rounded border p-3">
-            <summary className="cursor-pointer font-medium">{b.functionalityTitle.toLowerCase()}</summary>
-            <p className="mt-2 whitespace-pre-line">{b.functionalityValue}</p>
-          </details>
-        ))}
+        <SelonNiveau debutant={<Composants blocs={composants} ouverts={false} />} expert={<Composants blocs={composants} ouverts />} />
       </section>
 
       <section aria-labelledby="geometrie" className="flex flex-col gap-2">
