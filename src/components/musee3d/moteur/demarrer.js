@@ -113,7 +113,7 @@ function lienPour(id) {
   const it = byId[id]; if (!it) return null;
   if (it.lien) return it.lien;
   if (it.kind === "invention") return ID_APPLI[id] ? `/inventions/${ID_APPLI[id]}` : `/salles/${SALLE_DU_THEME[it.theme] || ""}`.replace(/\/$/, "");
-  if (it.kind === "defi") return id === "ux" ? "/casino/course" : `/defis/${id}`;
+  if (it.kind === "defi") return `/defis/${id}`;
   return "/boutique";
 }
 // Éléments du plan (plan/types.ts) traduits au format des cadres de la maquette, enregistrés pour le clic, l'étiquette et ?voir=
