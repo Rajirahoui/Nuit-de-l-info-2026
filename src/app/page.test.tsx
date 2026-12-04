@@ -22,8 +22,8 @@ describe("page d'accueil", () => {
     expect(renderToStaticMarkup(<Accueil />)).toContain('data-inventions="30"');
   });
 
-  it("met les 2 produits Decathlon dans la boutique 3D", () => {
-    expect(renderToStaticMarkup(<Accueil />)).toContain('data-produits="300219,342976"');
+  it("met les 6 produits de la boutique dans la boutique 3D (#121)", () => {
+    expect(renderToStaticMarkup(<Accueil />)).toContain('data-produits="300219,342976,sac,tente,ballon,gourde"');
   });
 
   it("met nos 5 défis dans la salle des défis du musée", () => {

@@ -1,0 +1,42 @@
+{
+  "supermodelId": "sac",
+  "exemple": true,
+  "webLabel": "Sac à dos de randonnée 20 L",
+  "brandLabel": "Boutique du musée",
+  "natureLabel": "sac à dos",
+  "parentProductNatureLabel": "ACCESSOIRES",
+  "productNatureGroupLevel1": "Bagagerie",
+  "catchline": "Un sac de 20 L pour la randonnée à la journée : l'eau, le pique-nique et une veste trouvent leur place.",
+  "designedFor": "le randonneur qui part pour la journée et veut un sac léger, aéré et protégé de la pluie.",
+  "description": "le randonneur qui part pour la journée et veut un sac léger, aéré et protégé de la pluie.",
+  "guarantee": "2",
+  "climateImpactKgCO2e": null,
+  "reviews": { "notation": 0, "count": 0 },
+  "sports": ["randonnée"],
+  "careInstructions": ["Vider le sac et le laisser sécher ouvert après chaque sortie.", "Laver à la main, à l'eau tiède, sans détergent agressif."],
+  "productBenefits": [
+    { "productBenefitLabel": "hydratation", "productBenefitValue": "Une poche intérieure accueille une poche à eau, le tuyau sort par le haut du sac." },
+    { "productBenefitLabel": "dos ventilé", "productBenefitValue": "Le dos en filet laisse passer l'air entre le sac et le randonneur." },
+    { "productBenefitLabel": "protection pluie", "productBenefitValue": "Une housse de pluie intégrée se déplie depuis le fond du sac." }
+  ],
+  "functionalities": [
+    { "functionalityTitle": "Choisir sa taille", "functionalityValue": "S, M ou L selon la longueur du dos : en cas de doute, essayez le sac chargé en magasin." }
+  ],
+  "models": [
+    {
+      "modelId": "sac-20l-bleu-nuit",
+      "webLabel": "Sac à dos de randonnée 20 L bleu nuit",
+      "composition": null,
+      "sparePartsUrl": null,
+      "url": null,
+      "colors": [{ "colorLabel": "bleu nuit", "colorHexa": "#1E2A44" }],
+      "skus": [
+        { "size": "S", "price": 34.99, "availability": true, "availableInStores": 1, "leadTimeMinutes": null },
+        { "size": "M", "price": 34.99, "availability": true, "availableInStores": 1, "leadTimeMinutes": null },
+        { "size": "L", "price": 34.99, "availability": true, "availableInStores": 1, "leadTimeMinutes": null }
+      ],
+      "image": "/musee3d/img/photos/sac.jpg",
+      "leadTimes": null
+    }
+  ]
+}

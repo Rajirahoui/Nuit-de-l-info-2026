@@ -1,0 +1,42 @@
+{
+  "supermodelId": "tente",
+  "exemple": true,
+  "webLabel": "Tente de camping 2 places",
+  "brandLabel": "Boutique du musée",
+  "natureLabel": "tente",
+  "parentProductNatureLabel": "ACCESSOIRES",
+  "productNatureGroupLevel1": "Camping",
+  "catchline": "Une tente simple à monter pour un week-end de camping, en 2, 3 ou 4 places.",
+  "designedFor": "le campeur qui veut monter son abri vite et dormir au sec, même quand le jour se lève tôt.",
+  "description": "le campeur qui veut monter son abri vite et dormir au sec, même quand le jour se lève tôt.",
+  "guarantee": "2",
+  "climateImpactKgCO2e": null,
+  "reviews": { "notation": 0, "count": 0 },
+  "sports": ["camping", "randonnée"],
+  "careInstructions": ["Toujours faire sécher la tente avant de la ranger dans sa housse.", "Nettoyer à l'eau claire et à l'éponge, sans détergent."],
+  "productBenefits": [
+    { "productBenefitLabel": "montage rapide", "productBenefitValue": "Les arceaux sont reliés entre eux : la tente se monte sans notice, à une ou deux personnes." },
+    { "productBenefitLabel": "sommeil", "productBenefitValue": "Une chambre au tissu sombre garde l'ombre au lever du soleil." },
+    { "productBenefitLabel": "imperméabilité", "productBenefitValue": "Le double toit protège la chambre de la pluie." }
+  ],
+  "functionalities": [
+    { "functionalityTitle": "Choisir le nombre de places", "functionalityValue": "Prenez une place de plus que le nombre de dormeurs pour ranger les sacs à l'abri." }
+  ],
+  "models": [
+    {
+      "modelId": "tente-gris",
+      "webLabel": "Tente de camping gris clair",
+      "composition": null,
+      "sparePartsUrl": null,
+      "url": null,
+      "colors": [{ "colorLabel": "gris clair", "colorHexa": "#C9CCCF" }],
+      "skus": [
+        { "size": "2 places", "price": 49.99, "availability": true, "availableInStores": 1, "leadTimeMinutes": null },
+        { "size": "3 places", "price": 69.99, "availability": true, "availableInStores": 1, "leadTimeMinutes": null },
+        { "size": "4 places", "price": 89.99, "availability": true, "availableInStores": 1, "leadTimeMinutes": null }
+      ],
+      "image": "/musee3d/img/photos/tente.jpg",
+      "leadTimes": null
+    }
+  ]
+}

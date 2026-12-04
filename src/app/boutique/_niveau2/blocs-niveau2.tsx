@@ -59,7 +59,8 @@ export function BlocsNiveau2({ supermodelId }: { supermodelId: string }) {
           {situations}
         </Bloc>
       ),
-    tailles: (
+    // Une fiche d'exemple (#121) n'a pas de guide chiffré : pas de bloc plutôt qu'un tableau vide.
+    tailles: guideTailles.lignes.length > 0 ? (
       <Bloc key="tailles" id={ancre("tailles")} titre="Trouver sa taille">
         <table className="w-full border-collapse text-left">
           <caption className="text-left">Guide des tailles</caption>
@@ -84,7 +85,7 @@ export function BlocsNiveau2({ supermodelId }: { supermodelId: string }) {
         {guideTailles.remarque && <p className="text-sm">{guideTailles.remarque}</p>}
         <ChercheurTaille lignes={guideTailles.lignes} mesure={guideTailles.mesure} />
       </Bloc>
-    ),
+    ) : null,
     accessoires: (
       <Bloc key="accessoires" id={ancre("accessoires")} titre="Accessoires utiles">
         <ul className="flex flex-col gap-2">
@@ -105,10 +106,15 @@ export function BlocsNiveau2({ supermodelId }: { supermodelId: string }) {
           <dd>{secondeVie.entretien}</dd>
           <dt className="font-medium">Réparer plutôt que jeter</dt>
           <dd>
-            {secondeVie.finDeVie}{" "}
-            <a href={secondeVie.piecesDetachees} className="underline">
-              Voir les pièces détachées sur decathlon.fr
-            </a>
+            {secondeVie.finDeVie}
+            {secondeVie.piecesDetachees && (
+              <>
+                {" "}
+                <a href={secondeVie.piecesDetachees} className="underline">
+                  Voir les pièces détachées sur decathlon.fr
+                </a>
+              </>
+            )}
           </dd>
         </dl>
       </Bloc>

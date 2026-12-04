@@ -1,0 +1,45 @@
+{
+  "supermodelId": "ballon",
+  "exemple": true,
+  "webLabel": "Ballon de football taille 5",
+  "brandLabel": "Boutique du musée",
+  "natureLabel": "ballon de football",
+  "parentProductNatureLabel": "ACCESSOIRES",
+  "productNatureGroupLevel1": "Ballons",
+  "catchline": "Un ballon de football cousu machine, pour les matchs entre amis et les entraînements.",
+  "designedFor": "le joueur de football qui cherche un ballon solide pour jouer chaque semaine.",
+  "description": "le joueur de football qui cherche un ballon solide pour jouer chaque semaine.",
+  "guarantee": "2",
+  "climateImpactKgCO2e": null,
+  "reviews": { "notation": 0, "count": 0 },
+  "sports": ["football"],
+  "careInstructions": ["Nettoyer à l'eau claire et à l'éponge, puis laisser sécher à l'air libre.", "Ranger à l'abri du soleil, légèrement dégonflé."],
+  "productBenefits": [
+    { "productBenefitLabel": "solidité", "productBenefitValue": "Les panneaux sont cousus machine." },
+    { "productBenefitLabel": "tenue de l'air", "productBenefitValue": "La vessie en butyle garde bien la pression d'une séance à l'autre." },
+    { "productBenefitLabel": "rebond", "productBenefitValue": "Bien gonflé, il garde un rebond régulier." }
+  ],
+  "functionalities": [
+    { "functionalityTitle": "Choisir la taille du ballon", "functionalityValue": "La taille 5 est celle des matchs adultes ; les tailles 3 et 4 conviennent aux plus jeunes." }
+  ],
+  "models": [
+    {
+      "modelId": "ballon-blanc-noir",
+      "webLabel": "Ballon de football blanc et noir",
+      "composition": null,
+      "sparePartsUrl": null,
+      "url": null,
+      "colors": [
+        { "colorLabel": "blanc", "colorHexa": "#FFFFFF" },
+        { "colorLabel": "noir", "colorHexa": "#1C1917" }
+      ],
+      "skus": [
+        { "size": "3", "price": 12.99, "availability": true, "availableInStores": 1, "leadTimeMinutes": null },
+        { "size": "4", "price": 12.99, "availability": true, "availableInStores": 1, "leadTimeMinutes": null },
+        { "size": "5", "price": 12.99, "availability": true, "availableInStores": 1, "leadTimeMinutes": null }
+      ],
+      "image": "/musee3d/img/photos/ballon.jpg",
+      "leadTimes": null
+    }
+  ]
+}

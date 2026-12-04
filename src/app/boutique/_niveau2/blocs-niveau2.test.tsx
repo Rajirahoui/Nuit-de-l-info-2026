@@ -59,6 +59,14 @@ describe("BlocsNiveau2", () => {
     expect(rendu).toContain("Le vélo en libre-service");
   });
 
+  it("fiche d'exemple : ni tableau des tailles ni lien decathlon.fr, mais situation, accessoires et seconde vie (#121)", () => {
+    const titres = (rendu: string) => [...rendu.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1]);
+    expect(titres(html("sac"))).toEqual(["En situation", "Accessoires utiles", "Seconde vie"]);
+    expect(titres(html("ballon"))).toEqual(["En situation", "Accessoires utiles", "Seconde vie", "En 2046"]);
+    expect(html("tente")).not.toMatch(/<table|decathlon\.fr|Pointure/);
+    expect(html("ballon")).toContain('href="/inventions/arbitrage-video"');
+  });
+
   it("n'affiche rien pour un produit sans niveau 2", () => {
     expect(html("000000")).toBe("");
   });
