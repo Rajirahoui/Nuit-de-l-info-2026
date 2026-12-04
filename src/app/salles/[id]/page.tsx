@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { FilAriane } from '../../../components/a11y/fil-ariane';
 import { BORDURE } from '../../../lib/cartes/grades';
 import { inventionsDeSalle, listerSalles } from '../../../lib/donnees/inventions';
 
@@ -27,12 +28,7 @@ export default async function PageSalle({ params }: Props) {
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-6 py-12">
-      <nav aria-label="Fil d'Ariane" className="text-sm">
-        <Link href="/salles" className="underline">
-          Salles
-        </Link>{' '}
-        / {salle.nom}
-      </nav>
+      <FilAriane etapes={[{ href: '/salles', libelle: 'Salles' }]} ici={salle.nom} />
       <h1 className="text-3xl font-semibold tracking-tight">{salle.nom}</h1>
       <p className="text-lg">{salle.accroche}</p>
       <p>{salle.texte}</p>

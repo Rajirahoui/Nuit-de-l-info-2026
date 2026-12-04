@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cotes, poids, regler, tirer, type Coureur } from "./course";
+import { cotes, coureursDe, poids, tirer, verifierCourse, type Coureur } from "./course";
 
 const commune2010: Coureur = { id: "a", impact: 1, annee: 2010 };
 const legendaire2010: Coureur = { id: "b", impact: 4, annee: 2010 };
@@ -70,16 +70,36 @@ describe("tirer", () => {
   });
 });
 
-describe("regler", () => {
-  it("pari gagné : la carte misée est gardée et une carte du grade au-dessus est gagnée", () => {
-    expect(regler({ carte: "Rare", pari: "b" }, "b")).toEqual({ gagne: true, gain: "Épique", perte: null });
+describe("verifierCourse", () => {
+  const honnete = ["crispr-cas9", "accord-de-paris", "fusee-reutilisable", "arbitrage-video"];
+
+  it("accepte 4 inventions de 4 salles différentes, sans Mythique", () => {
+    expect(() => verifierCourse(coureursDe(honnete))).not.toThrow();
   });
 
-  it("pari perdu : la carte misée est perdue, rien n'est gagné", () => {
-    expect(regler({ carte: "Rare", pari: "b" }, "a")).toEqual({ gagne: false, gain: null, perte: "Rare" });
+  it.each([
+    ["à 2 coureurs", ["fusion-reseau", "velo-libre-service"], "4 coureurs"],
+    ["à 5 coureurs", [...honnete, "paiement-mobile"], "4 coureurs"],
+    ["avec une Mythique", ["cgi", ...honnete.slice(0, 3)], "Mythique"],
+    ["avec deux inventions de la même salle", ["pancreas-artificiel", ...honnete.slice(0, 3)], "salles différentes"],
+  ])("refuse une course %s", (_cas, ids, message) => {
+    expect(() => verifierCourse(coureursDe(ids))).toThrow(message);
+  });
+});
+
+describe("coureursDe", () => {
+  it("relit les coureurs dans le musée, dans l'ordre demandé", () => {
+    const coureurs = coureursDe(["dart", "crispr-cas9"]);
+    expect(coureurs.map((c) => [c.id, c.salle, c.annee])).toEqual([
+      ["dart", "espace", 2022],
+      ["crispr-cas9", "sante", 2012],
+    ]);
   });
 
-  it("une Mythique misée et gagnée rapporte une Mythique", () => {
-    expect(regler({ carte: "Mythique", pari: "d" }, "d").gain).toBe("Mythique");
+  it.each([
+    ["une invention inconnue", ["dart", "invention-pirate"], "inconnue"],
+    ["un coureur en double", ["dart", "dart"], "double"],
+  ])("refuse %s", (_cas, ids, message) => {
+    expect(() => coureursDe(ids)).toThrow(message);
   });
 });

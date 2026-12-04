@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { intervalleSecondes } from '../../../lib/cartes/gratuite/gratuite';
 import { BORDURE } from '../../../lib/cartes/grades';
 import { clientVisiteur, joueurConnecte } from '../../../lib/supabase/serveur';
-import { attente, trierCartes } from './cartes';
+import { attente, COLLECTION_INDISPONIBLE, trierCartes } from './cartes';
 import { Tirage } from './tirage';
 
 export async function Espace() {
@@ -23,7 +23,7 @@ export async function Espace() {
     supabase.from('coins').select('solde, dernier_tirage_gratuit').single(),
   ]);
   if (!collection.data || !coins.data) {
-    return <p role="alert">Ta collection est indisponible pour le moment. Réessaie dans un instant.</p>;
+    return <p role="alert">{COLLECTION_INDISPONIBLE}</p>;
   }
 
   const cartes = trierCartes(collection.data);

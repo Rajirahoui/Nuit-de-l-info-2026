@@ -27,8 +27,9 @@ export function carteGratuite(hasard: number, graine: number): string {
 
 /** Intervalle entre deux tirages, lu dans la config (`INTERVALLE_CARTE_GRATUITE` en secondes, 60 pour la démo). 24 h par défaut. */
 export function intervalleSecondes(config: string | undefined): number {
-  if (config === undefined) return 86_400;
-  const secondes = Number(config);
+  const brut = config?.trim();
+  if (!brut) return 86_400; // absente ou vide (`INTERVALLE_CARTE_GRATUITE=` du .env.example) : le défaut
+  const secondes = Number(brut);
   if (!Number.isInteger(secondes) || secondes <= 0) throw new Error("intervalle de la carte gratuite invalide");
   return secondes;
 }

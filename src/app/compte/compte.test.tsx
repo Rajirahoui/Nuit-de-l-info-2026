@@ -1,12 +1,19 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const auth = { signUp: vi.fn(), signInWithPassword: vi.fn(), signOut: vi.fn(), getClaims: vi.fn() };
 const lignes: Record<string, unknown> = { profils: { pseudo: 'Alice' }, coins: { solde: 140 } };
 const from = (table: string) => ({ select: () => ({ single: async () => ({ data: lignes[table] }) }) });
 
+// Chaque test est un visiteur différent (une adresse à lui) : la limite d'essais de l'un ne touche pas les autres,
+// quel que soit l'ordre des tests.
+const visiteur = vi.hoisted(() => ({ numero: 0, adresse: '' }));
+
 vi.mock('@supabase/ssr', () => ({ createServerClient: () => ({ auth, from }) }));
-vi.mock('next/headers', () => ({ cookies: async () => ({ getAll: () => [], set: () => {} }) }));
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ getAll: () => [], set: () => {} }),
+  headers: async () => new Headers({ 'x-forwarded-for': visiteur.adresse }),
+}));
 vi.mock('next/navigation', () => ({
   redirect: (url: string) => {
     throw new Error(`redirection ${url}`);
@@ -23,9 +30,31 @@ const saisie = (champs: Record<string, string>) => {
 };
 const vide = { message: '' };
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  visiteur.numero += 1;
+  visiteur.adresse = `203.0.113.${visiteur.numero}`;
+});
+afterEach(() => vi.restoreAllMocks());
 
 describe('inscription', () => {
+  it('refuse un mot de passe de moins de 8 caractères sans appeler Supabase, même envoyé sans passer par le formulaire', async () => {
+    expect((await inscrire(vide, saisie({ pseudo: 'Alice', motDePasse: '7 lettr' }))).message).toBe('Choisis un mot de passe plus long ou plus varié.');
+    expect(auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it('accepte un mot de passe de 8 caractères tout juste', async () => {
+    auth.signUp.mockResolvedValue({ data: { session: {} }, error: null });
+    await expect(inscrire(vide, saisie({ pseudo: 'Alice', motDePasse: '8 lettre' }))).rejects.toThrow('redirection /compte');
+  });
+
+  it('traite un fichier envoyé à la place du pseudo comme un champ vide', async () => {
+    const formulaire = saisie({});
+    formulaire.set('pseudo', new File(['x'], 'pseudo.txt'));
+    expect((await inscrire(vide, formulaire)).message).toMatch(/pseudo/i);
+    expect(auth.signUp).not.toHaveBeenCalled();
+  });
+
   it('crée le compte avec son pseudo, puis ouvre la page compte', async () => {
     auth.signUp.mockResolvedValue({ data: { session: {} }, error: null });
     await expect(inscrire(vide, saisie({ pseudo: ' Alice ' }))).rejects.toThrow('redirection /compte');
@@ -64,6 +93,51 @@ describe('connexion', () => {
   it('se déconnecte', async () => {
     await expect(deconnecter()).rejects.toThrow('redirection /compte');
     expect(auth.signOut).toHaveBeenCalled();
+  });
+});
+
+describe('limite d’essais par visiteur', () => {
+  const ESSAIS_MAX = 60;
+
+  it('arrête un visiteur qui enchaîne les connexions, sans plus appeler Supabase, et lui dit combien attendre', async () => {
+    // L'heure du serveur est figée, puis avancée par le test : rien ne dépend du temps réellement écoulé.
+    const depart = Date.UTC(2026, 11, 4, 3, 0, 0);
+    const horloge = vi.spyOn(Date, 'now').mockReturnValue(depart);
+    auth.signInWithPassword.mockResolvedValue({ error: { code: 'invalid_credentials' } });
+    for (let essai = 0; essai < ESSAIS_MAX; essai++) {
+      expect((await connecter(vide, saisie({}))).message).toBe('E-mail ou mot de passe incorrect.');
+    }
+
+    expect((await connecter(vide, saisie({}))).message).toBe('Trop d’essais. Réessaie dans 5 minutes.');
+    horloge.mockReturnValue(depart + 4 * 60_000 + 30_000);
+    expect((await connecter(vide, saisie({}))).message).toBe('Trop d’essais. Réessaie dans 1 minute.');
+    expect(auth.signInWithPassword).toHaveBeenCalledTimes(ESSAIS_MAX);
+
+    horloge.mockReturnValue(depart + 5 * 60_000);
+    expect((await connecter(vide, saisie({}))).message).toBe('E-mail ou mot de passe incorrect.');
+  });
+
+  it('compte ensemble les connexions et les inscriptions du même visiteur', async () => {
+    auth.signInWithPassword.mockResolvedValue({ error: { code: 'invalid_credentials' } });
+    for (let essai = 0; essai < ESSAIS_MAX; essai++) await connecter(vide, saisie({}));
+
+    expect((await inscrire(vide, saisie({ pseudo: 'Alice' }))).message).toContain('Trop d’essais');
+    expect(auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it('ne bloque pas les autres visiteurs', async () => {
+    auth.signInWithPassword.mockResolvedValue({ error: { code: 'invalid_credentials' } });
+    for (let essai = 0; essai <= ESSAIS_MAX; essai++) await connecter(vide, saisie({}));
+
+    visiteur.adresse = '198.51.100.77';
+    expect((await connecter(vide, saisie({}))).message).toBe('E-mail ou mot de passe incorrect.');
+  });
+
+  it('ne compte pas un formulaire refusé avant l’appel à Supabase (pseudo ou mot de passe trop court)', async () => {
+    for (let essai = 0; essai < ESSAIS_MAX + 5; essai++) await inscrire(vide, saisie({ pseudo: 'a' }));
+
+    auth.signUp.mockResolvedValue({ data: { session: null }, error: null });
+    expect((await inscrire(vide, saisie({ pseudo: 'Alice' }))).message).toContain('lien reçu par e-mail');
   });
 });
 

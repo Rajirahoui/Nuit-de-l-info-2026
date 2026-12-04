@@ -30,14 +30,20 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts
-      # Défi Toyota : une seule dépendance à faille haute ou critique = −5 (supply chain), on la bloque dès la PR.
-      - run: npm audit --audit-level=high
+      # Défi Toyota : une seule dépendance à faille haute ou critique et les 5 points « supply chain » sautent :
+      # on la bloque dès la PR. Comme le scan de l'usine (Trivy), on ne regarde que ce qui part en production.
+      - run: npm audit --omit=dev --audit-level=high
+      # Aucun avertissement toléré (--max-warnings 0) : un avertissement ESLint devient un « code smell » sur SonarCloud.
       - run: npm run lint
+      # Mêmes conditions que l'usine TPS (fuseau de Paris), et la couverture ne peut pas baisser sans bruit :
+      # les seuils sont dans le script test:coverage, pas dans vitest.config.ts que l'usine lit avec « npm test ».
       - run: npm run test:coverage
+        env:
+          TZ: Europe/Paris
       # Défi Toyota : « main protégée, merge bloqué si la Quality Gate est rouge ». L'usine Toyota ne scanne
       # que main ; ici la PR est scannée avec les mêmes réglages, et « Lint + tests » (check obligatoire) échoue
-      # si sa Quality Gate est rouge. Exclusions en plus : coverage/ (rapport généré juste au-dessus) ; le rendu
-      # WebGL du musée 3D (moteur/, zones/), pas testable en unitaire, hors couverture et hors duplication (#72).
+      # si sa Quality Gate est rouge. Seule exclusion en plus : coverage/ (rapport généré juste au-dessus).
+      # Ne rien exclure d'autre ici : un fichier sorti de la couverture de la PR est compté à 0 % par l'usine sur main.
       # shortcut: une PR venue d'un fork n'a pas SONAR_TOKEN et échouera ici ; toute l'équipe pousse dans ce repo.
       - name: Quality Gate SonarCloud de la PR
         if: github.event_name == 'pull_request'
@@ -82,4 +88,24 @@ jobs:
       # La même image que sur le VPS : un Dockerfile cassé se voit dans la PR, pas au déploiement.
       - name: Construire l'image
         if: hashFiles('Dockerfile') != ''
-        run: docker build --tag ndli-web:ci .
+        run: docker build --build-arg "COMMIT_SHA=$GITHUB_SHA" --tag ndli-web:ci .
+      # L'image démarre, avec les mêmes verrous que sur le VPS (compose.yaml), et sert bien ce commit :
+      # une image qui se construit mais ne démarre pas se voit ici, pas au déploiement.
+      - name: Démarrer l'image et vérifier /api/version
+        if: hashFiles('Dockerfile') != ''
+        run: |
+          verrous="--read-only --tmpfs /tmp --tmpfs /app/.next/cache:uid=1000,gid=1000 --cap-drop ALL --security-opt no-new-privileges:true"
+          # shellcheck disable=SC2086 # une option par mot : la variable est découpée exprès
+          docker run --detach --name essai --publish 127.0.0.1:3000:3000 $verrous ndli-web:ci
+          for essai in $(seq 1 30); do
+            servi=$(curl --silent --max-time 5 http://127.0.0.1:3000/api/version | jq --raw-output .commit 2>/dev/null || true)
+            if [ "$servi" = "$GITHUB_SHA" ]; then
+              code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 http://127.0.0.1:3000/) || code=000
+              echo "Essai $essai : commit $servi servi, accueil -> $code"
+              [ "$code" = 200 ] && exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::L'image ne sert pas $GITHUB_SHA sur /api/version, ou l'accueil ne répond pas 200."
+          docker logs essai
+          exit 1

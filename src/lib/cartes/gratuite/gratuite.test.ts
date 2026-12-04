@@ -15,6 +15,7 @@ describe("gradeGratuit", () => {
     expect(gradeGratuit(0.94)).toBe("Épique");
     expect(gradeGratuit(0.95)).toBe("Légendaire");
     expect(gradeGratuit(0.9999)).toBe("Légendaire");
+    expect(gradeGratuit(1)).toBe("Légendaire"); // hors de [0, 1) : jamais sans carte
   });
 });
 
@@ -33,6 +34,11 @@ describe("intervalleSecondes", () => {
   it("vaut 24 h par défaut, et se règle par la config", () => {
     expect(intervalleSecondes(undefined)).toBe(86_400);
     expect(intervalleSecondes("60")).toBe(60);
+  });
+
+  it("garde 24 h quand la variable est laissée vide, comme dans le .env.example", () => {
+    expect(intervalleSecondes("")).toBe(86_400);
+    expect(intervalleSecondes("  ")).toBe(86_400);
   });
 
   it("refuse une config invalide", () => {

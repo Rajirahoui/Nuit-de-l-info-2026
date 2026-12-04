@@ -1,5 +1,6 @@
 // Après la révélation (#95) : le croupier explique pourquoi la carte était vraie ou un bluff.
-// La carte revient du navigateur : son texte part balisé comme une donnée, jamais comme une instruction.
+// La carte est celle que le serveur a distribuée (manches.ts). Un bluff peut avoir été écrit par l'IA :
+// son texte part balisé comme une donnée, jamais comme une instruction.
 import { MAX_TEXTE_VISITEUR, type DemandeIA } from "../../ia/claude";
 import { chercher, listerSalles } from "../../donnees/inventions";
 import { CONSIGNE_CROUPIER } from "../croupier/demandes";

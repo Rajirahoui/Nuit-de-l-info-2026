@@ -1,5 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// Le lecteur à voix haute lit le chemin de la page (il coupe la voix quand on en change).
+vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+
 import { LienEvitement, PanneauA11y } from "./panneau";
 
 describe("LienEvitement", () => {

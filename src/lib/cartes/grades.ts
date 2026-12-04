@@ -1,7 +1,20 @@
-import type { Grade } from '../donnees/inventions';
+// Aucune donnée ici (seulement des types du musée) : un écran peut importer ce fichier sans embarquer le JSON des inventions.
+import type { Grade, Impact, Invention } from '../donnees/inventions';
 
-/** Les grades, du plus faible au plus fort. Le grade d'une invention vient de `gradeDe` (donnees). */
+/** Les grades, du plus faible au plus fort. Le grade d'une invention vient de `gradeDe`. */
 export const GRADES: readonly Grade[] = ['Commune', 'Rare', 'Épique', 'Légendaire', 'Mythique'];
+
+const GRADE_PAR_IMPACT: Record<Impact, Grade> = {
+  1: 'Commune',
+  2: 'Rare',
+  3: 'Épique',
+  4: 'Légendaire',
+};
+
+/** Le grade d'une invention : son impact (1 à 4), sauf les Mythiques, hors échelle. */
+export function gradeDe(invention: Pick<Invention, 'impact' | 'mythique'>): Grade {
+  return invention.mythique ? 'Mythique' : GRADE_PAR_IMPACT[invention.impact];
+}
 
 /** Le grade gagné en misant une carte de ce grade. Le mythique est le plafond. */
 export function gradeSuperieur(grade: Grade): Grade {

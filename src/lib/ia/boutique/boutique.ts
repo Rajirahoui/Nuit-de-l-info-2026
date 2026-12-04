@@ -4,6 +4,7 @@
 // Toujours un repli sans IA. À appeler côté serveur seulement, avec `demanderAClaude` (#14)
 // et le même `limiteurIA` que le reste de l'appli.
 import { z } from "zod";
+import type { ProduitDecathlon } from "../../boutique/produits";
 import { MAX_TEXTE_VISITEUR, type DemandeIA, type ResultatIA } from "../claude";
 
 export type Niveau = "debutant" | "confirme";
@@ -16,6 +17,23 @@ export type Demandeur = (demande: DemandeIA) => Promise<ResultatIA>;
 
 /** Débutant : un texte court ; confirmé : environ 200 mots qui citent les composants (#100). */
 const TEXTE_IA_MAX: Record<Niveau, number> = { debutant: 800, confirme: 1800 };
+const COMPOSANTS_MAX = 1200;
+
+/**
+ * Ce que l'IA réécrit : pour qui, l'accroche, puis les bénéfices (textes Decathlon) ; pour un confirmé, les composants (#100).
+ * Ici et pas dans actions.ts : tout ce qu'un fichier « use server » exporte devient appelable depuis le navigateur.
+ */
+export function ficheDe(
+  produit: Pick<ProduitDecathlon, "webLabel" | "designedFor" | "catchline" | "productBenefits" | "functionalities">,
+  niveau: Niveau = "debutant",
+): FicheProduit {
+  const benefices = produit.productBenefits.map((b) => `${b.productBenefitLabel} : ${b.productBenefitValue}.`);
+  const texte = [produit.designedFor, produit.catchline, ...benefices].filter(Boolean).join(" ");
+  const fiche: FicheProduit = { nom: produit.webLabel, texte: texte.replace(/\s+/g, " ").trim() };
+  if (niveau !== "confirme") return fiche;
+  const composants = produit.functionalities.map((f) => `${f.functionalityTitle.toLowerCase()} : ${f.functionalityValue}`).join(" ; ");
+  return { ...fiche, composants: composants.replace(/\s+/g, " ").trim().slice(0, COMPOSANTS_MAX) };
+}
 const AVIS_TEXTE_MAX = 200;
 
 const CONSIGNES: Record<Niveau, string> = {

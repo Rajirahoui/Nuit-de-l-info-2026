@@ -11,11 +11,19 @@ const MESSAGES: Record<string, string> = {
 
 /** Tire la carte gratuite, met la page à jour et annonce la carte gagnée. */
 export async function tirer(): Promise<string> {
+  let carte: string;
   try {
-    const invention = trouverInvention(await prendreCarteGratuite());
-    refresh();
-    return `Nouvelle carte : ${invention?.titre} (${invention?.grade}).`;
+    carte = await prendreCarteGratuite();
   } catch (erreur) {
     return MESSAGES[(erreur as Error).message] ?? 'Le tirage n’a pas marché. Réessaie dans un instant.';
   }
+  // Hors du tirage : la carte est déjà donnée. Si la mise à jour de la page échoue, on l'annonce quand même
+  // (dire « le tirage n'a pas marché » serait faux), et la page se remettra à jour à la prochaine visite.
+  try {
+    refresh();
+  } catch (erreur) {
+    console.error(`[collection] page non mise à jour après le tirage : ${(erreur as Error)?.name}`);
+  }
+  const invention = trouverInvention(carte);
+  return `Nouvelle carte : ${invention?.titre} (${invention?.grade}).`;
 }

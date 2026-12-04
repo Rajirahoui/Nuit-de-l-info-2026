@@ -2,6 +2,7 @@
 // Source : les JSON du dépôt d'exemple du défi (Weamix/nuit_info_2026_decathlon_smart_description),
 // réduits aux champs affichés, noms de champs Decathlon conservés. Balises <p> retirées à l'import,
 // chiffres d'impact climat arrondis au gramme près.
+import type { Avis } from "../ia/boutique/boutique";
 import avisJson from "./avis.json";
 import chaussettesJson from "./decathlon/chaussettes.json";
 import veloJson from "./decathlon/velo.json";
@@ -10,7 +11,8 @@ import veloJson from "./decathlon/velo.json";
 export const CHAUSSETTES = "300219";
 export const VELO = "342976";
 
-export type Avis = { note: number; texte: string };
+// Un seul type d'avis dans l'appli : celui que l'IA trie (lib/ia/boutique), réexporté pour qui lit les avis ici.
+export type { Avis } from "../ia/boutique/boutique";
 
 export type Sku = {
   size: string;
@@ -91,15 +93,19 @@ export function estEpuise(modele: Pick<Modele, "skus">): boolean {
   return modele.skus.every((s) => !s.availability);
 }
 
-/** Prix des tailles disponibles : un lot épuisé ne sert pas de prix « à partir de ». Tout épuisé : tous les prix. */
-export function prixDe(produit: ProduitDecathlon): { min: number; max: number } {
+/**
+ * Le prix « à partir de » : le plus bas des tailles disponibles (un lot épuisé ne compte pas), ou de toutes
+ * les tailles si tout est épuisé. null quand la fiche n'a aucune taille : pas de prix à afficher.
+ */
+export function prixDe(produit: ProduitDecathlon): number | null {
   const skus = produit.models.flatMap((m) => m.skus);
+  if (skus.length === 0) return null;
   const disponibles = skus.filter((s) => s.availability);
-  const prix = (disponibles.length > 0 ? disponibles : skus).map((s) => s.price);
-  return { min: Math.min(...prix), max: Math.max(...prix) };
+  return Math.min(...(disponibles.length > 0 ? disponibles : skus).map((s) => s.price));
 }
 
-const DECATHLON = "https://www.decathlon.fr/";
+/** Le site d'où viennent les fiches : les liens relatifs du JSON s'y rattachent. */
+export const DECATHLON = "https://www.decathlon.fr/";
 
 /** Les liens du JSON (pièces détachées, fiche) sont relatifs au site Decathlon : on les complète. */
 export function lienDecathlon(chemin: string | null | undefined): string | undefined {
@@ -114,7 +120,7 @@ export type GuideTailles = { conseil: string; lignes: { taille: string; min: num
 export function guideTaillesDe(produit: ProduitDecathlon): GuideTailles | undefined {
   const bloc = produit.functionalities.find((f) => /choisir la taille/i.test(f.functionalityTitle));
   if (!bloc) return undefined;
-  const lignes = [...bloc.functionalityValue.matchAll(/^\s*([A-Z0-9]+)\s*:\s*(\d+)\s*-\s*(\d+)\s*cm/gm)].map((m) => ({
+  const lignes = [...bloc.functionalityValue.matchAll(/^[ \t]*([A-Z0-9]+)[ \t]*:[ \t]*(\d+)[ \t]*-[ \t]*(\d+)[ \t]*cm/gm)].map((m) => ({
     taille: m[1],
     min: Number(m[2]),
     max: Number(m[3]),
@@ -131,13 +137,18 @@ export function guideTaillesDe(produit: ProduitDecathlon): GuideTailles | undefi
 /** « /boutique/999 » : une fiche qui ne correspond à aucun produit (le proxy répond 404 avant l'affichage). */
 export function produitInconnu(chemin: string): boolean {
   const fiche = /^\/boutique\/([^/]+)\/?$/.exec(chemin);
-  return !!fiche && !trouverProduit(decodeURIComponent(fiche[1]));
+  if (!fiche) return false;
+  try {
+    return !trouverProduit(decodeURIComponent(fiche[1]));
+  } catch {
+    return true; // encodage invalide (« /boutique/% ») : aucune fiche ne correspond, 404 plutôt qu'une erreur 500
+  }
 }
 
-/** « … lot de 3 » → 3 paires ; 1 sans lot. */
+/** « … lot de 3 » → 3 paires ; 1 sans lot (ou pour un « lot de 0 » : jamais zéro, on divise un prix par ce nombre). */
 export function lotDe(modele: Pick<Modele, "webLabel">): number {
   const lot = /lot de (\d+)/i.exec(modele.webLabel);
-  return lot ? Number(lot[1]) : 1;
+  return Math.max(1, Number(lot?.[1] ?? 1));
 }
 
 /**

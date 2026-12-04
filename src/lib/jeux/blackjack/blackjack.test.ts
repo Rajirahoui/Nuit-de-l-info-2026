@@ -81,6 +81,12 @@ describe("Blackjack des dates : rester", () => {
     expect(fin.etat).toBe("termine");
     expect(fin.total).toBe(10);
   });
+
+  it("une partie perdue ou déjà terminée ne bouge plus", () => {
+    const perdue = tirer(nouvellePartie([carte("a", 1900), carte("b", 1950)]));
+    const terminee = rester(nouvellePartie([carte("a", 1900), carte("b", 1910)]));
+    for (const partie of [perdue, terminee]) expect(rester(partie)).toBe(partie);
+  });
 });
 
 describe("Blackjack des dates : mélange", () => {

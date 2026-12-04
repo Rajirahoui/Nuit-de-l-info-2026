@@ -90,7 +90,7 @@ L'appli tourne en conteneur Docker sur le VPS (`Dockerfile`, `compose.yaml`). Ch
 **À régler une fois** (propriétaire du VPS et du repo) :
 - Secrets du repo : `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (une clé dédiée au déploiement, sans phrase de passe), `VPS_KNOWN_HOSTS` (sortie de `ssh-keyscan <hôte>`).
 - Environnements GitHub `preprod` et `prod`. Sur `prod`, mettre une relecture obligatoire avant le déploiement.
-- Dans le `.env` de chaque clone : les clés Supabase, `ANTHROPIC_API_KEY` (ou `AI_GATEWAY_API_KEY`) pour l'IA, `MCP_JETON` pour l'écriture MCP.
+- Dans le `.env` de chaque clone : les clés Supabase, `ANTHROPIC_API_KEY` pour l'IA (la seule clé d'IA lue par l'appli), `MCP_JETON` pour l'écriture MCP.
 
 ## Lancer en local
 

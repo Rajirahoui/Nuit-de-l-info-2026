@@ -124,5 +124,11 @@ export async function demanderAClaude(demande: DemandeIA, env: Env = process.env
   }
 
   if (reponse.stop_reason === "refusal") return { ok: false, raison: "refus" };
-  return { ok: true, texte: texteDe(reponse) };
+  // Réponse vide ou coupée (la réflexion compte dans max_tokens) : une panne, pas un texte à afficher ni à garder en mémoire.
+  const texte = texteDe(reponse);
+  if (!texte.trim() || reponse.stop_reason === "max_tokens") {
+    console.error(`[ia] réponse de Claude inutilisable (${reponse.stop_reason ?? "vide"})`);
+    return { ok: false, raison: "erreur" };
+  }
+  return { ok: true, texte };
 }

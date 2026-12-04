@@ -53,8 +53,11 @@ describe("fabriquerBluff", () => {
     expect((await fabriquerBluff(demander, zero)).source).toBe("repli");
   });
 
-  it("se replie quand la réponse n'est pas du JSON", async () => {
-    expect((await fabriquerBluff(repondant("Désolé, je ne peux pas."), zero)).source).toBe("repli");
+  it.each([
+    ["sans accolades", "Désolé, je ne peux pas."],
+    ["avec des accolades mais illisible", "Voici : {titre: pas du JSON}"],
+  ])("se replie quand la réponse n'est pas du JSON (%s)", async (_cas, texte) => {
+    expect((await fabriquerBluff(repondant(texte), zero)).source).toBe("repli");
   });
 
   it("se replie quand un champ sort des règles (année, salle, longueur)", async () => {
@@ -112,6 +115,17 @@ describe("creerReserve", () => {
     const reserve = creerReserve(fabriquer, 5);
     await Promise.all([reserve.remplir(), reserve.remplir(), reserve.remplir()]);
     expect(fabriquer).toHaveBeenCalledTimes(1);
+  });
+
+  it("dit si un remplissage servirait : pas pendant qu'un autre tourne, ni quand elle est pleine", async () => {
+    const reserve = creerReserve(async () => ({ carte: inventee, source: "ia" }), 1);
+    expect(reserve.aBesoin()).toBe(true);
+    const enCours = reserve.remplir();
+    expect(reserve.aBesoin()).toBe(false); // un remplissage tourne déjà
+    await enCours;
+    expect(reserve.aBesoin()).toBe(false); // pleine
+    reserve.prendre();
+    expect(reserve.aBesoin()).toBe(true);
   });
 
   it("survit à une erreur pendant le remplissage", async () => {

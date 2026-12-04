@@ -3,17 +3,19 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import type { CarteMisable } from "../../../lib/cartes/collection";
 import type { Grade, IdSalle } from "../../../lib/donnees/inventions";
-import { messageCarte } from "../../../lib/cartes/celebration";
 import { courir } from "../../../lib/jeux/course/actions";
 import { jouer } from "../../../lib/sons/sons";
 import { commentaireDuCroupier, indiceDuCroupier, type ReponseCroupier } from "../../../lib/jeux/croupier/actions";
 import type { Niveau } from "../../../lib/jeux/croupier/repli";
-import { messageErreur, pourcentage } from "./etat";
+import { Bulle, ZoneCroupier } from "../croupier";
+import { useFocusSurDemande } from "../focus";
+import { largeurBarre, messageErreur, pourcentage } from "./etat";
 
+export type { CarteMisable };
 export type CoureurAffiche = { id: string; titre: string; annee: number; grade: Grade; probabilite: number; salle: IdSalle };
-export type CarteMisable = { id: string; titre: string; grade: Grade; quantite: number };
-type Resultat = Exclude<Awaited<ReturnType<typeof courir>>, { erreur: string }>;
+type Resultat = Extract<Awaited<ReturnType<typeof courir>>, { ok: true }>;
 type Commentaire = Awaited<ReturnType<typeof commentaireDuCroupier>>;
 
 const NIVEAUX: { valeur: Niveau; libelle: string }[] = [
@@ -22,27 +24,32 @@ const NIVEAUX: { valeur: Niveau; libelle: string }[] = [
   { valeur: "expert", libelle: "Expert" },
 ];
 
-/** Un texte du croupier. Le badge « Croupier IA » dit au visiteur que c'est l'IA qui parle (#96). */
-function Croupier({ reponse }: { reponse: ReponseCroupier }) {
+/** Ce qui remplace la mise quand elle n'est pas possible : pas de compte, ou pas de carte. Un seul message (#96). */
+function InvitationAMiser({ connecte }: { connecte: boolean }) {
+  if (!connecte) {
+    return (
+      <p>
+        <Link className="underline" href="/compte">
+          Connecte-toi
+        </Link>{" "}
+        pour miser une carte de ta collection. Après la course, le croupier IA t&apos;explique le résultat.
+      </p>
+    );
+  }
   return (
-    <p className="casino-bulle">
-      {reponse.source === "ia" ? (
-        <span className="casino-badge-ia">Croupier IA</span>
-      ) : (
-        <span className="font-medium">Le croupier : </span>
-      )}
-      {reponse.texte}
+    <p>
+      Il te faut une carte à miser.{" "}
+      <Link className="underline" href="/casino/collection">
+        Tire ta carte gratuite
+      </Link>
+      , puis reviens.
     </p>
   );
 }
 
-/** Pendant l'appel à l'IA (3 à 30 s), le visiteur voit que le croupier travaille. */
-function Reflexion() {
-  return (
-    <p role="status" className="casino-reflexion">
-      Le croupier réfléchit…
-    </p>
-  );
+function phraseResultat(r: Resultat, titre: (id: string) => string): string {
+  if (r.gagne) return `Gagné ! ${titre(r.gagnant)} l'emporte. Tu gardes ta carte et tu gagnes « ${titre(r.carteGagnee)} ».`;
+  return `Perdu : ${titre(r.gagnant)} l'emporte. Ta carte « ${titre(r.cartePerdue)} » reste sur la table.`;
 }
 
 /** Écran de la course (#21) : cotes, indice du croupier, mise d'une carte, course, explication (#23). */
@@ -62,6 +69,8 @@ export function Course({
   const ids = coureurs.map((c) => c.id);
   const [niveau, setNiveau] = useState<Niveau>("debutant");
   const [carte, setCarte] = useState(cartes[0]?.id ?? "");
+  // La collection peut avoir changé depuis le choix (carte perdue, première carte tirée) : on retombe sur la première qui reste.
+  const carteValide = cartes.some((c) => c.id === carte) ? carte : (cartes[0]?.id ?? "");
   const [pari, setPari] = useState("");
   const [indice, setIndice] = useState<ReponseCroupier | null>(null);
   const [resultat, setResultat] = useState<Resultat | null>(null);
@@ -69,6 +78,8 @@ export function Course({
   const [erreur, setErreur] = useState("");
   const [reflechit, setReflechit] = useState<"indice" | "commentaire" | null>(null);
   const [enAttente, demarrer] = useTransition();
+  // « Lancer la course » disparaît avec la mise : le focus rejoint le résultat.
+  const [resultatRef, focaliserResultat] = useFocusSurDemande<HTMLParagraphElement>();
   const salleGagnante = coureurs.find((c) => c.id === resultat?.gagnant)?.salle;
   const titre = (id: string) => titres[id] ?? coureurs.find((c) => c.id === id)?.titre ?? id;
 
@@ -90,18 +101,23 @@ export function Course({
   function lancer() {
     demarrer(async () => {
       try {
-        const r = await courir(ids, { carte, pari });
-        if ("erreur" in r) {
-          setErreur(messageErreur(new Error(r.erreur)));
+        const r = await courir(ids, { carte: carteValide, pari });
+        if (!r.ok) {
+          setErreur(messageErreur(r.code));
           return;
         }
+        focaliserResultat();
         setResultat(r);
         jouer("jeton");
         setErreur("");
         setReflechit("commentaire");
-        setCommentaire(await commentaireDuCroupier(ids, r.gagnant));
-      } catch (e) {
-        setErreur(messageErreur(e));
+        try {
+          setCommentaire(await commentaireDuCroupier(ids, r.gagnant));
+        } catch {
+          // La course a eu lieu et la mise est réglée : si le croupier se tait, ce n'est pas une course ratée.
+        }
+      } catch {
+        setErreur(messageErreur());
       } finally {
         setReflechit(null);
       }
@@ -109,7 +125,7 @@ export function Course({
   }
 
   return (
-    <section className="flex w-full flex-col gap-6" aria-live="polite" aria-busy={enAttente}>
+    <section className="flex w-full flex-col gap-6" aria-busy={enAttente}>
       <ol className="flex flex-col gap-2" aria-label="Coureurs et cotes">
         {coureurs.map((c) => {
           const gagnant = resultat?.gagnant === c.id;
@@ -128,7 +144,7 @@ export function Course({
               <div className="mt-2 h-2 w-full rounded bg-zinc-500/20" aria-hidden="true">
                 <div
                   className="h-2 rounded bg-amber-500 motion-safe:transition-[width] motion-safe:duration-1000"
-                  style={{ width: resultat ? (gagnant ? "100%" : "60%") : `${Math.round(c.probabilite * 100)}%` }}
+                  style={{ width: largeurBarre(c.probabilite, resultat !== null, gagnant) }}
                 />
               </div>
             </li>
@@ -152,35 +168,19 @@ export function Course({
           Demander un indice
         </button>
       </fieldset>
-      {reflechit === "indice" && <Reflexion />}
-      {indice && <Croupier reponse={indice} />}
+      <ZoneCroupier reflechit={reflechit === "indice"}>{indice && <Bulle reponse={indice} />}</ZoneCroupier>
 
-      {!connecte ? (
-        <p>
-          <Link className="underline" href="/compte">
-            Connecte-toi
-          </Link>{" "}
-          pour miser une carte de ta collection. Après la course, le croupier IA t&apos;explique le résultat.
-        </p>
-      ) : cartes.length === 0 ? (
-        <p>
-          Il te faut une carte à miser.{" "}
-          <Link className="underline" href="/casino/collection">
-            Tire ta carte gratuite
-          </Link>
-          , puis reviens.
-        </p>
-      ) : (
+      {connecte && cartes.length > 0 ? (
         !resultat && (
           <fieldset className="flex flex-col gap-3 rounded border p-3">
             <legend className="px-1 font-medium">Ta mise</legend>
             <label className="flex flex-col text-sm">
               Carte misée
-              <select className="rounded border px-2 py-1" value={carte} onChange={(e) => setCarte(e.target.value)}>
+              <select className="rounded border px-2 py-1" value={carteValide} onChange={(e) => setCarte(e.target.value)}>
                 {cartes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.titre} ({c.grade}
-                    {c.quantite > 1 ? `, ×${c.quantite}` : ""})
+                    {c.quantite > 1 && `, ×${c.quantite}`})
                   </option>
                 ))}
               </select>
@@ -196,13 +196,15 @@ export function Course({
             <button
               type="button"
               onClick={lancer}
-              disabled={enAttente || !pari || !carte}
+              disabled={enAttente || !pari || !carteValide}
               className="self-start rounded border px-4 py-2 disabled:opacity-50"
             >
               Lancer la course
             </button>
           </fieldset>
         )
+      ) : (
+        <InvitationAMiser connecte={connecte} />
       )}
 
       {erreur && (
@@ -213,28 +215,23 @@ export function Course({
 
       {resultat && (
         <div className="flex flex-col gap-3">
-          <p className="text-lg font-medium">
-            {resultat.gagne
-              ? `Gagné ! ${titre(resultat.gagnant)} l'emporte. Tu gardes ta carte et tu gagnes « ${titre(resultat.carteGagnee ?? "")} ».`
-              : `Perdu : ${titre(resultat.gagnant)} l'emporte. Ta carte « ${titre(resultat.cartePerdue ?? "")} » reste sur la table.`}
+          <p ref={resultatRef} tabIndex={-1} className="text-lg font-medium outline-none">
+            {phraseResultat(resultat, titre)}
           </p>
-          {resultat.gagne && messageCarte(resultat.carteGagnee ?? "") && (
-            <p className="text-lg font-bold">{messageCarte(resultat.carteGagnee ?? "")}</p>
-          )}
+          {resultat.celebration && <p className="text-lg font-bold">{resultat.celebration}</p>}
           {resultat.carteGagnee && (
             <Link className="self-start underline" href={`/inventions/${resultat.carteGagnee}`}>
               Voir la fiche de ta nouvelle carte
             </Link>
           )}
-          {reflechit === "commentaire" && <Reflexion />}
+          <ZoneCroupier reflechit={reflechit === "commentaire"}>
+            {commentaire && <Bulle reponse={commentaire.explication} />}
+            {commentaire && <Bulle reponse={commentaire.salle} />}
+          </ZoneCroupier>
           {commentaire && (
-            <>
-              <Croupier reponse={commentaire.explication} />
-              <Croupier reponse={commentaire.salle} />
-              <Link className="self-start underline" href={`/salles/${salleGagnante}`}>
-                Visiter cette salle
-              </Link>
-            </>
+            <Link className="self-start underline" href={`/salles/${salleGagnante}`}>
+              Visiter cette salle
+            </Link>
           )}
           <button type="button" onClick={() => router.refresh()} className="self-start rounded border px-4 py-2">
             Nouvelle course

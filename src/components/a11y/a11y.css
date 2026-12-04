@@ -1,10 +1,18 @@
 /* Accessibilité (#34) : styles des préférences posées sur <html> par le panneau.
    Couleurs du mode contraste : celles de COULEURS_CONTRASTE (contraste.ts), vérifiées par les tests. */
 
-/* Focus toujours visible, pour tout le monde. */
+/* Focus toujours visible, pour tout le monde : un anneau à deux tons, qui ne dépend pas de la couleur
+   du texte de l'élément. Contour sombre à l'extérieur (visible sur fond clair), anneau clair collé à
+   l'élément (visible sur fond sombre). Couleurs vérifiées dans contraste.test.ts. */
 :focus-visible {
-  outline: 3px solid currentColor;
+  outline: 3px solid var(--foreground, #1c1917);
   outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--background, #fafaf9);
+}
+/* Cible du lien « Aller au contenu » : elle reçoit le focus, pas un cadre autour de toute la page. */
+#contenu:focus-visible {
+  outline: none !important;
+  box-shadow: none;
 }
 
 /* Lien « Aller au contenu » : caché tant qu'on ne l'atteint pas au clavier. */
@@ -30,10 +38,12 @@ html[data-a11y-taille="tres-grande"] {
 }
 
 /* Espacement du texte (critère WCAG 1.4.12) : aide notamment les lecteurs dyslexiques. */
-html[data-a11y-espacement="oui"] body {
-  line-height: 1.6;
-  letter-spacing: 0.12em;
-  word-spacing: 0.16em;
+/* Posé aussi sur chaque élément : les classes de taille et d'interlettrage fixent leurs propres valeurs. */
+html[data-a11y-espacement="oui"] body,
+html[data-a11y-espacement="oui"] body * {
+  line-height: 1.6 !important;
+  letter-spacing: 0.12em !important;
+  word-spacing: 0.16em !important;
 }
 html[data-a11y-espacement="oui"] p {
   margin-bottom: 2em;
@@ -52,6 +62,13 @@ html[data-a11y-contraste="oui"] body * {
   box-shadow: none !important;
   text-shadow: none !important;
 }
+/* Boutons et champs gardent un bord : sans lui, un bouton plein devient du texte blanc sur noir. */
+html[data-a11y-contraste="oui"] button,
+html[data-a11y-contraste="oui"] select,
+html[data-a11y-contraste="oui"] textarea,
+html[data-a11y-contraste="oui"] input:not([type="checkbox"]):not([type="radio"]) {
+  border: 2px solid #ffffff !important;
+}
 html[data-a11y-contraste="oui"] a,
 html[data-a11y-contraste="oui"] a * {
   color: #ffe14d !important;
@@ -66,8 +83,13 @@ html[data-a11y-epure="oui"] main {
   max-width: 70ch;
   margin-inline: auto;
 }
+/* Le décor porte data-decoratif (ex. les pastilles de couleur des lots de la boutique, dont le nom reste écrit). */
 html[data-a11y-epure="oui"] [data-decoratif] {
   display: none !important;
+}
+/* Le tapis à pois du casino (globals.css) est un fond décoratif : un fond uni suffit pour lire. */
+html[data-a11y-epure="oui"] .casino {
+  background-image: none !important;
 }
 html[data-a11y-epure="oui"] *,
 html[data-a11y-epure="oui"] *::before,

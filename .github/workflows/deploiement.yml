@@ -55,6 +55,15 @@ jobs:
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # La version part en argument d'une commande SSH, que le shell du serveur relit : rien d'autre qu'un commit.
+      - name: Version demandée valide ?
+        if: steps.pret.outputs.ok == 'true'
+        run: |
+          if [ -n "$VERSION" ] && ! printf '%s' "$VERSION" | grep -Eq '^[0-9a-fA-F]{7,40}$'; then
+            echo "::error::Version refusée : un commit (7 à 40 caractères hexadécimaux) ou rien."
+            exit 1
+          fi
+
       # Pas de checkout dans un workflow privilégié (workflow_run, règle Sonar S7631) : seul le script de déploiement est lu, depuis main.
       - name: Script de déploiement (main)
         if: steps.pret.outputs.ok == 'true'
@@ -98,6 +107,13 @@ jobs:
             attendu=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
           fi
           echo "Commit attendu : $attendu"
+          # Sans commit attendu fiable (pré-prod injoignable ou sans /api/version), « inconnu » = « inconnu » passerait pour un succès.
+          case "$attendu" in
+            "" | null | inconnu)
+              echo "::error::Commit attendu introuvable : le déploiement ne peut pas être vérifié."
+              exit 1
+              ;;
+          esac
           for essai in 1 2 3 4 5 6; do
             code=$(curl -s -o version.json -w '%{http_code}' --max-time 10 "$URL/api/version") || code=000
             servi=$(jq -r .commit version.json 2>/dev/null || echo "?")

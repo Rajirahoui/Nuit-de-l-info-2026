@@ -10,7 +10,7 @@ const RUBRIQUES: Record<ElementMusee["type"], string> = {
 
 /** La page 2D qu'ouvre un clic sur l'élément. */
 export function lienDe(element: ElementMusee): string {
-  return `${RUBRIQUES[element.type]}/${element.id}`;
+  return `${RUBRIQUES[element.type]}/${encodeURIComponent(element.id)}`;
 }
 
 /** L'adresse qui place le visiteur devant l'élément, dans le musée 3D. */

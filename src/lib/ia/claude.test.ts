@@ -129,6 +129,18 @@ describe("demanderAClaude", () => {
     appel.reponse = { stop_reason: "refusal", content: [] };
     expect(await demanderAClaude(demande, { ANTHROPIC_API_KEY: "g" })).toEqual({ ok: false, raison: "refus" });
   });
+
+  it("traite une réponse vide ou coupée en route comme une panne, jamais comme un texte", async () => {
+    const journal = vi.spyOn(console, "error").mockImplementation(() => {});
+    appel.reponse = { stop_reason: "end_turn", content: [{ type: "thinking", thinking: "" }] };
+    expect(await demanderAClaude(demande, { ANTHROPIC_API_KEY: "g" })).toEqual({ ok: false, raison: "erreur" });
+    appel.reponse = { stop_reason: null, content: [{ type: "text", text: "  " }] };
+    expect(await demanderAClaude(demande, { ANTHROPIC_API_KEY: "g" })).toEqual({ ok: false, raison: "erreur" });
+    appel.reponse = { stop_reason: "max_tokens", content: [{ type: "text", text: "La salle Santé racon" }] };
+    expect(await demanderAClaude(demande, { ANTHROPIC_API_KEY: "g" })).toEqual({ ok: false, raison: "erreur" });
+    expect(journal).toHaveBeenCalledTimes(3);
+    journal.mockRestore();
+  });
 });
 
 describe("baliserTexteVisiteur", () => {

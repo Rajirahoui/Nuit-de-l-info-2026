@@ -1,13 +1,13 @@
 // Gabarit « produit simple » : on achète par lots, on veut savoir si ça tient et comment l'entretenir.
 import { lotsDe } from '../../../lib/boutique/disponibilite';
 import { prixDe, type ProduitDecathlon } from '../../../lib/boutique/produits';
-import { euros, note, paragraphes } from '../format';
+import { euros, garantie, note, paragraphes } from '../format';
 import { SelonNiveau } from './contexte-niveau';
 import { ChoixLot } from './disponibilite';
 import { TableauCaracteristiques } from './fiche-technique';
 
 export function FicheSimple({ produit }: { produit: ProduitDecathlon }) {
-  const { min } = prixDe(produit);
+  const prix = prixDe(produit);
   const climat = produit.climateImpactKgCO2e;
 
   return (
@@ -19,8 +19,12 @@ export function FicheSimple({ produit }: { produit: ProduitDecathlon }) {
         <h1 className="text-3xl font-semibold tracking-tight">{produit.webLabel}</h1>
         <p className="text-lg">{produit.catchline}</p>
         <p>
-          À partir de <strong className="text-2xl">{euros(min)}</strong> · {note(produit.reviews.notation)} sur{' '}
-          {produit.reviews.count.toLocaleString('fr-FR')} avis
+          {prix !== null && (
+            <>
+              À partir de <strong className="text-2xl">{euros(prix)}</strong> ·{' '}
+            </>
+          )}
+          {note(produit.reviews.notation)} sur {produit.reviews.count.toLocaleString('fr-FR')} avis
         </p>
       </header>
 
@@ -63,7 +67,7 @@ export function FicheSimple({ produit }: { produit: ProduitDecathlon }) {
             <li key={c}>{c}</li>
           ))}
         </ul>
-        <p>Garantie : {produit.guarantee} an{produit.guarantee === '1' ? '' : 's'}.</p>
+        <p>Garantie : {garantie(produit.guarantee)}</p>
         {produit.models[0]?.composition && <p className="text-sm opacity-80">{produit.models[0].composition}</p>}
         {climat && (
           <p className="text-sm opacity-80">

@@ -2,12 +2,14 @@ import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { io } from 'next/cache';
 import { cookies } from 'next/headers';
+import { optionsCookies } from './cookies';
 
 /** Client du visiteur : la RLS s'applique, il ne voit que ses données. */
 export async function clientVisiteur() {
   const magasin = await cookies();
   await io(); // Supabase lit l'heure : jamais pendant un prérendu
   return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    cookieOptions: optionsCookies(),
     cookies: {
       getAll: () => magasin.getAll(),
       setAll(liste) {
