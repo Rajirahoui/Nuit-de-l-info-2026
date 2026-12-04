@@ -1,11 +1,12 @@
 // Sécurité du serveur MCP (issue #28) : jeton pour les tools qui écrivent, modération des textes
-// proposés, longueurs maximales, et texte des visiteurs balisé comme donnée pour l'IA.
-import { createHash, timingSafeEqual } from "node:crypto";
+// proposés, longueurs maximales, texte des visiteurs balisé comme donnée pour l'IA (#92),
+// et code de confirmation signé avant toute écriture (#91).
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 type Env = Record<string, string | undefined>;
 
 /** Longueurs maximales des champs libres, à utiliser dans les schémas zod des tools (#27). */
-export const LIMITES = { titre: 80, texte: 600, theme: 80 } as const;
+export const LIMITES = { titre: 80, texte: 600, theme: 80, motCle: 80 } as const;
 
 /** Un jeton plus court serait devinable : le serveur le traite comme absent. */
 const JETON_MIN = 24;
@@ -85,4 +86,30 @@ const BALISE_VISITEUR = /<\s*(?:\/\s*)?texte_visiteur\s*>/gi;
  */
 export function commeDonnee(texte: string): string {
   return `<texte_visiteur>\n${texte.replace(BALISE_VISITEUR, "[balise retirée]")}\n</texte_visiteur>`;
+}
+
+/** Durée de validité d'un code de confirmation : le temps de montrer l'aperçu et d'obtenir l'accord. */
+const VALIDITE_CODE_MS = 10 * 60 * 1000;
+
+function signer(secret: string, outil: string, args: Record<string, unknown>, expire: number): string {
+  const canon = JSON.stringify([outil, expire, Object.keys(args).sort((a, b) => a.localeCompare(b)).map((cle) => [cle, args[cle]])]);
+  return createHmac("sha256", secret).update(canon).digest("hex").slice(0, 32);
+}
+
+/**
+ * Code qui confirme exactement ces arguments pour ce tool, valable 10 minutes (#91).
+ * Signé (HMAC) avec le secret du serveur : rien à garder en mémoire, le serveur MCP est sans session.
+ */
+export function codeConfirmation(secret: string, outil: string, args: Record<string, unknown>, maintenant = Date.now()): string {
+  const expire = maintenant + VALIDITE_CODE_MS;
+  return `${expire.toString(36)}.${signer(secret, outil, args, expire)}`;
+}
+
+/** Vrai seulement pour un code intact, pas périmé, signé pour ce tool et ces arguments. */
+export function codeValide(code: string, secret: string, outil: string, args: Record<string, unknown>, maintenant = Date.now()): boolean {
+  const [expire36, signature] = code.split(".");
+  const expire = Number.parseInt(expire36, 36);
+  if (!signature || !Number.isFinite(expire) || expire < maintenant || expire > maintenant + VALIDITE_CODE_MS) return false;
+  const attendue = signer(secret, outil, args, expire);
+  return signature.length === attendue.length && timingSafeEqual(Buffer.from(signature), Buffer.from(attendue));
 }

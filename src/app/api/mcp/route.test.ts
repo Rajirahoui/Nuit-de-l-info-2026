@@ -80,7 +80,7 @@ describe("route /api/mcp (HTTP sans session)", () => {
 });
 
 describe("origineDe (lien des visites)", () => {
-  it("prend l'adresse publique donnée par nginx", async () => {
+  it("prend l'adresse publique donnée par Apache", async () => {
     const { origineDe } = await import("./route");
     const requete = new Request("http://localhost:3000/api/mcp", {
       method: "POST",
