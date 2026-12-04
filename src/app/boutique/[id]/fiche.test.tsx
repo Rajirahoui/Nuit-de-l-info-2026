@@ -73,3 +73,23 @@ describe("données Decathlon fidèles (#97)", () => {
     expect(html).toMatch(/Épuisé/);
   });
 });
+
+describe("un thème par gabarit (#99)", () => {
+  type Noeud = { props?: { "data-moule"?: string; className?: string; children?: unknown } };
+  function chercherMoule(noeud: unknown): Noeud["props"] | undefined {
+    if (!noeud || typeof noeud !== "object") return undefined;
+    if (Array.isArray(noeud)) return noeud.map(chercherMoule).find(Boolean);
+    const props = (noeud as Noeud).props;
+    if (props?.["data-moule"]) return props;
+    return chercherMoule(props?.children);
+  }
+
+  it("habille les chaussettes en quotidien et le vélo en technique", async () => {
+    const simple = chercherMoule(await FicheProduit(params(CHAUSSETTES)));
+    const technique = chercherMoule(await FicheProduit(params(VELO)));
+    expect(simple?.["data-moule"]).toBe("simple");
+    expect(simple?.className).toContain("moule-quotidien");
+    expect(technique?.["data-moule"]).toBe("technique");
+    expect(technique?.className).toContain("moule-technique");
+  });
+});

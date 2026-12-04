@@ -9,6 +9,8 @@ import { AchatCarte } from './achat-carte';
 import { FicheSimple } from './fiche-simple';
 import { FicheTechnique } from './fiche-technique';
 import { BlocsNiveau2 } from '../_niveau2/blocs-niveau2';
+import '../_niveau2/moules.css';
+import { MOULE } from '../../../lib/boutique/niveau2';
 import { AvisTries } from './avis';
 import { TexteSelonNiveau } from './niveau';
 import { FicheAuNiveau } from './contexte-niveau';
@@ -30,6 +32,8 @@ export default async function FicheProduit({ params }: Props) {
   const produit = trouverProduit((await params).id);
   if (!produit) notFound();
   const carte = carteSportDe(produit.supermodelId);
+  // #99 : un thème par gabarit (quotidien léger, technique), pour reconnaître la fiche sans lire son titre.
+  const gabarit = gabaritDe(produit);
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-6 py-12">
@@ -42,15 +46,17 @@ export default async function FicheProduit({ params }: Props) {
           Voir dans le musée
         </Link>
       </nav>
-      <FicheAuNiveau>
-        {gabaritDe(produit) === 'technique' ? <FicheTechnique produit={produit} /> : <FicheSimple produit={produit} />}
-        {carte && <AchatCarte produitId={produit.supermodelId} carte={carte} />}
-        <TexteSelonNiveau id={produit.supermodelId} />
-        <BlocsNiveau2 supermodelId={produit.supermodelId} />
-        <Suspense fallback={<p>Tri des avis…</p>}>
-          <AvisTries id={produit.supermodelId} />
-        </Suspense>
-      </FicheAuNiveau>
+      <div className={`flex flex-col gap-6 ${MOULE[gabarit]}`} data-moule={gabarit}>
+        <FicheAuNiveau>
+          {gabarit === 'technique' ? <FicheTechnique produit={produit} /> : <FicheSimple produit={produit} />}
+          {carte && <AchatCarte produitId={produit.supermodelId} carte={carte} />}
+          <TexteSelonNiveau id={produit.supermodelId} />
+          <BlocsNiveau2 supermodelId={produit.supermodelId} />
+          <Suspense fallback={<p>Tri des avis…</p>}>
+            <AvisTries id={produit.supermodelId} />
+          </Suspense>
+        </FicheAuNiveau>
+      </div>
     </main>
   );
 }
