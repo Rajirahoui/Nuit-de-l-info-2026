@@ -47,7 +47,15 @@ it('écrit une durée lisible', () => {
 describe('écran', () => {
   it('invite un visiteur à se connecter', async () => {
     faux.joueur = null;
-    expect(renderToStaticMarkup(await Espace())).toContain('href="/compte"');
+    expect(renderToStaticMarkup(await Espace())).toContain('href="/compte?suite=/casino/collection"');
+  });
+
+  it('montre chaque carte en carte blanche de la boutique, liseré et pastille du grade (#134)', async () => {
+    faux.tables.collection = [{ invention_id: 'vaccins-arnm', quantite: 1 }];
+    const html = renderToStaticMarkup(await Espace());
+    expect(html).toContain('class="carte carte-lien border-2 border-amber-500" href="/inventions/vaccins-arnm"');
+    expect(html).toContain('<span class="puce bg-[#FEF3C7] text-[#92400E]">Légendaire</span>');
+    expect(html).toContain('<button class="bouton bouton-nuit">Tirer ma carte gratuite</button>');
   });
 
   it('montre les coins, les cartes et le bouton de tirage', async () => {

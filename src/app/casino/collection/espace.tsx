@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { intervalleSecondes } from '../../../lib/cartes/gratuite/gratuite';
-import { BORDURE } from '../../../lib/cartes/grades';
+import { BORDURE, PASTILLE } from '../../../lib/cartes/grades';
 import { clientVisiteur, joueurConnecte } from '../../../lib/supabase/serveur';
 import { attente, COLLECTION_INDISPONIBLE, trierCartes } from './cartes';
 import { Tirage } from './tirage';
@@ -8,11 +8,11 @@ import { Tirage } from './tirage';
 export async function Espace() {
   if (!(await joueurConnecte())) {
     return (
-      <p>
-        <Link className="underline" href="/compte">
+      <p className="flex flex-wrap items-center gap-3">
+        <Link className="bouton bouton-nuit" href="/compte?suite=/casino/collection">
           Crée un compte ou connecte-toi
-        </Link>{' '}
-        pour commencer ta collection.
+        </Link>
+        <span>pour commencer ta collection.</span>
       </p>
     );
   }
@@ -35,15 +35,17 @@ export async function Espace() {
       </p>
       <Tirage secondes={attente(dernierTirage, intervalleSecondes(process.env.INTERVALLE_CARTE_GRATUITE))} dernierTirage={dernierTirage} />
       {cartes.length === 0 && <p>Ta collection est vide. Tire ta première carte, elle est gratuite.</p>}
-      <ul className="grid w-full gap-4 sm:grid-cols-2 md:grid-cols-3">
+      <ul className="grid w-full gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {cartes.map((c) => (
           <li key={c.id}>
-            <Link className={`carte-casino border-2 ${BORDURE[c.grade]}`} href={`/inventions/${c.id}`}>
-              <p className="text-sm">
-                {c.grade} · {c.annee}
+            {/* Carte blanche de la boutique, liseré et pastille aux couleurs du grade (#134). */}
+            <Link className={`carte carte-lien border-2 ${BORDURE[c.grade]}`} href={`/inventions/${c.id}`}>
+              <p className="flex items-center gap-2 text-sm">
+                <span className={`puce ${PASTILLE[c.grade]}`}>{c.grade}</span>
+                <span className="text-muted">{c.annee}</span>
               </p>
-              <h2 className="text-lg">{c.titre}</h2>
-              {c.quantite > 1 && <p className="text-sm">{c.quantite} exemplaires</p>}
+              <h2 className="text-lg font-semibold">{c.titre}</h2>
+              {c.quantite > 1 && <p className="mt-auto text-sm">{c.quantite} exemplaires</p>}
             </Link>
           </li>
         ))}
