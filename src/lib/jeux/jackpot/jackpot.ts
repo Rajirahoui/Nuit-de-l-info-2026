@@ -1,6 +1,8 @@
 // Jackpot de parcours : trois rouleaux (salle, époque, thème) composent une visite surprise.
 // Le « thème » est le grade de la carte (pas de champ thème dans les données).
-import { gradeDe, type Grade, type IdSalle, type Invention } from "../../donnees/inventions";
+// Le grade vient de cartes/grades, sans données : la machine (écran) n'embarque pas le JSON du musée (GreenSkill #30).
+import { gradeDe } from "../../cartes/grades";
+import type { Grade, IdSalle, Invention } from "../../donnees/inventions";
 
 export const SALLES_ROULEAU: IdSalle[] = ["sante", "climat", "espace", "numerique", "sport", "societe"];
 export const EPOQUES_ROULEAU: number[] = [2000, 2010, 2020, 2030, 2040];

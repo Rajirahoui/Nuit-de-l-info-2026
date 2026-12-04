@@ -1,4 +1,5 @@
-import { trouverInvention } from '../donnees/inventions';
+import { trouverInvention, type Grade } from '../donnees/inventions';
+import { GRADES } from './grades';
 
 /** Le client Supabase du serveur (clé secrète). Le navigateur n'a pas le droit d'appeler ces fonctions. */
 export type Base = {
@@ -6,6 +7,28 @@ export type Base = {
 };
 
 export const BONUS_MYTHIQUE = 1000;
+
+/** Une ligne de la table `collection` : une invention et le nombre d'exemplaires du joueur. */
+export type Ligne = { invention_id: string; quantite: number };
+/** Une carte qu'on peut miser (course, bluff) : seulement ce que l'écran affiche. */
+export type CarteMisable = { id: string; titre: string; grade: Grade; quantite: number };
+
+/** Les cartes possédées, du grade le plus fort au plus faible, puis par titre. */
+export function trierCartes(lignes: Ligne[]) {
+  return lignes
+    .flatMap(({ invention_id, quantite }) => {
+      const invention = trouverInvention(invention_id);
+      return invention ? [{ ...invention, quantite }] : [];
+    })
+    .sort((a, b) => GRADES.indexOf(b.grade) - GRADES.indexOf(a.grade) || a.titre.localeCompare(b.titre, 'fr'));
+}
+
+/** Les cartes qu'on peut miser. Une Mythique est le plafond : la miser ne peut rien rapporter. */
+export function cartesMisables(lignes: Ligne[]): CarteMisable[] {
+  return trierCartes(lignes)
+    .filter((c) => c.grade !== 'Mythique')
+    .map(({ id, titre, grade, quantite }) => ({ id, titre, grade, quantite }));
+}
 
 export async function appeler(base: Base, fonction: string, args: Record<string, unknown>): Promise<number> {
   const { data, error } = await base.rpc(fonction, args);
@@ -28,6 +51,12 @@ export function inventionDe(inventionId: string) {
 export async function gagnerCarte(base: Base, profilId: string, inventionId: string) {
   const bonus = inventionDe(inventionId).grade === 'Mythique' ? BONUS_MYTHIQUE : 0;
   return appeler(base, 'ajouter_carte', { p_profil: profilId, p_invention: inventionId, p_bonus: bonus });
+}
+
+/** Rend au joueur la carte qu'il avait misée. Jamais de bonus : elle était déjà à lui (une mythique ne se « regagne » pas). */
+export async function rendreCarte(base: Base, profilId: string, inventionId: string) {
+  inventionDe(inventionId);
+  return appeler(base, 'ajouter_carte', { p_profil: profilId, p_invention: inventionId, p_bonus: 0 });
 }
 
 /** Retire un exemplaire et renvoie ce qu'il en reste. Erreur `carte_absente` si le joueur ne l'a pas. */

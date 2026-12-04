@@ -48,6 +48,17 @@ describe("explicationDeRepli", () => {
   });
 });
 
+// Les actions valident les ids avant d'arriver ici ; si une invention quittait le musée, le croupier parlerait quand même.
+describe("invention ou cote inconnue", () => {
+  it.each([
+    ["indice sur un coureur inconnu", () => indiceDeRepli([{ id: "inconnue", probabilite: 1 }], "debutant"), /^Le favori est Cette invention, avec 100 %/],
+    ["gagnant inconnu", () => explicationDeRepli("inconnue", cotes), /^Cette invention a gagné la course\.$/],
+    ["gagnant sans cote", () => explicationDeRepli("crispr-cas9", []), /^Les ciseaux génétiques CRISPR-Cas9 \(2012\) a gagné la course\.$/],
+  ])("%s", (_cas, dire, attendu) => {
+    expect(dire()).toMatch(attendu);
+  });
+});
+
 describe("salleDeRepli", () => {
   it("recommande la salle de l'invention gagnante", () => {
     expect(salleDeRepli("fusee-reutilisable")).toContain("salle Espace");

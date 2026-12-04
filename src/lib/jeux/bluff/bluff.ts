@@ -1,15 +1,12 @@
 // Bluff « vrai ou faux futur » : on montre une invention, vraie (du musée) ou inventée,
 // et le visiteur mise sur « vrai » ou « bluff ». Vocabulaire : GLOSSAIRE (dark-brain).
-import { gradeSuperieur } from "../../cartes/grades";
-import { chercher, type Grade, type IdSalle } from "../../donnees/inventions";
-import type { Reglement } from "../course/course";
+import { chercher, type IdSalle } from "../../donnees/inventions";
 import bluffsJson from "./bluffs.json";
 
 /** Ce que voit le visiteur : rien qui trahisse si la carte est vraie. */
 export type CarteBluff = { titre: string; annee: number; salle: IdSalle; texte: string };
 export type Pari = "vrai" | "bluff";
 export type Manche = { carte: CarteBluff; estVraie: boolean };
-export type MiseBluff = { carte: Grade; pari: Pari };
 
 /** Bluffs écrits à la main : le repli quand l'IA n'est pas là. */
 export const BLUFFS = bluffsJson as CarteBluff[];
@@ -45,11 +42,4 @@ export function tirerManche(vraies: CarteBluff[], fausses: CarteBluff[], hasard:
 /** Le visiteur a-t-il vu juste ? */
 export function juger(pari: Pari, estVraie: boolean): boolean {
   return (pari === "vrai") === estVraie;
-}
-
-/** Même règle que la course : gagné, le grade au-dessus ; perdu, la carte misée. */
-export function regler(mise: MiseBluff, estVraie: boolean): Reglement {
-  return juger(mise.pari, estVraie)
-    ? { gagne: true, gain: gradeSuperieur(mise.carte), perte: null }
-    : { gagne: false, gain: null, perte: mise.carte };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { CHAUSSETTES, VELO, avisDe, trouverProduit } from "../../boutique/produits";
-import { avisTries, ficheDe } from "./actions";
+import { avisTries } from "./actions";
+import { ficheDe } from "./boutique";
 import { adapterTexte, trierAvis, type Demandeur } from "./boutique";
 
 // Boutique niveau 4 (#100) : le niveau change ce que l'IA reçoit, la longueur du texte et l'ordre des avis.
@@ -30,8 +31,8 @@ describe("texte selon le niveau (#100)", () => {
 
   it("la fiche d'un confirmé porte les composants du JSON Decathlon, pas celle d'un débutant", async () => {
     const velo = trouverProduit(VELO)!;
-    expect((await ficheDe(velo, "debutant")).composants).toBeUndefined();
-    const composants = (await ficheDe(velo, "confirme")).composants!;
+    expect(ficheDe(velo, "debutant").composants).toBeUndefined();
+    const composants = ficheDe(velo, "confirme").composants!;
     expect(composants).toContain(velo.functionalities[0].functionalityTitle.toLowerCase());
     expect(composants.length).toBeLessThanOrEqual(1200);
   });

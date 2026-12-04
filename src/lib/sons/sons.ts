@@ -28,13 +28,54 @@ export function basculerSon(stockage: Stockage): boolean {
   return actif;
 }
 
+// Le bouton « Son » du casino lit et change le réglage du navigateur ; ceux qui l'affichent s'abonnent aux changements.
+const abonnes = new Set<() => void>();
+
+/** Prévient `rappel` à chaque changement du réglage. Renvoie de quoi se désabonner. */
+export function abonnerAuSon(rappel: () => void): () => void {
+  abonnes.add(rappel);
+  return () => {
+    abonnes.delete(rappel);
+  };
+}
+
+/** Le réglage enregistré dans ce navigateur. Coupé si le stockage est bloqué (cookies refusés). */
+export function sonDuNavigateur(): boolean {
+  try {
+    return sonActive(localStorage);
+  } catch {
+    return false;
+  }
+}
+
+/** Active ou coupe le son dans ce navigateur, prévient les abonnés et renvoie le nouvel état (coupé si le stockage est bloqué). */
+export function basculerSonDuNavigateur(): boolean {
+  try {
+    const actif = basculerSon(localStorage);
+    abonnes.forEach((rappel) => rappel());
+    return actif;
+  } catch {
+    return false;
+  }
+}
+
 let contexte: AudioContext | undefined;
 
-/** Joue un son si le joueur l'a activé. À appeler depuis un composant client, après un clic. */
-export function jouer(son: Son, stockage: Stockage = localStorage, creer: () => AudioContext = () => (contexte ??= new AudioContext())) {
-  if (!sonActive(stockage)) return;
+function contextePartage(): AudioContext {
+  contexte ??= new AudioContext();
+  return contexte;
+}
+
+/**
+ * Joue un son si le joueur l'a activé. À appeler depuis un composant client, après un clic.
+ * Ne lève jamais : un stockage bloqué (cookies refusés) ou un navigateur sans son, et le jeu continue en silence.
+ */
+export function jouer(son: Son, stockage?: Stockage, creer: () => AudioContext = contextePartage) {
   try {
+    if (!sonActive(stockage ?? localStorage)) return;
     const ctx = creer();
+    // Créé avant le premier geste du joueur (la 404 tourne seule), le contexte reste en pause : on le relance.
+    if (ctx.state === "suspended") ctx.resume().catch(() => undefined);
     for (const [frequence, depart, duree] of NOTES[son]) {
       const t = ctx.currentTime + depart;
       const oscillateur = ctx.createOscillator();
@@ -48,6 +89,6 @@ export function jouer(son: Son, stockage: Stockage = localStorage, creer: () => 
       oscillateur.stop(t + duree);
     }
   } catch {
-    // Navigateur sans son : le jeu continue en silence.
+    // Stockage bloqué ou navigateur sans son : le jeu continue en silence.
   }
 }

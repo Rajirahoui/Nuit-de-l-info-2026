@@ -1,9 +1,10 @@
 // POST /api/ia : le guide du musée répond à la question d'un visiteur.
-// Corps : { "question": "..." }. Réponse : { texte, restant } ou { erreur } (phrase lisible).
+// Corps : { "question": "..." }, envoyé avec Content-Type: application/json, 10 000 octets au plus.
+// Réponse : { texte, restant } ou { erreur } (phrase lisible).
 // La consigne est fixée ici, côté serveur : le navigateur n'envoie que la question,
 // qui part balisée comme donnée. Les autres fonctions IA (croupier, boutique…) appellent
 // demanderAClaude directement depuis leur code serveur, avec le même limiteurIA.
-import { demanderAClaude, messagePourLeVisiteur, type RaisonEchec } from "../../../lib/ia/claude";
+import { demanderAClaude, MAX_TEXTE_VISITEUR, messagePourLeVisiteur, type RaisonEchec } from "../../../lib/ia/claude";
 import { identifierVisiteur, limiteurIA } from "../../../lib/ia/quota";
 import { listerSalles } from "../../../lib/donnees/inventions";
 
@@ -31,10 +32,43 @@ function erreur(message: string, status: number, headers?: HeadersInit) {
   return Response.json({ erreur: message }, { status, headers });
 }
 
-async function lireQuestion(request: Request): Promise<string | undefined> {
+/** Une question fait 2 000 caractères au plus : au-delà de cette taille, le corps n'est même pas lu en entier. */
+const CORPS_MAX_OCTETS = 10_000;
+
+/**
+ * Seul le JSON déclaré est accepté. Une page d'un autre site ne peut pas l'envoyer sans l'accord du musée
+ * (le navigateur demande d'abord, et le musée ne répond pas oui) : elle ne peut donc pas faire payer
+ * des appels à l'IA par ses propres visiteurs.
+ */
+function estDuJson(request: Request): boolean {
+  const type = (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  return type === "application/json";
+}
+
+/** Le corps en texte, ou undefined s'il dépasse la taille permise : la lecture s'arrête dès le dépassement. */
+async function lireCorps(request: Request): Promise<string | undefined> {
+  if (Number(request.headers.get("content-length")) > CORPS_MAX_OCTETS) return undefined;
+  if (!request.body) return "";
+  const lecteur = request.body.getReader();
+  const decodeur = new TextDecoder();
+  let texte = "";
+  let octets = 0;
+  let morceau = await lecteur.read();
+  while (!morceau.done) {
+    octets += morceau.value.byteLength;
+    if (octets > CORPS_MAX_OCTETS) {
+      await lecteur.cancel();
+      return undefined;
+    }
+    texte += decodeur.decode(morceau.value, { stream: true });
+    morceau = await lecteur.read();
+  }
+  return texte + decodeur.decode();
+}
+
+function lireQuestion(corps: string): string | undefined {
   try {
-    const corps: unknown = await request.json();
-    const question = (corps as { question?: unknown })?.question;
+    const question = (JSON.parse(corps) as { question?: unknown } | null)?.question;
     return typeof question === "string" && question.trim() ? question.trim() : undefined;
   } catch {
     return undefined;
@@ -42,8 +76,14 @@ async function lireQuestion(request: Request): Promise<string | undefined> {
 }
 
 export async function POST(request: Request) {
-  const question = await lireQuestion(request);
+  if (!estDuJson(request)) return erreur("Le guide attend une question envoyée en JSON (Content-Type: application/json).", 415);
+  const corps = await lireCorps(request);
+  if (corps === undefined) return erreur(messagePourLeVisiteur("trop-long"), 413);
+
+  const question = lireQuestion(corps);
   if (!question) return erreur("Posez une question au guide.", 400);
+  // Avant le quota : une question trop longue n'appelle pas Claude, elle ne doit pas coûter un essai au visiteur.
+  if (question.length > MAX_TEXTE_VISITEUR) return erreur(messagePourLeVisiteur("trop-long"), STATUT["trop-long"]);
 
   const quota = limiteurIA.autoriser(identifierVisiteur(request.headers));
   if (!quota.ok) {

@@ -81,6 +81,8 @@ export function creerReserve(fabriquer: () => Promise<BluffFabrique>, max: numbe
   return {
     prendre: (): CarteBluff | undefined => cartes.shift(),
     taille: (): number => cartes.length,
+    /** Faux si `remplir` ne ferait rien (réserve pleine ou remplissage en cours) : à lire avant de dépenser du quota IA. */
+    aBesoin: (): boolean => !enCours && cartes.length < max,
     async remplir(): Promise<void> {
       if (enCours || cartes.length >= max) return;
       enCours = true;

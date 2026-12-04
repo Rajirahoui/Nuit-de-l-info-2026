@@ -23,6 +23,21 @@ describe("decouperEnMorceaux", () => {
     for (const m of morceaux) expect(m.length).toBeLessThanOrEqual(50);
     expect(morceaux.join(" ").split(" ")).toHaveLength(60);
   });
+
+  it("ne coupe pas un nombre à virgule ni une adresse : le texte lu reste celui de la page", () => {
+    const texte = "Poids 11.3 kg. Prix 3.99 €. Voir decathlon.fr pour la suite.";
+    expect(decouperEnMorceaux(texte)).toEqual([texte]);
+    expect(decouperEnMorceaux(texte, 20).join(" ")).toBe(texte);
+  });
+
+  it("garde un texte fait seulement de ponctuation, et la ponctuation en tête de texte", () => {
+    expect(decouperEnMorceaux("...")).toEqual(["..."]);
+    expect(decouperEnMorceaux("?! Bonjour")).toEqual(["?! Bonjour"]);
+  });
+
+  it("garde entier un mot plus long que la taille maximale", () => {
+    expect(decouperEnMorceaux("anticonstitutionnellement oui", 10)).toEqual(["anticonstitutionnellement", "oui"]);
+  });
 });
 
 describe("choisirVoixFrancaise", () => {

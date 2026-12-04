@@ -7,9 +7,12 @@ import { afterEach, expect, it, vi } from "vitest";
 const repondre = vi.fn();
 vi.mock("../../lib/jeux/bluff/actions", () => ({
   repondre: (...a: unknown[]) => repondre(...a),
-  expliquer: async () => null,
   nouvelleManche: vi.fn(),
 }));
+vi.mock("./bluff/demander-explication", () => ({ demanderExplication: async () => null }));
+// Le hasard des rouleaux est fixé par le test : jamais de vrai hasard.
+const tirage = vi.hoisted(() => ({ valeur: 0 }));
+vi.mock("../../lib/jeux/hasard", () => ({ hasard: () => tirage.valeur }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 import { chercher, listerSalles } from "../../lib/donnees/inventions";
@@ -44,7 +47,7 @@ it("le blackjack mène à la fiche de chaque carte posée", async () => {
 it("le jackpot mène aux fiches de la visite gagnée", async () => {
   const musee = chercher({}).map(carteDeJackpot);
   const chance = Array.from({ length: 100 }, (_, i) => i / 100).find((h) => jackpot(musee, tirerRouleaux(() => h)).gagnant)!;
-  vi.spyOn(Math, "random").mockReturnValue(chance);
+  tirage.valeur = chance;
   await monter(<Machine musee={musee} salles={listerSalles()} />);
   await cliquer("Tirer les rouleaux");
   expect(fiches()).toEqual(jackpot(musee, tirerRouleaux(() => chance)).visite.map((i) => `/inventions/${i.id}`));
@@ -53,8 +56,8 @@ it("le jackpot mène aux fiches de la visite gagnée", async () => {
 
 it("le bluff ne montre la fiche qu'après la réponse, et seulement si l'invention existe", async () => {
   const carte = { titre: "Les ciseaux génétiques CRISPR-Cas9", annee: 2012, salle: "sante" as const, texte: "" };
-  const resultat = { gagne: true, carteGagnee: null, cartePerdue: null };
-  const jeu = <Jeu premiereCarte={carte} salles={{}} titres={{ "crispr-cas9": carte.titre }} cartes={null} />;
+  const resultat = { ok: true, gagne: true, carteGagnee: null, cartePerdue: null, celebration: null, cartes: null };
+  const jeu = <Jeu premiereManche={{ jeton: "manche-1", carte }} salles={{}} titres={{ "crispr-cas9": carte.titre }} cartes={null} />;
 
   repondre.mockResolvedValue({ ...resultat, etaitVraie: true });
   await monter(jeu);

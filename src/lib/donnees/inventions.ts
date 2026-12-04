@@ -1,4 +1,5 @@
 // Accès au contenu du musée (salles et inventions). Vocabulaire : 01_CERVEAU_SUJET/GLOSSAIRE.md (dark-brain).
+import { gradeDe } from "../cartes/grades";
 import inventionsJson from "./inventions.json";
 import sallesJson from "./salles.json";
 
@@ -35,19 +36,11 @@ export type Criteres = {
   salle?: string;
 };
 
-const GRADES: Record<Impact, Grade> = {
-  1: "Commune",
-  2: "Rare",
-  3: "Épique",
-  4: "Légendaire",
-};
-
 const SALLES = sallesJson as Salle[];
 const INVENTIONS = inventionsJson as Invention[];
 
-export function gradeDe(invention: Pick<Invention, "impact" | "mythique">): Grade {
-  return invention.mythique ? "Mythique" : GRADES[invention.impact];
-}
+// `gradeDe` vit dans cartes/grades (fichier sans données, importable par un écran) ; on le réexporte tel quel.
+export { gradeDe };
 
 function avecGrade(invention: Invention): InventionAvecGrade {
   return { ...invention, grade: gradeDe(invention) };
@@ -60,6 +53,11 @@ function normaliser(texte: string): string {
 
 export function listerSalles(): Salle[] {
   return SALLES;
+}
+
+/** Le nom d'une salle pour l'affichage ; son identifiant si les données ne la connaissent pas (jamais un texte vide). */
+export function nomDeSalle(id: string): string {
+  return SALLES.find((s) => s.id === id)?.nom ?? id;
 }
 
 export function inventionsDeSalle(idSalle: string): InventionAvecGrade[] {

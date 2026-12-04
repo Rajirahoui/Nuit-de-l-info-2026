@@ -4,6 +4,7 @@ import {
   gradeDe,
   inventionsDeSalle,
   listerSalles,
+  nomDeSalle,
   trouverInvention,
   type Invention,
 } from "./inventions";
@@ -28,6 +29,17 @@ describe("listerSalles", () => {
     const salles = listerSalles();
     expect(salles).toHaveLength(6);
     expect(salles[0].id).toBe("sante");
+  });
+});
+
+describe("nomDeSalle", () => {
+  it("donne le nom affiché d'une salle", () => {
+    expect(nomDeSalle("sante")).toBe("Santé");
+    expect(nomDeSalle("societe")).toBe("Société");
+  });
+
+  it("donne l'identifiant, jamais un texte vide, pour une salle que les données ne connaissent pas", () => {
+    expect(nomDeSalle("cuisine")).toBe("cuisine");
   });
 });
 

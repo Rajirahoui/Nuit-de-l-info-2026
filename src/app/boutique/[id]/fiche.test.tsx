@@ -1,7 +1,12 @@
+import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { CHAUSSETTES, VELO } from "../../../lib/boutique/produits";
+import { AchatCarte } from "./achat-carte";
 import { AvisTries } from "./avis";
+import { FicheAuNiveau } from "./contexte-niveau";
+import { FicheSimple } from "./fiche-simple";
+import { FicheTechnique } from "./fiche-technique";
 import { TexteSelonNiveau } from "./niveau";
 import FicheProduit, { generateMetadata, generateStaticParams } from "./page";
 
@@ -27,6 +32,24 @@ describe("fiche produit (page)", () => {
   it("répond 404 pour un produit inconnu, sinon rend la fiche", async () => {
     await expect(FicheProduit(params("inconnu"))).rejects.toThrow();
     expect((await FicheProduit(params(VELO))).type).toBe("main");
+  });
+
+  it("caméléon : choisit le gabarit d'après le produit, et propose sa carte sport", async () => {
+    // Les blocs de la fiche sont rangés dans <FicheAuNiveau> (#100), lui-même dans le moule du gabarit (#99).
+    type Bloc = ReactElement<{ children?: ReactNode }>;
+    const enfants = (bloc: Bloc) => Children.toArray(bloc.props.children).filter((e): e is Bloc => isValidElement(e));
+    const trouver = (bloc: Bloc): Bloc | undefined =>
+      bloc.type === FicheAuNiveau ? bloc : enfants(bloc).map(trouver).find((trouve) => trouve !== undefined);
+    const blocs = async (id: string) => enfants(trouver(await FicheProduit(params(id)))!).map((bloc) => bloc.type);
+    const chaussettes = await blocs(CHAUSSETTES);
+    expect(chaussettes).toContain(FicheSimple);
+    expect(chaussettes).not.toContain(FicheTechnique);
+    expect(chaussettes).toContain(AchatCarte);
+
+    const velo = await blocs(VELO);
+    expect(velo).toContain(FicheTechnique);
+    expect(velo).not.toContain(FicheSimple);
+    expect(velo).toContain(AchatCarte);
   });
 
   it("propose de voir le produit dans le musée 3D (#78)", async () => {

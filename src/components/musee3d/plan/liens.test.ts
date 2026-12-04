@@ -9,6 +9,8 @@ describe("lienDe", () => {
     expect(lienDe({ type: "defi", id: "greenskill", nom: "GreenSkill", objectif: "" })).toBe("/defis/greenskill");
     expect(lienDe({ type: "produit", id: "342976", nom: "Vélo" })).toBe("/boutique/342976");
     expect(lienDe({ type: "jeu", id: "course", nom: "Course" })).toBe("/casino/course");
+    // un identifiant inattendu reste un seul segment d'adresse
+    expect(lienDe({ type: "produit", id: "a/b ?c#d", nom: "Produit" })).toBe("/boutique/a%2Fb%20%3Fc%23d");
   });
 });
 
