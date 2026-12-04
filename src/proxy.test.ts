@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { proxy } from './proxy';
 
 type Options = {
@@ -8,7 +8,7 @@ type Options = {
   global: { fetch: typeof fetch };
 };
 const getClaims = vi.fn();
-const recu = vi.hoisted(() => ({ options: undefined as unknown, cookiesLus: [] as { name: string; value: string }[] }));
+const recu = vi.hoisted(() => ({ options: undefined as unknown, cookiesLus: [] as { name: string; value: string }[], claims: null as object | null }));
 vi.mock('@supabase/ssr', () => ({
   createServerClient: (_url: string, _cle: string, options: Options) => {
     recu.options = options;
@@ -17,12 +17,14 @@ vi.mock('@supabase/ssr', () => ({
         getClaims: getClaims.mockImplementation(async () => {
           recu.cookiesLus = options.cookies.getAll();
           options.cookies.setAll([{ name: 'session', value: 'neuve', options: {} }], { 'cache-control': 'no-store' });
+          return { data: recu.claims && { claims: recu.claims } };
         }),
       },
     };
   },
 }));
 afterEach(() => {
+  recu.claims = null;
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -107,4 +109,37 @@ it('laisse passer les vraies fiches de la boutique', async () => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '');
   const reponse = await proxy(new NextRequest('http://localhost/boutique/342976'));
   expect(reponse.headers.get('x-middleware-rewrite')).toBeNull();
+});
+
+describe('jeux du casino réservés aux joueurs connectés (#134)', () => {
+  it.each(['/casino/course', '/casino/bluff', '/casino/blackjack', '/casino/jackpot', '/casino/roulette'])(
+    'sans compte, %s renvoie à la connexion puis au jeu',
+    async (jeu) => {
+      avecCles();
+      const reponse = await proxy(new NextRequest(`http://localhost${jeu}`));
+      expect(reponse.status).toBe(307);
+      expect(reponse.headers.get('location')).toBe(`http://localhost/compte?suite=${jeu}`);
+      expect(reponse.cookies.get('session')?.value).toBe('neuve');
+    },
+  );
+
+  it('connecté, le joueur ouvre le jeu', async () => {
+    avecCles();
+    recu.claims = { sub: 'joueur-1' };
+    expect((await proxy(new NextRequest('http://localhost/casino/course'))).status).toBe(200);
+  });
+
+  it.each(['/casino', '/casino/collection', '/casino/course/autre', '/boutique'])('sans compte, %s reste ouvert', async (chemin) => {
+    avecCles();
+    expect((await proxy(new NextRequest(`http://localhost${chemin}`))).status).toBe(200);
+  });
+
+  it('Supabase muet : la page du jeu prend le relais, pas de renvoi', async () => {
+    avecCles();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    getClaims.mockImplementationOnce(async () => {
+      throw new DOMException('trop long', 'TimeoutError');
+    });
+    expect((await proxy(new NextRequest('http://localhost/casino/bluff'))).status).toBe(200);
+  });
 });

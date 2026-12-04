@@ -60,6 +60,7 @@ describe("écrans du casino", () => {
       "app/casino/blackjack/table.tsx",
       "app/casino/bluff/jeu.tsx",
       "app/casino/bouton-son.tsx",
+      "app/casino/cadre.tsx",
       "app/casino/collection/tirage.tsx",
       "app/casino/course/course.tsx",
       "app/casino/jackpot/machine.tsx",
