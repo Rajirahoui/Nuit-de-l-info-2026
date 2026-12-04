@@ -3,6 +3,7 @@
 // Démasquer un bobard (#93) : même juge que le Bluff.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { urlVoir } from "../../../components/musee3d/plan/liens";
 import { chercher, trouverInvention, type InventionAvecGrade } from "../../../lib/donnees/inventions";
 import { estAuMusee } from "../../../lib/jeux/bluff/bluff";
 import { composerParcours, depotSupabase, type BaseTables, type Depot } from "./actions";
@@ -20,6 +21,11 @@ function lienFiche(origine: string, id: string): string {
   return `${origine}/inventions/${id}`;
 }
 
+/** Lien qui place le visiteur devant le cadre de l'invention, dans le musée 3D (#122). */
+function lien3D(origine: string, id: string): string {
+  return `${origine}${urlVoir(id)}`;
+}
+
 function resume({ id, titre, annee, salle, grade }: InventionAvecGrade, origine: string) {
   return { id, titre, annee, salle, grade, lien: lienFiche(origine, id) };
 }
@@ -27,6 +33,13 @@ function resume({ id, titre, annee, salle, grade }: InventionAvecGrade, origine:
 /** Même titre, accents et casse mis à part. */
 function memeTitre(a: string, b: string): boolean {
   return a.localeCompare(b, "fr", { sensitivity: "base" }) === 0;
+}
+
+/** Vrai si `mot` nomme cette invention : son titre, son identifiant (« James Webb ») ou le sigle qui l'ouvre (« CRISPR ») (#122). */
+function nomme({ id, titre }: InventionAvecGrade, mot: string): boolean {
+  if (memeTitre(titre, mot)) return true;
+  const nom = mot.replace(/^(?:l['’]|(?:le|la|les|un|une) )/i, "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  return id === nom || (id.startsWith(`${nom}-`) && titre.split(/[^\p{L}\p{N}]+/u).includes(nom.toUpperCase()));
 }
 
 const PROCHES_MAX = 5;
@@ -55,8 +68,10 @@ export type OptionsServeur = {
   ecritureAutorisee: boolean;
   /** Adresse publique du site, pour le lien des visites. */
   origine?: string;
-  /** Clé des codes de confirmation (#91) : `MCP_JETON` côté serveur. */
+  /** Clé des codes de confirmation (#91), propre au jeton de la requête. */
   secret?: string;
+  /** Faux quand ce jeton a fait trop d'enregistrements (#122). */
+  encorePermis?: () => boolean;
   /** Accès à la base pour écrire ; créé seulement quand un tool écrit (les tests en passent un faux). */
   depot?: () => Depot | Promise<Depot>;
 };
@@ -103,6 +118,7 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
       });
     }
     if (!codeValide(code, secret, outil, donnees)) return texte(CODE_REFUSE, true);
+    if (options.encorePermis?.() === false) return texte("Trop d'enregistrements avec ce jeton : réessaie dans 10 minutes.", true);
     return ecrire();
   }
 
@@ -140,7 +156,8 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
     {
       title: "Consulter la fiche d'une invention",
       description:
-        "Renvoie la fiche complète d'une invention du musée (titre, année, salle, impact, grade, texte, lien) " +
+        "Renvoie la fiche complète d'une invention du musée (titre, année, salle, impact, grade, texte, lien), " +
+        "et voir_en_3d, le lien à proposer pour se retrouver devant elle dans le musée 3D, " +
         "à partir de son id, obtenu avec chercher_invention.",
       inputSchema: {
         id: z.string().regex(ID_INVENTION).describe("Identifiant de l'invention (minuscules, chiffres et tirets), par exemple « crispr-cas9 »."),
@@ -153,7 +170,7 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
         // L'id n'est jamais renvoyé : un texte piégé ne revient pas à l'IA (#92).
         return texte("Aucune invention avec cet id. Utilise chercher_invention pour trouver le bon id.", true);
       }
-      return texte({ ...invention, lien: lienFiche(origine, id) });
+      return texte({ ...invention, lien: lienFiche(origine, id), voir_en_3d: lien3D(origine, id) });
     },
   );
 
@@ -163,7 +180,7 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
       title: "Démasquer un bobard",
       description:
         "Vérifie auprès du musée qu'une invention existe vraiment, avec le même juge que le jeu Bluff du casino. " +
-        "Donne un titre ou un mot-clé. Verdict : « vrai » (c'est le titre d'une invention du musée), " +
+        "Donne un titre ou un mot-clé. Verdict : « vrai » (c'est le nom d'une invention du musée), " +
         "« proche » (pas sous ce nom, mais des inventions en parlent) ou « bobard » (rien au musée), avec les liens des fiches.",
       inputSchema: {
         titre: z.string().min(1).max(LIMITES.titre).describe("Titre ou nom de l'invention à vérifier, par exemple « la téléportation »."),
@@ -173,11 +190,10 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
     async ({ titre }) => {
       const mot = titre.trim();
       if (mot.length < 2) return texte("Donne le titre ou un mot-clé de l'invention à vérifier.", true);
-      const proches = chercher({ motCle: mot })
-        .sort((a, b) => Number(memeTitre(b.titre, mot)) - Number(memeTitre(a.titre, mot)))
-        .slice(0, PROCHES_MAX)
-        .map((i) => resume(i, origine));
-      if (estAuMusee(mot)) {
+      const nommee = chercher({}).find((i) => nomme(i, mot));
+      const autres = chercher({ motCle: mot }).filter((i) => i.id !== nommee?.id);
+      const proches = [...(nommee ? [nommee] : []), ...autres].slice(0, PROCHES_MAX).map((i) => resume(i, origine));
+      if (nommee || estAuMusee(mot)) {
         return texte({ verdict: "vrai", message: "Vrai : cette invention est bien au musée. Le croupier n'aurait pas pu bluffer.", inventions: proches });
       }
       if (proches.length > 0) {
@@ -241,7 +257,7 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
       title: "Composer une visite",
       description:
         "Compose une visite guidée du musée sur un thème (une salle comme climat ou espace, ou un mot comme Lune), " +
-        "pour une durée et un public donnés, l'enregistre et renvoie son lien à ouvrir dans le navigateur. " +
+        "pour une durée et un public donnés, l'enregistre et renvoie son lien à ouvrir dans le navigateur, et commencer_en_3d, qui place devant la première étape dans le musée 3D. " +
         "Environ 2 minutes par invention. En deux temps : le premier appel renvoie le parcours et un code, sans rien " +
         "enregistrer ; montre-le et, si l'utilisateur est d'accord, rappelle avec code_confirmation. Nécessite un jeton.",
       inputSchema: {
@@ -280,7 +296,7 @@ export function creerServeurMcp(options: OptionsServeur = SANS_ECRITURE): McpSer
             public_vise: public_vise.trim(),
             invention_ids: parcours.map((i) => i.id),
           });
-          return texte({ lien: `${origine}/visites/${id}`, duree_minutes, inventions });
+          return texte({ lien: `${origine}/visites/${id}`, commencer_en_3d: lien3D(origine, parcours[0].id), duree_minutes, inventions });
         } catch (erreur) {
           noterPanne(erreur);
           return texte(INDISPONIBLE, true);

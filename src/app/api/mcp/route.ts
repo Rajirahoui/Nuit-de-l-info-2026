@@ -1,7 +1,11 @@
 // Point d'entrée HTTP du serveur MCP (transport Streamable HTTP, sans session) : /api/mcp
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { creerLimiteur } from "../../../lib/ia/quota";
 import { jetonValide } from "./securite";
 import { creerServeurMcp } from "./serveur";
+
+/** 20 enregistrements par jeton et par 10 minutes : un jeton volé ne peut pas remplir le musée (#122). */
+const limiteurEcritures = creerLimiteur({ max: 20, fenetreMs: 10 * 60_000 });
 
 export async function POST(requete: Request): Promise<Response> {
   // Sans session : un serveur et un transport neufs par requête, rien n'est partagé entre clients.
@@ -9,10 +13,13 @@ export async function POST(requete: Request): Promise<Response> {
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
   });
-  // La lecture est ouverte à tous ; l'écriture demande `Authorization: Bearer <MCP_JETON>`.
+  // La lecture est ouverte à tous ; l'écriture demande `Authorization: Bearer <jeton>`.
+  const jeton = requete.headers.get("authorization") ?? "";
   await creerServeurMcp({
     ecritureAutorisee: jetonValide(requete),
-    secret: process.env.MCP_JETON,
+    // Le code de confirmation donné à une personne ne sert qu'avec son jeton.
+    secret: `${process.env.MCP_JETON} ${jeton}`,
+    encorePermis: () => limiteurEcritures.autoriser(jeton).ok,
     origine: origineDe(requete),
   }).connect(transport);
   return transport.handleRequest(requete);

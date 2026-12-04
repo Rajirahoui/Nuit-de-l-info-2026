@@ -85,6 +85,10 @@ Le skill `/greenskill-analyser` (`.claude/skills/greenskill-analyser/`) analyse 
 
 Sans Claude : `npm run greenskill -- src/app/casino` pour l'analyse seule, et `npm run greenskill -- --demo` pour la démo avant/après, où un code exemple passe de C à A ([docs/greenskill/demo.md](docs/greenskill/demo.md)).
 
+### Coût en tokens contre gain
+
+Une passe réelle du skill sur le musée 3D (4 décembre, 5h) a coûté **1,44 million de tokens d'entrée (88 % relus en cache), 23 197 tokens de sortie, 3,87 $**, en 29 tours. Elle a trouvé 6 vrais gaspillages, dont environ 160 ms de calcul et 7,2 Ko de JavaScript en moins par visite. Le détail est dans [docs/greenskill/passe-musee3d-tokens.md](docs/greenskill/passe-musee3d-tokens.md).
+
 ### Score du script (4 décembre, 5h45)
 
 `npm run greenskill` note le code **92/100 (A)** (144 fichiers de `src/`). Le script cherche des motifs ligne à ligne (requêtes en boucle, setState pendant le rendu, imports entiers, boucles imbriquées, chaînes concaténées en boucle, fichiers lus en boucle, écouteurs jamais retirés) : il ne mesure ni le poids des pages ni la consommation réelle. Le chiffre change à chaque fusion : relancer la commande pour celui du jour.

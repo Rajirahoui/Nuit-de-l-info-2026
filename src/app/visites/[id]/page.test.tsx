@@ -50,6 +50,24 @@ describe("page d'une visite guidée", () => {
     expect(html).toContain('href="/"');
   });
 
+  it("mène à la fiche de chaque étape et à son cadre dans le musée 3D, en commençant par la première (#122)", async () => {
+    enBase({ theme: "Climat", duree_minutes: 10, public_vise: "collégiens", invention_ids: ["accord-de-paris", "capture-co2"] });
+    const html = renderToStaticMarkup(await contenu(ID));
+    expect([...html.matchAll(/href="([^"]+)"/g)].map(([, lien]) => lien)).toEqual([
+      "/?voir=accord-de-paris",
+      "/inventions/accord-de-paris",
+      "/?voir=accord-de-paris",
+      "/inventions/capture-co2",
+      "/?voir=capture-co2",
+      "/",
+    ]);
+  });
+
+  it("une visite sans étape n'a pas de bouton pour commencer", async () => {
+    enBase({ theme: "Climat", duree_minutes: 10, public_vise: "collégiens", invention_ids: [] });
+    expect(renderToStaticMarkup(await contenu(ID))).not.toContain("?voir=");
+  });
+
   it("demande à la base la visite de cet id, et seulement les colonnes affichées", async () => {
     enBase({ theme: "Climat", duree_minutes: 10, public_vise: "collégiens", invention_ids: ["accord-de-paris"] });
     await contenu(ID);

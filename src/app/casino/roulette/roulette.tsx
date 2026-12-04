@@ -70,15 +70,16 @@ export function Roulette({ cartes, titres, connecte = true }: { cartes: CarteMis
 
   return (
     <section className="flex w-full flex-col items-start gap-4">
-      <div className="relative self-center">
-        <span aria-hidden className="absolute -top-3 left-1/2 z-10 -translate-x-1/2 text-2xl">▼</span>
+      {/* Le cylindre prend la largeur de l'écran, jusqu'à 32 rem : lisible sur mobile comme sur ordinateur. */}
+      <div className="relative w-full max-w-lg self-center">
+        <span aria-hidden className="absolute -top-5 left-1/2 z-10 -translate-x-1/2 text-4xl">▼</span>
         <canvas
           ref={canvas}
           width={1024}
           height={1024}
           role="img"
           aria-label={resultat ? `Le cylindre s'arrête sur le ${resultat.tombee} ${resultat.couleur}` : "Le cylindre de la roulette, 0 à 36"}
-          className="h-64 w-64 rounded-full motion-safe:transition-transform motion-safe:duration-[3000ms] motion-safe:ease-out"
+          className="aspect-square w-full rounded-full motion-safe:transition-transform motion-safe:duration-[3000ms] motion-safe:ease-out"
           style={{ transform: `rotate(${rotation}deg)` }}
         />
       </div>

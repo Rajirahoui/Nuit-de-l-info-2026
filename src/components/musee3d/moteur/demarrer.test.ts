@@ -1010,6 +1010,19 @@ describe("salles à la demande (?zones=1, #83)", () => {
     expect(rappels.ouvrir).toHaveBeenLastCalledWith("/boutique/342976");
   }, 60_000);
 
+  it("au toucher, c'est le mode par défaut, sans paramètre", async () => {
+    const { conteneur } = await lancer((q) => q.includes("coarse"));
+    expect(annonce(conteneur, "sallesPretes")).toEqual(["hall"]);
+  }, 60_000);
+
+  it("au toucher, ?zones=0 revient à l'ancien mode : tous les modèles et toutes les salles dès le démarrage", async () => {
+    window.history.replaceState(null, "", "/?zones=0");
+    const { conteneur } = await lancer((q) => q.includes("coarse"));
+    const total = Object.keys(manifeste.models).length;
+    expect(conteneur.querySelector<HTMLElement>(".musee3d")?.dataset.sallesPretes).toBeUndefined();
+    expect(conteneur.querySelector("#loader-text")?.textContent).toBe(`Accrochage des tableaux… ${total} / ${total} modèles`);
+  }, 60_000);
+
   it("ne dessine que ce qu'on peut voir : dans une salle à la porte pleine et fermée, rien qu'elle", async () => {
     const { conteneur } = await lancerALaDemande();
     await images(6);
