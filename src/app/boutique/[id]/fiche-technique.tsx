@@ -1,7 +1,9 @@
 // Gabarit « équipement technique » : on compare des caractéristiques, on choisit sa taille
 // d'après la géométrie, et on veut savoir comment l'entretenir à l'atelier.
+import { photoDe, taillesEnVente } from '../../../lib/boutique/disponibilite';
 import { prixDe, taillesDe, type ProduitDecathlon } from '../../../lib/boutique/produits';
 import { euros, note, paragraphes } from '../format';
+import { ChoixTaille, Photo } from './disponibilite';
 
 /** Blocs de la fiche Decathlon qui parlent de taille et de position : rangés dans « Géométrie ». */
 const GEOMETRIE = /taille|position/i;
@@ -27,6 +29,7 @@ export function FicheTechnique({ produit }: { produit: ProduitDecathlon }) {
           {paragraphes(produit.catchline).map((p) => (
             <p key={p}>{p}</p>
           ))}
+          <Photo src={photoDe(modele)} alt={produit.webLabel} />
         </div>
         <dl className="grid grid-cols-2 gap-x-3 gap-y-1 self-start rounded border p-4 text-sm">
           <dt className="opacity-70">Prix</dt>
@@ -85,6 +88,7 @@ export function FicheTechnique({ produit }: { produit: ProduitDecathlon }) {
         <h2 id="atelier" className="text-xl font-semibold">
           Atelier
         </h2>
+        <ChoixTaille tailles={taillesEnVente(modele)} />
         <ul className="list-inside list-disc">
           {produit.careInstructions.map((c) => (
             <li key={c}>{c}</li>

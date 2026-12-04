@@ -12,7 +12,14 @@ export const VELO = "342976";
 
 export type Avis = { note: number; texte: string };
 
-export type Sku = { size: string; price: number; availability: boolean };
+export type Sku = {
+  size: string;
+  price: number;
+  availability: boolean;
+  /** Nombre de magasins qui ont cette taille. */
+  availableInStores: number;
+  leadTimeMinutes: number | null;
+};
 export type Modele = {
   modelId: string;
   webLabel: string;
@@ -20,6 +27,8 @@ export type Modele = {
   sparePartsUrl?: string | null;
   url?: string | null;
   colors: { colorLabel: string; colorHexa: string }[];
+  image: string;
+  leadTimes: string | null;
   skus: Sku[];
 };
 

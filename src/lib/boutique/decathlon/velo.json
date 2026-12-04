@@ -124,34 +124,48 @@
         {
           "size": "XS",
           "price": 1149.99,
-          "availability": true
+          "availability": true,
+          "availableInStores": 2,
+          "leadTimeMinutes": null
         },
         {
           "size": "S",
           "price": 1149.99,
-          "availability": true
+          "availability": true,
+          "availableInStores": 1,
+          "leadTimeMinutes": 15840
         },
         {
           "size": "M",
           "price": 1149.99,
-          "availability": true
+          "availability": true,
+          "availableInStores": 6,
+          "leadTimeMinutes": 2880
         },
         {
           "size": "L",
           "price": 1149.99,
-          "availability": true
+          "availability": true,
+          "availableInStores": 18,
+          "leadTimeMinutes": 15840
         },
         {
           "size": "XL",
           "price": 1149.99,
-          "availability": true
+          "availability": true,
+          "availableInStores": 6,
+          "leadTimeMinutes": 2880
         },
         {
           "size": "XXL",
           "price": 1149.99,
-          "availability": true
+          "availability": true,
+          "availableInStores": 0,
+          "leadTimeMinutes": null
         }
-      ]
+      ],
+      "image": "https://contents.mediadecathlon.com/p2833332/k$59cd136a58efffe050be170c2b7f0cf5/picture.jpg",
+      "leadTimes": "ud-0-48"
     }
   ]
 }

@@ -1,10 +1,11 @@
 // Gabarit « produit simple » : on achète par lots, on veut savoir si ça tient et comment l'entretenir.
-import { lotDe, prixDe, taillesDe, type ProduitDecathlon } from '../../../lib/boutique/produits';
+import { lotsDe } from '../../../lib/boutique/disponibilite';
+import { prixDe, type ProduitDecathlon } from '../../../lib/boutique/produits';
 import { euros, note, paragraphes } from '../format';
+import { ChoixLot } from './disponibilite';
 
 export function FicheSimple({ produit }: { produit: ProduitDecathlon }) {
   const { min } = prixDe(produit);
-  const lots = produit.models.map((m) => ({ ...m, lot: lotDe(m), prix: Math.min(...m.skus.map((s) => s.price)) }));
   const climat = produit.climateImpactKgCO2e;
 
   return (
@@ -25,28 +26,7 @@ export function FicheSimple({ produit }: { produit: ProduitDecathlon }) {
         <h2 id="lots" className="text-xl font-semibold">
           Choisir son lot
         </h2>
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {lots.map((m) => (
-            <li key={m.modelId} className="flex items-center gap-3 rounded border p-3">
-              <span className="flex gap-1" aria-hidden="true">
-                {m.colors.map((c) => (
-                  <span key={c.colorHexa} className="inline-block h-6 w-6 rounded-full border" style={{ background: c.colorHexa }} />
-                ))}
-              </span>
-              <span className="flex flex-col">
-                <span>
-                  Lot de {m.lot}, {m.colors.map((c) => c.colorLabel).join(' et ')}
-                </span>
-                <span className="text-sm opacity-80">
-                  {euros(m.prix)}, soit {euros(m.prix / m.lot)} la paire
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p>
-          Tailles : <strong>{taillesDe(produit).join(' · ')}</strong>
-        </p>
+        <ChoixLot lots={lotsDe(produit)} />
       </section>
 
       <section aria-labelledby="resistance" className="flex flex-col gap-3">
