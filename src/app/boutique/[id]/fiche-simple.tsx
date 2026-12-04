@@ -1,10 +1,10 @@
 // Gabarit « produit simple » : on achète par lots, on veut savoir si ça tient et comment l'entretenir.
-import { lotDe, prixDe, taillesDe, type ProduitDecathlon } from '../../../lib/boutique/produits';
+import { estEpuise, lotDe, prixDe, taillesDe, type ProduitDecathlon } from '../../../lib/boutique/produits';
 import { euros, note, paragraphes } from '../format';
 
 export function FicheSimple({ produit }: { produit: ProduitDecathlon }) {
   const { min } = prixDe(produit);
-  const lots = produit.models.map((m) => ({ ...m, lot: lotDe(m), prix: Math.min(...m.skus.map((s) => s.price)) }));
+  const lots = produit.models.map((m) => ({ ...m, lot: lotDe(m), epuise: estEpuise(m), prix: Math.min(...m.skus.map((s) => s.price)) }));
   const climat = produit.climateImpactKgCO2e;
 
   return (
@@ -38,7 +38,13 @@ export function FicheSimple({ produit }: { produit: ProduitDecathlon }) {
                   Lot de {m.lot}, {m.colors.map((c) => c.colorLabel).join(' et ')}
                 </span>
                 <span className="text-sm opacity-80">
-                  {euros(m.prix)}, soit {euros(m.prix / m.lot)} la paire
+                  {m.epuise ? (
+                    <strong>Épuisé</strong>
+                  ) : (
+                    <>
+                      {euros(m.prix)}, soit {euros(m.prix / m.lot)} la paire
+                    </>
+                  )}
                 </span>
               </span>
             </li>

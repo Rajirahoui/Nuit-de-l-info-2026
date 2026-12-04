@@ -39,3 +39,80 @@ body {
 h1, h2, h3 {
   font-family: var(--display);
 }
+
+/* Casino (#96) : tapis et police de la 404 « Rien ne va plus ». */
+.casino {
+  --tapis: #1A1030;
+  --jeton: #FFD23F;
+  background-color: var(--tapis);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: #EFE8FF;
+}
+
+.casino h1,
+.casino h2 {
+  font-family: var(--font-bungee), var(--display);
+  font-weight: 400;
+  color: #FFF7E6;
+}
+
+.casino a {
+  color: var(--jeton);
+}
+
+.casino select,
+.casino input {
+  background-color: #2A1B4A;
+  color: #EFE8FF;
+}
+
+/* Les boutons sont des jetons dorés. */
+.casino button {
+  border-color: var(--jeton);
+  color: var(--jeton);
+  font-weight: 600;
+}
+
+.casino button:not(:disabled):hover {
+  background-color: var(--jeton);
+  color: var(--tapis);
+}
+
+/* Ce que dit le croupier, et qui le dit. */
+.casino-bulle {
+  border-left: 4px solid var(--jeton);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 0.75rem 1rem;
+  border-radius: 0.25rem;
+}
+
+.casino-badge-ia {
+  display: inline-block;
+  margin-right: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--jeton);
+  color: var(--tapis);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.casino-reflexion {
+  color: #D9CFF2;
+  font-style: italic;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .casino-reflexion {
+    animation: casino-pulse 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes casino-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
