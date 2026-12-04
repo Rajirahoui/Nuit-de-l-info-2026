@@ -46,12 +46,15 @@ const RE_BOUCLE_INLINE = /^\s*(for|while)\s*\(.*\)\s*[^{\s]/;
 // Import d'une bibliothèque entière, avec une taille estimée (Ko) à gagner.
 const RE_IMPORT_LOURD = /^\s*import\s+(?:[\w*{},]+\s+)+from\s+["'](lodash|moment)["']/;
 const POIDS_KO: Record<string, number> = { lodash: 70, moment: 60 };
-// Concaténation de chaîne : « x += ... » ou « x = x + ... », avec un littéral entre guillemets.
-const RE_CONCAT_CHAINE = /\+=|(\b[\w.$]+)\s*=\s*\1\s*\+/;
+// Concaténation de chaîne : « x += "..." » (littéral dans la même instruction : « y += 2) { g.fillStyle = `…` » n'en est pas une)
+// ou « x = x + ... », avec un littéral entre guillemets.
+const RE_CONCAT_CHAINE = /\+=[^;{}]*["'`]|(\b[\w.$]+)\s*=\s*\1\s*\+/;
 const RE_LITTERAL = /["'`]/;
 // #90 — N+1 : un await (hors « for await ») ou une requête Supabase (.from("table"), .rpc("fn")) dans une boucle.
 const RE_AWAIT = /\bawait\s/;
 const RE_FOR_AWAIT = /\bfor\s+await\b/;
+// Lecture d'un flux morceau par morceau (reader.read(), reader.cancel()) : même idiome que « for await », pas une requête par tour.
+const RE_LECTURE_FLUX = /\bawait\s+[\w.]+\.(read|cancel)\(\s*\)/;
 const RE_REQUETE_BASE = /\.(from|rpc)\s*\(\s*["'`]/;
 // #90 — entrées-sorties : lecture de fichier dans une boucle.
 const RE_LECTURE_FICHIER = /\b(readFileSync|readFile|statSync)\s*\(/;
@@ -163,7 +166,7 @@ export function analyser(fichiers: Fichier[], ignoree: (d: Detection) => boolean
 
       // #90 — N+1 : une requête ou un await par tour de boucle (le fetch a déjà sa propre règle).
       const reseauDirect = RE_RESEAU.test(texte);
-      const requete = (RE_AWAIT.test(texte) && !RE_FOR_AWAIT.test(texte)) || RE_REQUETE_BASE.test(texte);
+      const requete = (RE_AWAIT.test(texte) && !RE_FOR_AWAIT.test(texte) && !RE_LECTURE_FLUX.test(texte)) || RE_REQUETE_BASE.test(texte);
       if (boucles.length > 0 && requete && !reseauDirect) {
         detections.push({
           titre: "Requête ou await dans une boucle (N+1)",

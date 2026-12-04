@@ -59,6 +59,9 @@ describe("doitAnalyser", () => {
     expect(doitAnalyser("src/app/page.tsx")).toBe(true);
     expect(doitAnalyser("src/lib/donnees/inventions.ts")).toBe(true);
     expect(doitAnalyser("src/lib/donnees/inventions.test.ts")).toBe(false);
+    // Support de test (base Postgres embarquée des tests) : jamais exécuté pour un visiteur.
+    expect(doitAnalyser("src/lib/supabase/base-de-test.ts")).toBe(false);
+    expect(doitAnalyser("src/lib/contest.ts")).toBe(true);
     expect(doitAnalyser("outils/greenskill/tests/fixtures/gourmand.txt")).toBe(false);
     expect(doitAnalyser("node_modules/react/index.js")).toBe(false);
     expect(doitAnalyser(".next/server/app.js")).toBe(false);

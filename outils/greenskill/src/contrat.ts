@@ -80,7 +80,7 @@ export function versContrat(rapport: Rapport, date: string): ResultatContrat {
 
 const IGNORES = /(^|\/)(node_modules|\.next|out|build|coverage|fixtures|\.git|\.greenskill)\//;
 
-/** Code source JS/TS à analyser : ni tests, ni fixtures, ni dossiers générés. */
+/** Code source JS/TS à analyser : ni tests (x.test.ts, ni support de test x-test.ts), ni fixtures, ni dossiers générés. */
 export function doitAnalyser(chemin: string): boolean {
-  return /\.(ts|tsx|js|jsx|mjs)$/.test(chemin) && !/\.test\.\w+$/.test(chemin) && !IGNORES.test(chemin);
+  return /\.(ts|tsx|js|jsx|mjs)$/.test(chemin) && !/[.-]test\.\w+$/.test(chemin) && !IGNORES.test(chemin);
 }

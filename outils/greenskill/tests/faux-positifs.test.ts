@@ -88,3 +88,50 @@ describe("GreenSkill : des listes imbriquées dans le JSX sont du rendu, pas un 
     expect(boucles("src/lib/doublons.ts", code)).toMatchObject([{ titre: "Boucles imbriquées (coût quadratique)", severite: "majeure" }]);
   });
 });
+
+describe("GreenSkill : lire un flux morceau par morceau n'est pas un N+1", () => {
+  const n1 = (contenu: string) =>
+    analyser([{ chemin: "src/app/api/ia/route.ts", contenu }]).detections.filter((d) => d.titre.includes("N+1"));
+
+  it("ignore reader.read() et reader.cancel() dans la boucle de lecture du corps (api/ia/route.ts)", () => {
+    const code = [
+      "async function lireCorps(request: Request) {",
+      "  const lecteur = request.body.getReader();",
+      "  let morceau = await lecteur.read();",
+      "  while (!morceau.done) {",
+      "    if (trop) {",
+      "      await lecteur.cancel();",
+      "      return undefined;",
+      "    }",
+      "    morceau = await lecteur.read();",
+      "  }",
+      "}",
+    ].join("\n");
+    expect(n1(code)).toEqual([]);
+  });
+
+  it("détecte toujours une requête par tour de boucle", () => {
+    const code = ["async function charger(ids: string[]) {", "  for (const id of ids) {", "    await depot.lire(id);", "  }", "}"].join("\n");
+    expect(n1(code)).toHaveLength(1);
+  });
+});
+
+describe("GreenSkill : un += numérique n'est pas une chaîne concaténée", () => {
+  const concat = (contenu: string) =>
+    analyser([{ chemin: "src/components/musee3d/moteur/textures.js", contenu }]).detections.filter((d) => d.titre.startsWith("Chaîne"));
+
+  it("ignore l'incrément de boucle et un += de nombre, même avec un littéral ailleurs sur la ligne (textures du musée 3D)", () => {
+    const code = [
+      "function rayures(g, S, r) {",
+      "  for (let y = 0; y < S; y += 2) { g.fillStyle = `rgba(0,0,0,${r()})`; g.fillRect(0, y, S, 1); }",
+      "  for (let i = 0; i < 8; i++) { let x = 0; while (x < S) { const L = 300; g.fillStyle = \"#2E2018\"; x += L; } }",
+      "}",
+    ].join("\n");
+    expect(concat(code)).toEqual([]);
+  });
+
+  it("détecte toujours un littéral ajouté à une chaîne dans une boucle", () => {
+    const code = ["function liste(noms) {", "  let html = \"\";", "  for (const n of noms) {", "    html += \"<li>\" + n;", "  }", "}"].join("\n");
+    expect(concat(code)).toHaveLength(1);
+  });
+});

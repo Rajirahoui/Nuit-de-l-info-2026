@@ -36,18 +36,28 @@ Le skill `/greenskill-analyser` (`.claude/skills/greenskill-analyser/`) analyse 
 
 Sans Claude : `npm run greenskill -- src/app/casino` pour l'analyse seule, et `npm run greenskill -- --demo` pour la démo avant/après, où un code exemple passe de C à A ([docs/greenskill/demo.md](docs/greenskill/demo.md)).
 
-### Score du script (4 décembre, 1h15)
+### Score du script (4 décembre, 5h30)
 
-`npm run greenskill` note le code **48/100 (D)** (100 fichiers de `src/`, après l'arrivée du musée 3D). Le chiffre change à chaque fusion : relancer la commande pour celui du jour. Le script cherche des motifs ligne à ligne (requêtes en boucle, setState pendant le rendu, imports entiers, boucles imbriquées, chaînes concaténées en boucle) : il ne mesure ni le poids des pages ni la consommation réelle. Aucune détection critique, 4 restent :
+`npm run greenskill` note le code **35/100 (E)** (137 fichiers de `src/`, clone neuf). Sans le moteur du musée 3D (`src/components/musee3d/`) : **70/100 (C)**. Le chiffre change à chaque fusion : relancer la commande pour celui du jour. Le script cherche des motifs ligne à ligne (requêtes en boucle, setState pendant le rendu, imports entiers, boucles imbriquées, chaînes concaténées en boucle, fichiers lus en boucle, écouteurs jamais retirés) : il ne mesure ni le poids des pages ni la consommation réelle, et ne connaît pas la taille des listes. Aucune détection critique ; restent :
 
 | Détection | Ce qu'il en est |
 |---|---|
-| `src/app/api/mcp/actions.ts:43`, boucles imbriquées (majeure) | Vraie double boucle, mais petite : une recherche dans les 30 inventions par mot du thème. Seulement quand ni une salle ni une invention ne correspond au thème entier. |
-| `src/app/machine-404.tsx:19`, boucles imbriquées (majeure) | 3 arrêts × 3 rouleaux à chaque lancer : rien à gagner, le script ne connaît pas la taille des listes. |
-| `src/app/boutique/[id]/fiche-simple.tsx:32` (×2) et `src/app/machine-404.tsx:67`, listes imbriquées dans le JSX (mineures) | Des éléments affichés (couleurs d'un lot, symboles d'un rouleau), pas un calcul. |
-| `src/components/musee3d/moteur/demarrer.js:234, 247`, `zones/boutique.js:21, 73`, `zones/jeu.js:148` : chaînes concaténées en boucle (mineures), boucles imbriquées (majeures) | Moteur du musée 3D, arrivé le 4 décembre : prochaine passe du skill. |
+| `src/components/musee3d/zones/boutique.js:76` (×22), boucles imbriquées (majeure) | **Vrai coût** : une texture de 1024 × 512 calculée pixel par pixel au chargement (environ 524 000 tours avec sinus et cosinus), une seule fois. Piste : texture plus petite ou image précalculée. Pas touché avant le gel : c'est le rendu de la boutique 3D. |
+| `src/components/musee3d/zones/jeu.js:152` (×2), boucles imbriquées (majeure) | Les ampoules de chaque machine, à chaque image : coût linéaire, mais le matériau est réassigné même quand le clignotement ne change pas. Piste : ne le faire qu'au changement. |
+| `src/components/musee3d/moteur/textures.js:48` (×2) et `demarrer.js:429` (×2), boucles imbriquées (majeures) | Cases d'un parquet, sommets des cadres : la boucle parcourt la géométrie elle-même, rien à gagner sans changer le rendu. |
+| `src/lib/boutique/disponibilite.ts:44` (×3), boucles imbriquées (majeure) | Chaque modèle, puis ses tailles et ses couleurs : chaque élément est vu une fois, coût linéaire. Le script ne voit pas que la boucle intérieure porte sur un enfant de l'élément courant. |
+| `src/app/api/mcp/actions.ts:49`, boucles imbriquées (majeure) | Vraie double boucle, mais petite : une recherche dans les 30 inventions par mot du thème. Seulement quand ni une salle ni une invention ne correspond au thème entier. |
+| `src/app/api/mcp/securite.ts:76`, boucles imbriquées (majeure) | Le `while` remonte au plus 63 caractères (`NOM_MAX`) pour lire un nom de domaine : borne constante, coût linéaire dans la longueur du texte. |
+| `src/app/boutique/[id]/disponibilite.tsx:54`, `src/app/machine-404.tsx:68`, `src/components/musee3d/interface/VueListe.tsx:44`, listes imbriquées dans le JSX (mineures) | Des éléments affichés (couleurs d'un lot, symboles d'un rouleau, objets d'une salle), pas un calcul. |
 
-Sans le moteur 3D, le code faisait 78/100 (B). Avant la correction de ses faux positifs, le script affichait 44/100 (D) : des setState dans des fonctions de clic comptés comme setState pendant le rendu, et des listes du JSX comptées comme boucles d'algorithme. Une détection marquée `ignoree` avec `/greenskill-analyser` (fichier local `.greenskill/statuts.json`) sort du score : les chiffres ci-dessus sont ceux d'un clone neuf, sans statut.
+À 5h, le script donnait **0/100 (E)** : les règles mémoire et entrées-sorties, le casino et le moteur 3D avaient ajouté 3 détections critiques et 3 fausses chaînes concaténées. Tri :
+
+- `src/app/api/ia/route.ts:60`, requête dans une boucle : **faux positif**. La lecture du corps morceau par morceau (`reader.read()`), arrêtée dès la taille maximale, est le même idiome que `for await`, déjà accepté : le script la reconnaît maintenant.
+- `src/lib/supabase/base-de-test.ts:21`, requête et fichier lus dans une boucle : **faux positif**. C'est le support des tests (Postgres embarqué, migrations appliquées dans l'ordre), jamais exécuté pour un visiteur : le script l'exclut maintenant comme les `.test.ts` (nom en `-test.ts`).
+- `src/components/musee3d/moteur/demarrer.js:360`, await dans une boucle : **corrigé**. L'image d'un tableau était attendue à chaque cadre ; le cache évitait un second téléchargement, mais l'attente se fait maintenant une fois, avant la boucle.
+- `demarrer.js:229`, `textures.js:62`, `zones/boutique.js:24`, chaînes concaténées : **faux positifs**, le `+=` était l'incrément numérique de la boucle (`y += 2`). Le script ne compte plus un `+=` que si un texte entre guillemets suit dans la même instruction.
+
+Chaque règle corrigée a son test (`outils/greenskill/tests/faux-positifs.test.ts`). Avant la première correction de faux positifs, le script affichait 44/100 (D) : des setState dans des fonctions de clic comptés comme setState pendant le rendu, et des listes du JSX comptées comme boucles d'algorithme. Une détection marquée `ignoree` avec `/greenskill-analyser` (fichier local `.greenskill/statuts.json`) sort du score : les chiffres ci-dessus sont ceux d'un clone neuf, sans statut.
 
 ### Passe du 3 décembre, 22h
 
