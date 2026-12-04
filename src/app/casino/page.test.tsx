@@ -21,3 +21,7 @@ describe("page du casino", () => {
     for (const jeu of JEUX) expect(html).toContain(`href="${jeu.href}"`);
   });
 });
+
+it("ne liste pas la roulette : on la trouve dans la salle de jeu du musée 3D (#117)", () => {
+  expect(JEUX.map((jeu) => jeu.href)).not.toContain("/casino/roulette");
+});
