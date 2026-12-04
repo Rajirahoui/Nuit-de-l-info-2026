@@ -1,0 +1,7 @@
+/* La piste de la course : les coureurs filent vers l'arrivée, le résultat apparaît quand ils l'atteignent. */
+@media (prefers-reduced-motion: no-preference) {
+  .coureur { transition-property: left; transition-timing-function: cubic-bezier(0.3, 0.1, 0.3, 1) }
+  .apresArrivee { animation: apparait 0.4s ease-out 2.4s both }
+}
+@keyframes apparait { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+.arrivee { background-image: repeating-conic-gradient(#1a1030 0 25%, #fff7e6 0 50%); background-size: 8px 8px }

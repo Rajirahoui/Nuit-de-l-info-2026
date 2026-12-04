@@ -12,6 +12,8 @@ import type { Niveau } from "../../../lib/jeux/croupier/repli";
 import { Bulle, ZoneCroupier } from "../croupier";
 import { useFocusSurDemande } from "../focus";
 import { largeurBarre, messageErreur, pourcentage } from "./etat";
+import { Piste } from "./piste";
+import styles from "./piste.module.css";
 
 export type { CarteMisable };
 export type CoureurAffiche = { id: string; titre: string; annee: number; grade: Grade; probabilite: number; salle: IdSalle };
@@ -126,6 +128,7 @@ export function Course({
 
   return (
     <section className="flex w-full flex-col gap-6" aria-busy={enAttente}>
+      <Piste coureurs={coureurs} gagnant={resultat?.gagnant ?? null} />
       <ol className="flex flex-col gap-2" aria-label="Coureurs et cotes">
         {coureurs.map((c) => {
           const gagnant = resultat?.gagnant === c.id;
@@ -213,8 +216,9 @@ export function Course({
         </p>
       )}
 
+      {/* Le résultat est là tout de suite pour les lecteurs d'écran ; à l'écran, il apparaît quand les coureurs arrivent. */}
       {resultat && (
-        <div className="flex flex-col gap-3">
+        <div className={`${styles.apresArrivee} flex flex-col gap-3`}>
           <p ref={resultatRef} tabIndex={-1} className="text-lg font-medium outline-none">
             {phraseResultat(resultat, titre)}
           </p>
