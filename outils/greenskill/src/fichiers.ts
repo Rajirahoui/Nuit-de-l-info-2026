@@ -22,7 +22,8 @@ function parcourir(dossier: string, racine: string, garder: Filtre): string[] {
  */
 export function listerFichiers(cibles: string[], racine: string, garder: Filtre): string[] {
   const chemins = (cibles.length ? cibles : ["src"]).flatMap((cible) => {
-    const absolu = join(racine, cible);
+    // « src\app » tapé sous Windows doit aussi marcher sous Linux (CI, VPS).
+    const absolu = join(racine, ...cible.replaceAll("\\", "/").split("/"));
     if (!existsSync(absolu)) throw new Error(`Introuvable : ${cible}`);
     if (statSync(absolu).isFile()) {
       const rel = versSlash(relative(racine, absolu));
