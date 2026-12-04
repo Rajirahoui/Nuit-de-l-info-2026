@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { texteSelonNiveau } from '../../../lib/ia/boutique/actions';
-import type { Niveau } from '../../../lib/ia/boutique/boutique';
+import type { Niveau, Source } from '../../../lib/ia/boutique/boutique';
 import { useNiveau } from './contexte-niveau';
 
 const CHOIX: { niveau: Niveau; libelle: string }[] = [
@@ -16,7 +16,7 @@ const CHOIX: { niveau: Niveau; libelle: string }[] = [
  */
 export function TexteSelonNiveau({ id }: { id: string }) {
   const { niveau, choisir: setNiveau } = useNiveau();
-  const [texte, setTexte] = useState('');
+  const [reecrit, setReecrit] = useState<{ texte: string; source: Source } | null>(null);
   const [erreur, setErreur] = useState('');
   const [enAttente, demarrer] = useTransition();
 
@@ -26,11 +26,12 @@ export function TexteSelonNiveau({ id }: { id: string }) {
     setNiveau(choix);
     demarrer(async () => {
       try {
-        setTexte((await texteSelonNiveau(id, choix)).texte);
+        // La source dit si l'IA a réécrit la fiche ou si c'est le texte de repli : l'écran l'annonce.
+        setReecrit(await texteSelonNiveau(id, choix));
         setErreur('');
       } catch {
         // Le texte affiché était celui de l'autre niveau : on ne le laisse pas sous le niveau choisi.
-        setTexte('');
+        setReecrit(null);
         setErreur('Impossible d’adapter la fiche pour le moment.');
       }
     });
@@ -56,8 +57,15 @@ export function TexteSelonNiveau({ id }: { id: string }) {
         ))}
       </div>
       <div aria-live="polite" aria-busy={enAttente}>
-        {enAttente && <p>Le vendeur réécrit la fiche…</p>}
-        {!enAttente && texte && <p>{texte}</p>}
+        {enAttente && <p>L’IA réécrit la fiche pour ton niveau…</p>}
+        {!enAttente && reecrit?.texte && (
+          <>
+            <p className="mb-1 inline-block rounded-full border px-2 py-0.5 text-xs font-semibold">
+              {reecrit.source === 'ia' ? 'Réécrit par l’IA' : 'Texte de la fiche (IA indisponible)'}
+            </p>
+            <p>{reecrit.texte}</p>
+          </>
+        )}
         {erreur && <p role="alert">{erreur}</p>}
       </div>
     </section>
