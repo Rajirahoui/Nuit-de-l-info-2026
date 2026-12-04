@@ -16,7 +16,7 @@ describe("BlocsNiveau2", () => {
 
   it("donne un tableau des tailles lisible par les lecteurs d'écran, avec les chiffres et le conseil de Decathlon", () => {
     const rendu = html(VELO);
-    expect(rendu).toContain("<caption");
+    expect(rendu).toMatch(/<caption[^>]*>Guide des tailles<\/caption>/);
     expect(rendu).toMatch(/<th[^>]*scope="col"/);
     expect(rendu).toMatch(/<th[^>]*scope="row"[^>]*>M<\/th><td[^>]*>173 à 180<\/td>/);
     expect(rendu).toMatch(/plus petite/);

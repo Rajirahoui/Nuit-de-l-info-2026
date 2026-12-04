@@ -2,7 +2,7 @@
 // <BlocsNiveau2 supermodelId={produit.supermodelId} />
 // HTML sémantique : une section titrée (h2) par bloc, tableau des tailles avec en-têtes, liens explicites.
 import Link from "next/link";
-import { niveau2De, volet2046De } from "../../../lib/boutique/niveau2";
+import { ancreNiveau2, niveau2De, volet2046De } from "../../../lib/boutique/niveau2";
 import { ChercheurTaille } from "./chercheur-taille";
 
 function Bloc({ id, titre, children }: { id: string; titre: string; children: React.ReactNode }) {
@@ -21,16 +21,14 @@ export function BlocsNiveau2({ supermodelId }: { supermodelId: string }) {
   if (!produit) return null;
   const en2046 = volet2046De(supermodelId);
   const { guideTailles, accessoires, secondeVie, miseEnSituation } = produit;
-  const ancre = (bloc: string) => `niveau2-${supermodelId}-${bloc}`;
+  const ancre = (bloc: string) => ancreNiveau2(supermodelId, bloc);
   const colonneMesure = guideTailles.unite === "cm" ? "Taille du cycliste (cm)" : "Pointure";
 
   return (
     <div className="flex flex-col gap-6">
       <Bloc id={ancre("tailles")} titre="Trouver sa taille">
         <table className="w-full border-collapse text-left">
-          <caption className="text-left">
-            Guide des tailles{guideTailles.indicatif ? " (repères indicatifs, à confirmer en magasin)" : ""}
-          </caption>
+          <caption className="text-left">Guide des tailles</caption>
           <thead>
             <tr>
               <th scope="col">Taille</th>
@@ -50,7 +48,7 @@ export function BlocsNiveau2({ supermodelId }: { supermodelId: string }) {
         </table>
         {guideTailles.conseil && <p>Le conseil de Decathlon : {guideTailles.conseil}</p>}
         {guideTailles.remarque && <p className="text-sm">{guideTailles.remarque}</p>}
-        <ChercheurTaille supermodelId={supermodelId} mesure={guideTailles.mesure} />
+        <ChercheurTaille lignes={guideTailles.lignes} mesure={guideTailles.mesure} />
       </Bloc>
 
       <Bloc id={ancre("accessoires")} titre="Accessoires utiles">

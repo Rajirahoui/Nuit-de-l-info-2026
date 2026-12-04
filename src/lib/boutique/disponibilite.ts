@@ -5,6 +5,8 @@ export type TailleEnVente = { taille: string; texte: string };
 export type Lot = {
   id: string;
   nom: string;
+  /** Nombre de paires du lot ; 1 pour un article vendu à l'unité. */
+  paires: number;
   prix: number;
   prixParPaire: number;
   couleurs: string[];
@@ -38,10 +40,13 @@ export function taillesEnVente(modele: Modele): TailleEnVente[] {
 export function lotsDe(produit: ProduitDecathlon): Lot[] {
   return produit.models.map((m) => {
     const paires = lotDe(m);
-    const prix = Math.min(...m.skus.map((s) => s.price));
+    // Sans aucune taille, le lot est épuisé et son prix n'est pas affiché : 0 plutôt qu'un minimum infini.
+    const prix = m.skus.length > 0 ? Math.min(...m.skus.map((s) => s.price)) : 0;
+    const couleurs = m.colors.map((c) => c.colorLabel).join(" et ");
     return {
       id: m.modelId,
-      nom: `Lot de ${paires}, ${m.colors.map((c) => c.colorLabel).join(" et ")}`,
+      nom: paires > 1 ? `Lot de ${paires}, ${couleurs}` : `À l'unité, ${couleurs}`,
+      paires,
       prix,
       prixParPaire: prix / paires,
       couleurs: m.colors.map((c) => c.colorHexa),

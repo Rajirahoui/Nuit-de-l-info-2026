@@ -4,19 +4,16 @@
 // du vélo compris (lu dans la fiche, pas recopié) ; seuls les accessoires sont choisis par nous.
 
 import { listerSalles, trouverInvention } from "../donnees/inventions";
-import { guideTaillesDe, taillesDe, trouverProduit } from "./produits";
+import { CHAUSSETTES, DECATHLON, guideTaillesDe, lienDecathlon, taillesDe, trouverProduit, VELO, type ProduitDecathlon } from "./produits";
+import { tailleDans, type LigneTaille } from "./tailles";
 
-export const CHAUSSETTES = "300219";
-export const VELO = "342976";
-
-export type LigneTaille = { taille: string; min: number; max: number };
+export { CHAUSSETTES, VELO } from "./produits";
+export type { LigneTaille } from "./tailles";
 
 export type Niveau2 = {
-  nom: string;
   guideTailles: {
     mesure: string;
     unite: string;
-    indicatif: boolean;
     lignes: LigneTaille[];
     /** Conseil de Decathlon, tel qu'écrit dans le JSON. */
     conseil?: string;
@@ -28,19 +25,27 @@ export type Niveau2 = {
   miseEnSituation: { titre: string; texte: string }[];
 };
 
-const DECATHLON = "https://www.decathlon.fr/";
+/** L'identifiant HTML d'un bloc du niveau 2 sur la fiche : la cible des liens « guide des tailles ». */
+export function ancreNiveau2(supermodelId: string, bloc: string): string {
+  return `niveau2-${supermodelId}-${bloc}`;
+}
 
-/** Guide des tailles du vélo, lu dans le JSON Decathlon ; signale une taille en vente sans repère. */
-function guideDuVelo(): Niveau2["guideTailles"] {
-  const produit = trouverProduit(VELO);
+/** Les pièces détachées du produit, lien lu dans sa fiche Decathlon ; à défaut, l'accueil du site. */
+export function piecesDetacheesDe(produit: ProduitDecathlon | undefined): string {
+  return lienDecathlon(produit?.models[0]?.sparePartsUrl) ?? DECATHLON;
+}
+
+/** Guide des tailles du vélo, lu dans sa fiche Decathlon ; signale une taille en vente sans repère. */
+export function guideDuVelo(produit: ProduitDecathlon | undefined): Niveau2["guideTailles"] {
+  const mesure = { mesure: "Votre taille en cm", unite: "cm" };
   const guide = produit && guideTaillesDe(produit);
-  const sansRepere = produit && guide ? taillesDe(produit).filter((t) => !guide.lignes.some((l) => l.taille === t)) : [];
+  // Fiche absente ou sans guide lisible : un tableau vide, le chercheur de taille répond « pas de taille ».
+  if (!produit || !guide) return { ...mesure, lignes: [] };
+  const sansRepere = taillesDe(produit).filter((t) => !guide.lignes.some((l) => l.taille === t));
   return {
-    mesure: "Votre taille en cm",
-    unite: "cm",
-    indicatif: false,
-    lignes: guide?.lignes ?? [],
-    conseil: guide?.conseil,
+    ...mesure,
+    lignes: guide.lignes,
+    conseil: guide.conseil,
     remarque:
       sansRepere.length > 0
         ? `La taille ${sansRepere.join(", ")} est en vente, mais le guide Decathlon ne lui donne pas de repère : demandez conseil en magasin.`
@@ -50,11 +55,9 @@ function guideDuVelo(): Niveau2["guideTailles"] {
 
 const PRODUITS: Record<string, Niveau2> = {
   [CHAUSSETTES]: {
-    nom: "Chaussettes de sport hautes RS 100",
     guideTailles: {
       mesure: "Votre pointure",
       unite: "pointure",
-      indicatif: false,
       lignes: [
         { taille: "35/38", min: 35, max: 38 },
         { taille: "39/42", min: 39, max: 42 },
@@ -69,7 +72,7 @@ const PRODUITS: Record<string, Niveau2> = {
     secondeVie: {
       garantie: "Garantie 1 an.",
       entretien: "Laver avec un programme délicat. Laver avant la première utilisation.",
-      piecesDetachees: `${DECATHLON}p-a/chaussettes-de-sport-hautes-rs-100/_/N-0?mc=962376`,
+      piecesDetachees: piecesDetacheesDe(trouverProduit(CHAUSSETTES)),
       finDeVie:
         "Talon et pointe sont renforcés pour durer. Une fois usées, elles se déposent au point de collecte textile : 79 % de coton, 18 % de polyester, 2 % de polyamide et 1 % d'élasthanne.",
     },
@@ -85,8 +88,7 @@ const PRODUITS: Record<string, Niveau2> = {
     ],
   },
   [VELO]: {
-    nom: "Vélo gravel GRVL AF, SRAM Apex 1x12v",
-    guideTailles: guideDuVelo(),
+    guideTailles: guideDuVelo(trouverProduit(VELO)),
     accessoires: [
       { nom: "Casque de vélo", pourquoi: "Indispensable sur les chemins, où une chute arrive vite sur le gravier." },
       {
@@ -100,7 +102,7 @@ const PRODUITS: Record<string, Niveau2> = {
       garantie: "Garantie à vie pour le cadre, 5 ans pour la fourche carbone, 2 ans pour la peinture et composants.",
       entretien:
         "Après le lavage, frotter avec un chiffon sec, lubrifier la transmission et ranger le vélo dans un endroit frais et sec, à l'abri de l'air salin.",
-      piecesDetachees: `${DECATHLON}p-a/velo-gravel-sram-apex-1x12v-grvl-af-beige/_/N-0?mc=8766974`,
+      piecesDetachees: piecesDetacheesDe(trouverProduit(VELO)),
       finDeVie:
         "Cadre en aluminium garanti à vie et pièces détachées disponibles : ce vélo se répare plutôt qu'il ne se remplace, et l'aluminium se recycle.",
     },
@@ -123,12 +125,11 @@ export function niveau2De(supermodelId: string): Niveau2 | undefined {
 
 /**
  * Taille conseillée d'après la pointure (chaussettes) ou la taille en cm (vélo).
- * Entre deux tailles (mesure pile sur la limite), la plus petite, comme le conseille Decathlon.
+ * Entre deux tailles (mesure pile sur la limite), la plus petite, comme le conseille Decathlon ;
+ * une demi-pointure entre deux tranches (38,5) prend la tranche du dessus. Voir `tailleDans`.
  */
 export function tailleConseillee(supermodelId: string, mesure: number): string | undefined {
-  const lignes = niveau2De(supermodelId)?.guideTailles.lignes;
-  if (!lignes || !Number.isFinite(mesure)) return undefined;
-  return lignes.find((l) => mesure >= l.min && mesure <= l.max)?.taille;
+  return tailleDans(niveau2De(supermodelId)?.guideTailles.lignes ?? [], mesure);
 }
 
 /** Volet « en 2046 » : l'invention du musée qui a transformé le produit, et sa salle. */

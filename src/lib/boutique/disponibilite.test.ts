@@ -35,6 +35,20 @@ describe("lotsDe", () => {
     expect(lots).toHaveLength(4);
     expect(lots.filter((l) => l.epuise)).toMatchObject([{ nom: "Lot de 3, noir", prix: 3 }]);
   });
+
+  it("donne le nombre de paires et le prix à la paire de chaque lot", () => {
+    expect(lotsDe(chaussettes)[2]).toMatchObject({ nom: "Lot de 3, blanc ultra", paires: 3, prix: 3.99, prixParPaire: 3.99 / 3 });
+  });
+
+  it("nomme « à l'unité » un article vendu seul, sans « lot de 1 »", () => {
+    const [seul] = lotsDe({ ...chaussettes, models: [{ ...chaussettes.models[2], webLabel: "Chaussettes de sport hautes" }] });
+    expect(seul).toMatchObject({ nom: "À l'unité, blanc ultra", paires: 1, prix: 3.99, prixParPaire: 3.99 });
+  });
+
+  it("marque épuisé un modèle sans aucune taille, avec un prix à 0 plutôt qu'infini", () => {
+    const [vide] = lotsDe({ ...chaussettes, models: [{ ...chaussettes.models[2], skus: [] }] });
+    expect(vide).toMatchObject({ epuise: true, prix: 0, prixParPaire: 0, tailles: [] });
+  });
 });
 
 it("photoDe demande une image réduite au serveur de Decathlon", () => {

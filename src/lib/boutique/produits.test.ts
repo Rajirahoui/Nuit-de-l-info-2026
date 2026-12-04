@@ -61,17 +61,22 @@ describe("taillesDe", () => {
 });
 
 describe("prixDe", () => {
-  it("donne le prix le plus bas et le plus haut des tailles disponibles", () => {
-    expect(prixDe(trouverProduit(VELO)!)).toEqual({ min: 1149.99, max: 1149.99 });
+  it("donne le prix le plus bas des tailles disponibles", () => {
+    expect(prixDe(trouverProduit(VELO)!)).toBe(1149.99);
   });
 
   it("ignore le lot noir à 3 € : toutes ses tailles sont épuisées", () => {
-    expect(prixDe(trouverProduit(CHAUSSETTES)!)).toEqual({ min: 3.79, max: 3.99 });
+    expect(prixDe(trouverProduit(CHAUSSETTES)!)).toBe(3.79);
   });
 
   it("garde tous les prix si plus rien n'est disponible", () => {
     const toutEpuise = { ...chaussettes, models: [chaussettes.models[0]] };
-    expect(prixDe(toutEpuise)).toEqual({ min: 3, max: 3 });
+    expect(prixDe(toutEpuise)).toBe(3);
+  });
+
+  it("ne donne aucun prix, plutôt qu'un prix infini, quand la fiche n'a aucune taille", () => {
+    expect(prixDe({ ...chaussettes, models: chaussettes.models.map((m) => ({ ...m, skus: [] })) })).toBeNull();
+    expect(prixDe({ ...chaussettes, models: [] })).toBeNull();
   });
 });
 
@@ -112,12 +117,40 @@ describe("guideTaillesDe", () => {
   it("ne donne rien quand le JSON n'a pas de guide des tailles", () => {
     expect(guideTaillesDe(trouverProduit(CHAUSSETTES)!)).toBeUndefined();
   });
+
+  const avecGuide = (texte: string): ProduitDecathlon => ({
+    ...chaussettes,
+    functionalities: [{ functionalityTitle: "CHOISIR LA TAILLE DE MON VELO", functionalityValue: texte }],
+  });
+
+  it("ne donne rien quand le bloc du guide n'a aucune tranche lisible", () => {
+    expect(guideTaillesDe(avecGuide("Demandez conseil en magasin.\nXL : 10,98 Kg\nM - 80 mm"))).toBeUndefined();
+  });
+
+  it("lit les tranches malgré des lignes vides, des retraits et des espaces en moins", () => {
+    const guide = guideTaillesDe(avecGuide("Le conseil.\n\n\n  XS:154-165cm\n\tS :165 -173 cm\n2XL : 200 - 210 cm et plus"))!;
+    expect(guide.lignes).toEqual([
+      { taille: "XS", min: 154, max: 165 },
+      { taille: "S", min: 165, max: 173 },
+      { taille: "2XL", min: 200, max: 210 },
+    ]);
+    expect(guide.conseil).toBe("Le conseil.");
+  });
 });
 
 describe("produitInconnu", () => {
   it("repère une adresse de fiche qui ne correspond à aucun produit", () => {
     expect(produitInconnu("/boutique/999")).toBe(true);
     expect(produitInconnu("/boutique/999/")).toBe(true);
+  });
+
+  it("tient pour inconnue, sans erreur, une adresse au codage invalide", () => {
+    expect(produitInconnu("/boutique/%E0%A4%A")).toBe(true);
+    expect(produitInconnu("/boutique/%")).toBe(true);
+  });
+
+  it("reconnaît un vrai produit même écrit en codage pour cent", () => {
+    expect(produitInconnu("/boutique/%33%30%30%32%31%39")).toBe(false);
   });
 
   it("laisse passer les vrais produits et les autres pages", () => {
@@ -135,6 +168,11 @@ describe("lotDe", () => {
 
   it("vaut 1 quand le libellé ne parle pas de lot", () => {
     expect(lotDe(trouverProduit(VELO)!.models[0])).toBe(1);
+  });
+
+  it("ne vaut jamais 0 : un « lot de 0 » compte pour 1, le prix à la paire se divise par ce nombre", () => {
+    expect(lotDe({ webLabel: "Chaussettes lot de 0" })).toBe(1);
+    expect(lotDe({ webLabel: "Chaussettes LOT DE 12" })).toBe(12);
   });
 });
 
