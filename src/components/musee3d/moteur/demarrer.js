@@ -23,6 +23,7 @@ import { fermerPanneau, ouvrirPanneau } from "../panneaux";
 import { lienDe } from "../plan/liens";
 import { creerCadence } from "./cadence";
 import { HALL, prochaineSalle, sallesVisibles } from "./salles";
+import { regrouperFaces } from "./geometrie";
 
 export async function demarrerMusee(canvasEl, plan, rappels = {}) {
 const ac = new AbortController();
@@ -173,9 +174,11 @@ async function boot() {
 /* ---------- Monde 3D ---------- */
 async function build3D() {
   const LOWQ = /(^|[?&#])lowq=1/.test(location.search + location.hash); // mode test : rendu allégé
-  // ?zones=1 (#83, à l'essai en préprod) : seul l'atrium est construit au démarrage, chaque salle l'est à l'approche de sa porte, et ce qu'on ne peut pas voir n'est pas dessiné.
-  const A_LA_DEMANDE = /(^|[?&#])zones=1/.test(location.search + location.hash);
   const isTouch = window.matchMedia("(pointer: coarse)").matches || LOWQ;
+  // Salles à la demande (#83) : seul l'atrium est construit au démarrage, chaque salle l'est à l'approche de sa porte, et ce qu'on ne peut pas voir n'est pas dessiné.
+  // Par défaut au toucher (sur téléphone, c'est le nombre d'appels de dessin qui limite : 21 i/s mesurés sans) ; ?zones=1 l'impose, ?zones=0 l'écarte.
+  const zonesDemandees = /(?:^|[?&#])zones=([01])/.exec(location.search + location.hash)?.[1];
+  const A_LA_DEMANDE = zonesDemandees ? zonesDemandees === "1" : isTouch;
   const ratioDepart = LOWQ ? 1 : Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2);
   renderer.setPixelRatio(ratioDepart);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -340,7 +343,8 @@ async function build3D() {
   function wall(x1, z1, x2, z2, h, pos, neg = pos, y0 = 0) {
     const alongX = z1 === z2, len = alongX ? Math.abs(x2 - x1) : Math.abs(z2 - z1), t = 0.24;
     const geo = worldUV(alongX ? new THREE.BoxGeometry(len, h, t) : new THREE.BoxGeometry(t, h, len));
-    blockers.push(add(new THREE.Mesh(geo, alongX ? [pos, pos, pos, pos, pos, neg] : [pos, neg, pos, pos, pos, pos]), (x1 + x2) / 2, y0 + h / 2, (z1 + z2) / 2));
+    // une face par matériau et non plus six : 1 ou 2 appels de dessin par mur au lieu de 6 (#83)
+    blockers.push(add(new THREE.Mesh(geo, regrouperFaces(geo, alongX ? [pos, pos, pos, pos, pos, neg] : [pos, neg, pos, pos, pos, pos])), (x1 + x2) / 2, y0 + h / 2, (z1 + z2) / 2));
   }
   // UV en mètres : la tapisserie garde la même échelle sur tous les murs
   function worldUV(geo) { const { width: W, height: H, depth: D } = geo.parameters, dims = [[D, H], [D, H], [W, D], [W, D], [W, H], [W, H]], uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) { const [a, b] = dims[Math.floor(i / 4)]; uv.setXY(i, uv.getX(i) * a, uv.getY(i) * b); } uv.needsUpdate = true; return geo; }
@@ -813,7 +817,8 @@ async function build3D() {
   }
   function cacherInvisibles() {
     const visibles = sallesVisibles(currentRoom, doors);
-    for (const [salle, groupe] of Object.entries(groupes)) groupe.visible = visibles.has(salle);
+    // une salle cachée n'est ni dessinée ni recalculée (ses matrices le seront quand elle redeviendra visible)
+    for (const [salle, groupe] of Object.entries(groupes)) { const vue = visibles.has(salle); groupe.visible = vue; groupe.matrixWorldAutoUpdate = vue; }
     const vues = [...visibles].sort((x, y) => x.localeCompare(y)).join(" ");
     if (vues !== vuesAvant) { vuesAvant = vues; RACINE.dataset.sallesVisibles = vues; }
   }
