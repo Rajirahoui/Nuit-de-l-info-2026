@@ -35,7 +35,9 @@ export async function proxy(requete: NextRequest) {
   });
   let connecte: boolean;
   try {
-    const { data } = await supabase.auth.getClaims();
+    // getClaims ne lève pas sur une panne réseau ou un délai dépassé : il renvoie l'erreur. Sans session, `error` est nul.
+    const { data, error } = await supabase.auth.getClaims();
+    if (error) throw error;
     connecte = Boolean(data?.claims);
   } catch (erreur) {
     console.error(`[proxy] session non renouvelée : ${(erreur as Error)?.name}`);
@@ -51,5 +53,6 @@ export async function proxy(requete: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|avif|ico|mp3|json|txt)$).*)'],
+  // Exclusions ancrées sur les vrais fichiers statiques : « /boutique/x.json » passe par le proxy et reçoit son 404.
+  matcher: ['/((?!_next/|musee3d/|favicon\\.ico$).*)'],
 };
