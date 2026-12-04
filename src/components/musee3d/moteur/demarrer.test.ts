@@ -440,6 +440,23 @@ describe("moteur du musée 3D", () => {
     expect(cadres.filter((c) => !musee.allerA(c.id))).toEqual([]);
   }, 60_000);
 
+  it("accroche les inventions Sport dans la boutique et ouvre la fiche des 2 vrais produits (#78)", async () => {
+    const { musee, rappels } = await lancer();
+    const { cadres, objets } = PLAN.zones.boutique;
+    const produits = objets.filter((o) => o.type === "produit");
+    expect([cadres.length, produits.length]).toEqual([5, 2]);
+    expect([...cadres, ...produits].filter((e) => !musee.allerA(e.id))).toEqual([]);
+    const viser = async (x: number, z: number, yaw: number, pitch: number) => {
+      cam(x, z, yaw, pitch);
+      await images(4);
+      touche("KeyR");
+      return rappels.ouvrir.mock.lastCall?.[0];
+    };
+    expect(await viser(24.5, -6.55, -Math.PI / 2, 0)).toBe("/boutique/342976"); // étiquette des vélos
+    expect(await viser(24.5, -6.94, -Math.PI / 2, -0.5)).toBe("/boutique/342976"); // un vélo
+    expect(await viser(22.98, -4.4, 0, -0.55)).toBe("/boutique/300219"); // bac de chaussettes
+  }, 60_000);
+
   it("s'arrête proprement : plus de boucle ni d'écouteurs", async () => {
     const { conteneur, musee } = await lancer();
     musee.arreter();
@@ -793,8 +810,11 @@ describe("moteur du musée 3D", () => {
     // pas de cadre pour eux : à l'entrée de la zone où le plan les range (boutique, salle de jeu) ; pour l'atrium, la bonne salle suffit
     await arrivee("paiement-mobile");
     expect(conteneur.querySelector("#room-name")?.textContent).toBe("Atrium d’entrée");
-    expect(await arrivee("arbitrage-video")).toEqual(proche([11.6, -4]));
-    expect(await arrivee(PLAN.zones.boutique.objets[0].id)).toEqual(proche([11.6, -4]));
+    // la boutique accroche la salle Sport et ses produits (#78) : devant le cadre ou le rayon, dans la boutique en tout cas
+    for (const id of ["arbitrage-video", PLAN.zones.boutique.objets[0].id]) {
+      await arrivee(id);
+      expect(conteneur.querySelector("#room-name")?.textContent, id).toMatch(/boutique/i);
+    }
     expect(await arrivee("blackjack")).toEqual(proche([-11.6, -12]));
     // invention d'une galerie : devant son cadre ou à l'entrée de sa salle, dans la bonne salle en tout cas
     await arrivee("crispr-cas9");
