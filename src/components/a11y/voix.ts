@@ -3,19 +3,20 @@
 
 export const TAILLE_MORCEAU = 220;
 
-function couperEntreMots(phrase: string, max: number): string[] {
+/** Regroupe des bouts de texte (au moins un, jamais vide) en morceaux d'au plus `max` caractères, dans l'ordre. */
+function regrouper(bouts: string[], max: number): string[] {
   const morceaux: string[] = [];
   let courant = "";
-  for (const mot of phrase.split(" ")) {
-    const essai = courant ? `${courant} ${mot}` : mot;
+  for (const bout of bouts) {
+    const essai = courant ? `${courant} ${bout}` : bout;
     if (essai.length > max && courant) {
       morceaux.push(courant);
-      courant = mot;
+      courant = bout;
     } else {
       courant = essai;
     }
   }
-  if (courant) morceaux.push(courant);
+  morceaux.push(courant);
   return morceaux;
 }
 
@@ -23,21 +24,13 @@ function couperEntreMots(phrase: string, max: number): string[] {
 export function decouperEnMorceaux(texte: string, max = TAILLE_MORCEAU): string[] {
   const propre = texte.replace(/\s+/g, " ").trim();
   if (!propre) return [];
-  const phrases = propre.match(/[^.!?…]+[.!?…]*/g)?.map((p) => p.trim()).filter(Boolean) ?? [propre];
-
-  const morceaux: string[] = [];
-  let courant = "";
-  for (const phrase of phrases.flatMap((p) => (p.length > max ? couperEntreMots(p, max) : [p]))) {
-    const essai = courant ? `${courant} ${phrase}` : phrase;
-    if (essai.length > max && courant) {
-      morceaux.push(courant);
-      courant = phrase;
-    } else {
-      courant = essai;
-    }
-  }
-  if (courant) morceaux.push(courant);
-  return morceaux;
+  // Une phrase finit par une ponctuation suivie d'une espace : « 11.3 kg » et « decathlon.fr » restent entiers.
+  const phrases = propre.split(/(?<=[.!?…]) /);
+  // Une phrase trop longue est d'abord coupée entre deux mots.
+  return regrouper(
+    phrases.flatMap((p) => (p.length > max ? regrouper(p.split(" "), max) : [p])),
+    max,
+  );
 }
 
 type Voix = { lang: string; name: string };

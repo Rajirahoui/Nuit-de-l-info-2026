@@ -2,17 +2,33 @@
 
 // Lecture à voix haute du contenu principal (#34), avec la synthèse vocale du navigateur (Web Speech).
 // Si le navigateur ne sait pas lire, on oriente vers le lecteur d'écran du système.
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { Suspense, useEffect, useId, useState, useSyncExternalStore } from "react";
 import { choisirVoixFrancaise, decouperEnMorceaux, peutParler } from "./voix";
 
 const rienAEcouter = () => () => {};
 
+/** Le chemin se lit dans un Suspense (Cache Components, doc usePathname), comme le menu de l'en-tête. */
 export function LectureVoix() {
+  return (
+    <Suspense fallback={null}>
+      <LectureDeLaPage />
+    </Suspense>
+  );
+}
+
+// Le panneau vit dans la mise en page commune : il ne se démonte pas d'une page à l'autre.
+// La clé remonte donc un lecteur neuf à chaque page, ce qui coupe la voix de la page quittée.
+function LectureDeLaPage() {
+  return <Lecteur key={usePathname()} />;
+}
+
+function Lecteur() {
   const titre = useId();
   const possible = useSyncExternalStore(rienAEcouter, () => peutParler(window), () => false);
   const [parle, setParle] = useState(false);
 
-  // Coupe la voix si le composant disparaît (changement de page).
+  // Coupe la voix quand le lecteur disparaît (changement de page).
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
   function lire() {
