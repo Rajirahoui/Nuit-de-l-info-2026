@@ -149,5 +149,6 @@ jobs:
           {
             echo "### Déploiement $ENVIRONNEMENT"
             echo "- URL : $URL"
-            echo "- Commit déployé : ${VERSION:-non résolu (voir l'étape « Commit à déployer »)}"
+            # pas d'apostrophe droite dans ${…:-…} : bash la prend pour une ouverture de chaîne (Résumé en échec après un déploiement réussi, run de afcb804)
+            echo "- Commit déployé : ${VERSION:-non résolu (voir l’étape « Commit à déployer »)}"
           } >> "$GITHUB_STEP_SUMMARY"
