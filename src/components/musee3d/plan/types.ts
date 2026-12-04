@@ -1,7 +1,7 @@
 import type { Grade, IdSalle } from "@/lib/donnees/inventions";
 
 export type IdZone = "atrium" | "sante" | "espace" | "numerique" | "climat" | "defis" | "jeu" | "boutique";
-export type IdJeu = "course" | "blackjack" | "jackpot" | "bluff" | "collection" | "roue";
+export type IdJeu = "course" | "blackjack" | "jackpot" | "bluff" | "collection" | "roue" | "roulette";
 
 export type ElementMusee =
   | { type: "invention"; id: string; titre: string; annee: number; grade: Grade; image: string | null; credit: string | null }

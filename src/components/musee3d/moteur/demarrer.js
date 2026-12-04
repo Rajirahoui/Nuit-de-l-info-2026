@@ -22,6 +22,7 @@ import { canvas, casinoCarpet, concrete, darkPlanks, hashStr, lightPlanks, marbl
 import { fermerPanneau, ouvrirPanneau } from "../panneaux";
 import { lienDe } from "../plan/liens";
 import { creerCadence } from "./cadence";
+import { HALL, prochaineSalle, sallesVisibles } from "./salles";
 
 export async function demarrerMusee(canvasEl, plan, rappels = {}) {
 const ac = new AbortController();
@@ -116,12 +117,15 @@ function lienPour(id) {
 // Éléments du plan (plan/types.ts) traduits au format des cadres de la maquette, enregistrés pour le clic, l'étiquette et ?voir=
 const PALETTES = { Commune: ["#24312A", "#3E5A49", "#9CC5A1", "#F4EFE7"], Rare: ["#1A2A44", "#2F4C7A", "#8EB4FF", "#F4EFE7"], "Épique": ["#2E1A44", "#55307A", "#C59BFF", "#F4EFE7"], "Légendaire": ["#3A2A0E", "#7A5A1C", "#F5B301", "#F4EFE7"], Mythique: ["#2A0E14", "#6B1424", "#F5B301", "#F4EFE7"] };
 const MOTIFS_INVENTION = ["phone", "helix", "rocket", "vial", "battery", "waves", "atom", "heart", "leaf", "gears"];
-const MOTIF_DEFI = { greenskill: "leaf", mcp: "plug", ux: "cards", tps: "gears", cameleon: "chameleon" };
 // Ce que chaque type d'élément du plan ajoute au cadre ; un type inconnu s'accroche comme un produit. Table sans prototype.
 const PAR_TYPE = {
   __proto__: null,
   invention: (e) => ({ kind: "invention", year: e.annee, grade: e.grade, theme: "", ...(e.grade === "Mythique" && { motif: "cards" }) }),
-  defi: (e) => ({ kind: "defi", goal: e.objectif, motif: MOTIF_DEFI[e.id] ?? "cards" }),
+  // Chaque défi garde le dessin et les couleurs de la maquette.
+  defi: (e) => {
+    const { motif = "cards", pal = PALETTES.Rare } = DEFIS.find((d) => d.id === e.id) ?? {};
+    return { kind: "defi", goal: e.objectif, sub: "Défi de la Nuit de l’Info", motif, pal };
+  },
   salle: (e) => ({ kind: "salle", sub: e.accroche }),
   jeu: () => ({ kind: "jeu", sub: "Casino des inventions", motif: "cards" }),
   produit: () => ({ kind: "produit", rayon: "Boutique Decathlon", motif: "backpack" }),
@@ -172,6 +176,8 @@ async function boot() {
 /* ---------- Monde 3D ---------- */
 async function build3D() {
   const LOWQ = /(^|[?&#])lowq=1/.test(location.search + location.hash); // mode test : rendu allégé
+  // ?zones=1 (#83, à l'essai en préprod) : seul l'atrium est construit au démarrage, chaque salle l'est à l'approche de sa porte, et ce qu'on ne peut pas voir n'est pas dessiné.
+  const A_LA_DEMANDE = /(^|[?&#])zones=1/.test(location.search + location.hash);
   const isTouch = window.matchMedia("(pointer: coarse)").matches || LOWQ;
   const ratioDepart = LOWQ ? 1 : Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2);
   renderer.setPixelRatio(ratioDepart);
@@ -314,7 +320,8 @@ async function build3D() {
   const aCharger = Object.keys(manifest.models || {}).length; let charges = 0;
   const avancer = () => { charges++; if (ac.signal.aborted) return; rappels.progression?.(charges / aCharger); const texte = $("#loader-text"); if (texte) texte.textContent = `Accrochage des tableaux… ${charges} / ${aCharger} modèles`; };
   function loadModelKey(key) { if (!MODEL_P[key]) { const d = (manifest.models || {})[key]; const src = d && A(d.path || d.file || d.glb); MODEL_P[key] = src ? gltfLoader.loadAsync(src).then((g) => { LOADED.ok.push(key); avancer(); return g; }, (e) => { LOADED.ko.push(key); avancer(); console.warn("Modèle indisponible", key, e); return null; }) : Promise.resolve(null); } return MODEL_P[key]; }
-  Object.keys(manifest.models || {}).forEach((k) => loadModelKey(k));
+  // Tous les modèles partent d'un coup ; à la demande (?zones=1), chaque salle charge les siens quand elle se construit.
+  if (!A_LA_DEMANDE) Object.keys(manifest.models || {}).forEach((k) => loadModelKey(k));
   async function model(words, size, how = "y") {
     const ms = manifest.models || {}, key = Object.keys(ms).find((k) => words.some((w) => k.toLowerCase().includes(w))); if (!key) return null;
     try {
@@ -544,6 +551,8 @@ async function build3D() {
       if (style === "riveted") { const rv = new THREE.SphereGeometry(0.012, 8, 6), pts2 = []; both((f) => { for (const yy of [0.35, h / 2, h - 0.35]) { box(lw - 0.08, 0.12, 0.012, DOORSTYLE.riveted.trim, 0, yy, f * 0.05); for (let x = -lw / 2 + 0.1; x < lw / 2 - 0.05; x += 0.12) pts2.push([x, yy, f * 0.058]); } for (let yy = 0.15; yy < h - 0.1; yy += 0.18) { pts2.push([-lw / 2 + 0.05, yy, f * 0.048]); pts2.push([lw / 2 - 0.05, yy, f * 0.048]); } box(0.04, 0.5, 0.05, DOORSTYLE.riveted.trim, -sg * (lw / 2 - 0.16), 1.1, f * 0.075); }); const im = new THREE.InstancedMesh(rv, DOORSTYLE.riveted.trim, pts2.length); pts2.forEach(([a, b, c], i) => im.setMatrixAt(i, new THREE.Matrix4().makeTranslation(a, b, c))); leaf.add(im); }
     }
   }
+  // Portes à vitre : même fermées, on voit la salle derrière (salles à la demande, #83).
+  const VITREES = new Set(["glazed", "glass", "oak"]);
   function door(x, z, axis, w, h, label, room, withSign = true, style = "georgian") {
     const g = new THREE.Group(); g.position.set(x, 0, z); if (axis === "z") g.rotation.y = Math.PI / 2; scene.add(g);
     const leaves = [], lw = w / 2 - 0.02;
@@ -560,7 +569,7 @@ async function build3D() {
       add(new THREE.Mesh(axis === "x" ? new THREE.BoxGeometry(w + 0.6, 0.3, 0.44) : new THREE.BoxGeometry(0.44, 0.3, w + 0.6), trim), x, h + 0.2, z);
     }
     const lab = document.createElement("div"); lab.className = "door-label"; lab.textContent = `${label} →`; lab.hidden = true; $("#door-labels").appendChild(lab);
-    doors.push({ x, z, w, h, axis, leaves, open: 0, label, room, lab, pos: new THREE.Vector3(x, h + 0.35, z) });
+    doors.push({ x, z, w, h, axis, leaves, open: 0, label, room, lab, pos: new THREE.Vector3(x, h + 0.35, z), vitree: VITREES.has(style) });
   }
   door(-10, -4, "z", 4.0, 3.6, "Salle des défis", "defis", false, "deco");
   door(10, -4, "z", 4.0, 3.6, "Boutique Decathlon", "boutique", false, "glass");
@@ -583,11 +592,18 @@ async function build3D() {
   const lampes = (points, y, couleur, intensite, portee) => points.forEach(([x, z]) => { const pl = new THREE.PointLight(couleur, intensite, portee, 2); pl.position.set(x, y, z); scene.add(pl); });
   const plantes = (points, echelle, rayon = 0.5) => { if (plant) points.forEach(([x, z, sc = echelle]) => { const p = plant.clone(); p.scale.multiplyScalar(sc); p.position.set(x, 0, z); scene.add(p); extraCircles.push([x, z, rayon]); }); };
   const a = { plan, LOGO_W, M, V, add, alea, blockers, bust, byId, canvas, casinoCircles, ceiling, clickables, extraCircles, extraRects, floor, floors, hang, inv, isTouch, lampes, logoCanvas, manifest, markClick, model, normalFrom, place, plant, plantes, productTag, reduceMotion, rng, scene, sign, standPoints, strip, tex, textCanvas, wall, worldUV };
-  for (const construire of [zone_atrium, zone_defis, zone_sante, zone_espace, zone_jeu, zone_boutique, zone_numerique, zone_climat]) Object.assign(a, await construire(a));
-  const { hourHand, minHand, colPos, orbits, casinoTick, wheel, spindle, ball, sway, crewTick, raceTick, rotor } = a;
+  const ZONES = { atrium: zone_atrium, defis: zone_defis, sante: zone_sante, espace: zone_espace, jeu: zone_jeu, boutique: zone_boutique, numerique: zone_numerique, climat: zone_climat };
+  const debutAtrium = scene.children.length;
+  for (const [nom, construire] of Object.entries(ZONES)) if (!A_LA_DEMANDE || nom === "atrium") Object.assign(a, await construire(a));
+  // À la demande, l'atrium seul est construit : ce que les autres salles animeront est vide d'ici là.
+  const objetsAtrium = A_LA_DEMANDE ? scene.children.slice(debutAtrium) : [];
+  if (A_LA_DEMANDE) for (const [cle, vide] of Object.entries({ colPos: [], orbits: [], wheel: new THREE.Object3D(), spindle: new THREE.Object3D(), ball: new THREE.Object3D(), rotor: new THREE.Object3D(), casinoTick: () => {}, crewTick: () => {}, raceTick: () => {} })) a[cle] ??= vide;
+  let { hourHand, minHand, colPos, orbits, casinoTick, wheel, spindle, ball, sway, crewTick, raceTick, rotor } = a;
+  function relireAnimations() { ({ hourHand, minHand, colPos, orbits, casinoTick, wheel, spindle, ball, sway, crewTick, raceTick, rotor } = a); }
 
   // ombres : tout reçoit, les objets posés projettent
-  scene.traverse((o) => { if (!o.isMesh) return; o.receiveShadow = true; if (!o.userData.floor && !(o.material && o.material.transparent) && !o.userData.sky) o.castShadow = true; });
+  const ombrer = (racine) => racine.traverse((o) => { if (!o.isMesh) return; o.receiveShadow = true; if (!o.userData.floor && !(o.material && o.material.transparent) && !o.userData.sky) o.castShadow = true; });
+  ombrer(scene);
 
   await applyMode();
 
@@ -613,8 +629,11 @@ async function build3D() {
   /* ---------- Déplacements ---------- */
   const WALK = [[-9.5, -13.5, 9.5, 7.5], [-21.4, -9.4, -10.5, 1.4], [10.5, -9.3, 27.6, 3.6], [-8.5, -33.5, 8.5, -14.5], [-8.5, 8.5, 8.5, 29.5], [-25.5, -27.5, -10.5, -10.9], [10.5, -27.5, 25.5, -10.9], [-25.5, 2.9, -10.5, 19.5]];
   const DOOR_RECTS = doors.map((d) => (d.axis === "z" ? [d.x - 0.8, d.z - d.w / 2 + 0.25, d.x + 0.8, d.z + d.w / 2 - 0.25, d] : [d.x - d.w / 2 + 0.25, d.z - 0.8, d.x + d.w / 2 - 0.25, d.z + 0.8, d]));
-  const CIRCLES = [...casinoCircles, ...extraCircles, ...colPos.map(([x, z]) => [x, z, 0.5]), [0, -24, 0.85], [0, 19, 1.75], [-19.6, -7.2, 0.75], [-19.6, -0.8, 0.75], [-13.0, -4, 0.75], [-2.9, -0.6, 0.35], [17.9, -1.9, 0.35], [-18, -19.4, 2.75], [-7.7, -13.3, 0.45], [7.7, -13.3, 0.45], [16, -4, 1.25], [12.9, -0.9, 1.3], [19.4, -0.9, 0.6], [13.2, -6.6, 1.05]];
-  const RECTS = [[-17.1, -6.8, -15.9, -1.2], ...extraRects];
+  // Obstacles : recalculés quand une salle à la demande se construit (#83).
+  const cercles = () => [...casinoCircles, ...extraCircles, ...colPos.map(([x, z]) => [x, z, 0.5]), [0, -24, 0.85], [0, 19, 1.75], [-19.6, -7.2, 0.75], [-19.6, -0.8, 0.75], [-13.0, -4, 0.75], [-2.9, -0.6, 0.35], [17.9, -1.9, 0.35], [-18, -19.4, 2.75], [-7.7, -13.3, 0.45], [7.7, -13.3, 0.45], [16, -4, 1.25], [12.9, -0.9, 1.3], [19.4, -0.9, 0.6], [13.2, -6.6, 1.05]];
+  let CIRCLES = cercles();
+  const rectangles = () => [[-17.1, -6.8, -15.9, -1.2], ...extraRects];
+  let RECTS = rectangles();
   function walkable(x, z) { if (!WALK.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d) && !DOOR_RECTS.some(([a, b, c, d, dr]) => dr.open > 0.85 && x >= a && x <= c && z >= b && z <= d)) return false; if (RECTS.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d)) return false; return !CIRCLES.some(([bx, bz, br]) => (x - bx) ** 2 + (z - bz) ** 2 < br * br); }
   const P = { x: 0, z: 6.5, yaw: 0, pitch: 0.04 };
   let glide = null, walkTo = null;
@@ -637,7 +656,9 @@ async function build3D() {
   // ?voir= : devant le cadre quand l'élément est accroché sous cet identifiant,
   // sinon à l'entrée de la zone où le plan le range (inventions sans cadre, produits, jeux).
   const zoneDuPlan = (id) => Object.keys(plan.zones).find((z) => [...plan.zones[z].cadres, ...plan.zones[z].objets].some((e) => e.id === id));
-  API.allerA = (id) => { const s = standPoints[id]; if (s) { goTo(s.x, s.z, s.yaw); return true; } const zone = zoneDuPlan(id); if (!zone) return false; API.allerZone(zone); return true; };
+  // À la demande (#83) : le cadre d'une salle pas encore construite est retenu ; on s'y place quand elle l'est, si l'on y est ou si l'on y va encore.
+  let enAttente = null;
+  API.allerA = (id) => { const s = standPoints[id]; if (s) { goTo(s.x, s.z, s.yaw); return true; } const zone = zoneDuPlan(id); if (!zone) return false; if (A_LA_DEMANDE) enAttente = { id, salle: ZONE_VERS_SALLE[zone] || zone }; API.allerZone(zone); return true; };
   API.allerZone = (z) => { const r = ROOMS[ZONE_VERS_SALLE[z] || z]; if (!r) return; const [x, zz, yaw] = r.spawn; goTo(x, zz, yaw); };
   // Une seule image par tableau pour l'instant : changer de mode ne fait que réappliquer les images.
   API.mode = () => { applyMode().catch((e) => console.warn("Mode des tableaux", e)); };
@@ -740,10 +761,65 @@ async function build3D() {
   if (typeof ResizeObserver !== "undefined") { const ro = new ResizeObserver(resize); ro.observe(RACINE); ac.signal.addEventListener("abort", () => ro.disconnect()); }
 
   const plSpecs = []; scene.updateMatrixWorld(true);
-  { const found = []; scene.traverse((o) => { if (o.isPointLight) found.push(o); }); found.forEach((l) => { plSpecs.push({ p: new THREE.Vector3().setFromMatrixPosition(l.matrixWorld), color: l.color.clone(), i: l.intensity, d: l.distance, decay: l.decay }); l.parent.remove(l); }); }
-  const POOL = Array.from({ length: Math.min(isTouch ? 6 : 10, plSpecs.length) }, () => { const l = new THREE.PointLight("#FFFFFF", 0, 10, 2); scene.add(l); return l; });
+  // Les lampes ponctuelles des zones deviennent des positions : un petit lot de vraies lampes suit le visiteur.
+  function recolter(racine) { const found = []; racine.traverse((o) => { if (o.isPointLight) found.push(o); }); found.forEach((l) => { plSpecs.push({ p: new THREE.Vector3().setFromMatrixPosition(l.matrixWorld), color: l.color.clone(), i: l.intensity, d: l.distance, decay: l.decay }); l.parent.remove(l); }); }
+  recolter(scene);
+  // À la demande, les salles à venir apporteront leurs lampes : le lot est complet d'emblée (changer le nombre de lampes recompile tous les matériaux).
+  const POOL = Array.from({ length: Math.min(isTouch ? 6 : 10, A_LA_DEMANDE ? Infinity : plSpecs.length) }, () => { const l = new THREE.PointLight("#FFFFFF", 0, 10, 2); scene.add(l); return l; });
   function updatePool() { for (const sp of plSpecs) sp.dd = (sp.p.x - P.x) ** 2 + (sp.p.z - P.z) ** 2; const near = [...plSpecs].sort((a5, b5) => a5.dd - b5.dd); POOL.forEach((l, i) => { const sp = near[i]; if (!sp) { l.intensity = 0; return; } l.position.copy(sp.p); l.color.copy(sp.color); l.intensity = sp.i; l.distance = sp.d; l.decay = sp.decay; }); }
   let poolT = 0; updatePool();
+
+  /* ---------- Salles à la demande (?zones=1, #83) ---------- */
+  // Ce qu'une zone pose rejoint le groupe de la salle où il se trouve : une salle qu'on ne peut pas voir n'est pas dessinée.
+  // Restent à part les murs et les vitres (ils séparent deux salles) et ce qui éclaire (changer le nombre de lampes recompilerait tous les matériaux).
+  const groupes = {};
+  function ranger(objets) {
+    scene.updateMatrixWorld(true);
+    const murs = new Set(blockers), boite = new THREE.Box3(), centre = new THREE.Vector3();
+    for (const o of objets) {
+      let eclaire = false; o.traverse((m) => { eclaire ||= m.isLight === true; });
+      if (o.parent !== scene || murs.has(o) || eclaire) continue;
+      boite.setFromObject(o).getCenter(centre);
+      const salle = roomAt(centre.x, centre.z);
+      if (!groupes[salle]) { groupes[salle] = new THREE.Group(); groupes[salle].name = `salle-${salle}`; scene.add(groupes[salle]); }
+      groupes[salle].add(o);
+    }
+  }
+  const restantes = new Set(A_LA_DEMANDE ? Object.keys(ZONES).filter((z) => z !== "atrium").map((z) => ZONE_VERS_SALLE[z] || z) : []);
+  // Une porte ne s'ouvre que sur une salle construite (toutes, sans ?zones=1).
+  const pretes = new Set(A_LA_DEMANDE ? [HALL] : Object.keys(ROOMS));
+  const marquer = () => { RACINE.dataset.sallesPretes = [...pretes].join(" "); };
+  if (A_LA_DEMANDE) { ranger(objetsAtrium); marquer(); }
+  async function construireSalle(salle) {
+    restantes.delete(salle);
+    const porte = doors.find((d) => d.room === salle);
+    porte.lab.textContent = `${porte.label} : chargement…`;
+    const avant = new Set(scene.children), peints = new Set(Object.keys(paintMeshes));
+    try { Object.assign(a, await ZONES[SALLE_VERS_ZONE[salle] || salle](a)); } catch (e) { console.warn("Salle indisponible", salle, e); }
+    if (ac.signal.aborted) return;
+    const nouveaux = scene.children.filter((o) => !avant.has(o));
+    nouveaux.forEach(ombrer); scene.updateMatrixWorld(true); nouveaux.forEach(recolter); ranger(nouveaux);
+    Promise.all(Object.keys(paintMeshes).filter((id) => !peints.has(id)).map(setArt)).catch((e) => console.warn("Tableaux de la salle", salle, e));
+    relireAnimations(); CIRCLES = cercles(); RECTS = rectangles();
+    visables.splice(0, visables.length, ...clickables, ...blockers); touchables.splice(0, touchables.length, ...clickables, ...floors, ...blockers);
+    pretes.add(salle); marquer(); porte.lab.textContent = `${porte.label} →`; updatePool();
+    if (enAttente?.salle !== salle) return;
+    const s = standPoints[enAttente.id], ou = glide?.to ?? P;
+    enAttente = null;
+    if (s && [roomAt(P.x, P.z), roomAt(ou.x, ou.z)].includes(salle)) goTo(s.x, s.z, s.yaw);
+  }
+  let enConstruction = null, demandeT = 0, vuesAvant = "";
+  function salleSuivante(dt) {
+    demandeT += dt; if (demandeT < 0.25 || enConstruction || restantes.size === 0) return; demandeT = 0;
+    const salle = prochaineSalle(restantes, doors, roomAt, P, glide?.to);
+    if (salle) enConstruction = construireSalle(salle).catch((e) => console.warn("Salle à la demande", salle, e)).finally(() => { enConstruction = null; });
+  }
+  function cacherInvisibles() {
+    const visibles = sallesVisibles(currentRoom, doors);
+    for (const [salle, groupe] of Object.entries(groupes)) groupe.visible = visibles.has(salle);
+    const vues = [...visibles].sort((x, y) => x.localeCompare(y)).join(" ");
+    if (vues !== vuesAvant) { vuesAvant = vues; RACINE.dataset.sallesVisibles = vues; }
+  }
   const clockT = new THREE.Clock(); let t = 0, bob = 0; const vel = { x: 0, z: 0 };
   let heureT = 1;
   const boucle = () => {
@@ -767,13 +843,14 @@ async function build3D() {
     const ba = reduceMotion ? 0 : -t * 1.3; ball.position.set(Math.cos(ba) * 1.18, 1.1, Math.sin(ba) * 1.18);
     // l'horloge : lire l'heure une fois par seconde suffit à ses aiguilles
     heureT += dt; if (heureT >= 1) { heureT = 0; const now = new Date(), mins = now.getMinutes() + now.getSeconds() / 60, hrs = (now.getHours() % 12) + mins / 60; minHand.rotation.z = -(mins / 60) * Math.PI * 2; hourHand.rotation.z = -(hrs / 12) * Math.PI * 2; }
-    for (const d of doors) { const near = Math.hypot(P.x - d.x, P.z - d.z) < 7; d.open = Math.max(0, Math.min(1, d.open + (near ? 1 : -1) * dt * 1.6)); const e2 = d.open * d.open * (3 - 2 * d.open); d.leaves.forEach((lf) => (lf.position.x = lf.userData.x0 + lf.userData.sg * e2 * (d.w / 2 + 0.06))); }
+    for (const d of doors) { const near = Math.hypot(P.x - d.x, P.z - d.z) < 7 && pretes.has(d.room); d.open = Math.max(0, Math.min(1, d.open + (near ? 1 : -1) * dt * 1.6)); const e2 = d.open * d.open * (3 - 2 * d.open); d.leaves.forEach((lf) => (lf.position.x = lf.userData.x0 + lf.userData.sg * e2 * (d.w / 2 + 0.06))); }
     if (!reduceMotion) orbits.forEach(([o, sp]) => (o.rotation.y += dt * sp * 0.35));
     casinoTick(dt, t); sway(t); crewTick(t); raceTick(dt); if (!reduceMotion) rotor.rotation.z -= dt * 1.4; poolT += dt; if (poolT > 0.35) { poolT = 0; updatePool(); }
     updateLabels();
     peekT += dt; if (peekT > 0.15) { peekT = 0; if (performance.now() > peekMsgUntil) { const it = byId[centerHit(7)]; if (it && !couvert) { $("#peek-title").textContent = it.name; $("#peek-sub").textContent = (it.year ? it.year + " · " : "") + "R pour lire la fiche"; $("#peek").hidden = false; } else $("#peek").hidden = true; } }
     if (finalPass && !reduceMotion) finalPass.uniforms.uTime.value = t;
     updateRoom();
+    if (A_LA_DEMANDE) { salleSuivante(dt); cacherInvisibles(); }
     // sous un panneau ouvert (vue liste, plan, carte postale) l'image précédente suffit : pas de rendu, sauf pour la photo en cours
     if (!couvert || photoReq > 0) {
       if (composer) composer.render(); else renderer.render(scene, camera);

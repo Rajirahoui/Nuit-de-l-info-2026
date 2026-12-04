@@ -145,13 +145,10 @@ jobs:
 
       - name: Résumé
         if: always()
-        # Pas d'apostrophe droite dans ${VAR:-…} entre guillemets : bash y ouvre une chaîne jamais fermée
-        # (« unexpected EOF while looking for matching `'` »). Le texte par défaut est donc posé à part.
         run: |
-          commit="${VERSION:-}"
-          [ -n "$commit" ] || commit="non résolu (voir l’étape « Commit à déployer »)"
           {
             echo "### Déploiement $ENVIRONNEMENT"
             echo "- URL : $URL"
-            echo "- Commit déployé : $commit"
+            # pas d'apostrophe droite dans ${…:-…} : bash la prend pour une ouverture de chaîne (Résumé en échec après un déploiement réussi, run de afcb804)
+            echo "- Commit déployé : ${VERSION:-non résolu (voir l’étape « Commit à déployer »)}"
           } >> "$GITHUB_STEP_SUMMARY"
