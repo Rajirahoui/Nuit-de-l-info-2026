@@ -80,12 +80,12 @@ describe("GreenSkill : les 4 familles", () => {
 });
 
 describe("GreenSkill : détections ignorées", () => {
-  it("une détection ignorée reste listée mais sort du score", () => {
+  it("les détections ignorées restent listées mais sortent du score", () => {
     const entree = [fichier("produits.ts", exemple("gourmand.txt"))];
     const complet = analyser(entree);
     const reseauIgnore = analyser(entree, (d) => d.categorie === "réseau");
     expect(reseauIgnore.detections).toEqual(complet.detections);
-    expect(reseauIgnore.score).toBe(complet.score + 15);
+    expect(reseauIgnore.score).toBe(complet.score + 30);
     expect(analyser(entree, () => true)).toMatchObject({ score: 100, note: "A" });
   });
 });

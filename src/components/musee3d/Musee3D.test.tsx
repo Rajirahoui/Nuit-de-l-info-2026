@@ -69,6 +69,14 @@ describe("musée 3D de l'accueil", () => {
     expect(conteneur.querySelector("canvas#scene")?.getAttribute("role")).toBe("img");
   });
 
+  it("montre toute la visite du plan en liens, à la place de la liste de la maquette (#74)", async () => {
+    const plan: PlanMusee = { zones: { ...PLAN.zones, sante: { nom: "Santé", cadres: [{ type: "salle", id: "sante", nom: "Santé", accroche: "Soigner" }], objets: [] } } };
+    const { conteneur } = await monter(<Musee3D plan={plan} demarrer={vi.fn(async () => fauxMusee())} />);
+    const liste = conteneur.querySelector("#list");
+    expect(liste?.querySelector('a[href="/salles/sante"]')?.textContent).toBe("Toute la salle SantéSoigner");
+    expect(liste?.querySelector("#list-groups")?.hasAttribute("hidden")).toBe(true);
+  });
+
   it("démarre le moteur sur le canvas avec le plan", async () => {
     const demarrer = vi.fn<Demarrer>(async () => fauxMusee());
     const { conteneur } = await monter(<Musee3D plan={PLAN} demarrer={demarrer} />);
@@ -206,20 +214,6 @@ describe("musée 3D de l'accueil", () => {
     expect(demarrerModule).toHaveBeenCalledTimes(1);
   });
 
-  it("rend la vue liste à partir du plan, sans attendre le moteur : de vrais liens, par zone, avec le crédit des photos", async () => {
-    const { conteneur } = await monter(<Musee3D plan={PLAN_GARNI} demarrer={() => new Promise<Musee>(() => {})} />);
-    expect([...conteneur.querySelectorAll("#list-groups h3")].map((h) => h.textContent)).toEqual(["Santé", "Salle des défis", "Salle de jeu", "Sport"]);
-    const liens = [...conteneur.querySelectorAll("#list-groups a")].map((a) => [a.getAttribute("href"), a.firstChild?.textContent, a.querySelector("small")?.textContent]);
-    expect(liens).toEqual([
-      ["/inventions/crispr-cas9", "CRISPR-Cas9", "2012 · Rare · Photo : Ada Photographe (CC BY 4.0)"],
-      ["/inventions/sans-photo", "Invention sans photo", "2020 · Commune"],
-      ["/salles/sante", "Santé", "La salle et son parcours"],
-      ["/defis/greenskill", "GreenSkill", "Défi de la Nuit de l’Info"],
-      ["/casino/course", "Course d'inventions", "Casino des inventions"],
-      ["/boutique/342976", "Vélo de ville", "Fiche produit Decathlon"],
-    ]);
-  });
-
   it("ouvre et ferme la vue liste sans moteur, pendant le chargement aussi, et rend le focus au bouton", async () => {
     const { conteneur } = await monter(<Musee3D plan={PLAN_GARNI} demarrer={() => new Promise<Musee>(() => {})} />);
     const liste = conteneur.querySelector("#list") as HTMLElement;
@@ -248,7 +242,7 @@ describe("musée 3D de l'accueil", () => {
     const { conteneur } = await monter(<Musee3D plan={PLAN} demarrer={() => new Promise<Musee>(() => {})} />);
     // le <h1> est celui de la page : chargement, vue liste, plan et carte postale sont des <h2>
     expect(conteneur.querySelectorAll("h1")).toHaveLength(0);
-    expect([...conteneur.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Plan du musée", "Ta carte postale", "Musée 2046", "Toute la visite"]);
+    expect([...conteneur.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Plan du musée", "Ta carte postale", "Musée 2046", "Toute la visite", "Crédits des photos et des modèles 3D"]);
     expect(conteneur.querySelector("nav[aria-label='Salles'] a")?.getAttribute("href")).toBe("#sans-3d");
     expect(conteneur.querySelector("#hint")?.textContent).toContain("Tab portes (souris capturée)");
   });

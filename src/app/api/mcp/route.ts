@@ -14,16 +14,14 @@ export async function POST(requete: Request): Promise<Response> {
   return transport.handleRequest(requete);
 }
 
-/** Adresse publique du site (derrière Apache, le proxy du VPS : en-têtes X-Forwarded-*), pour le lien des visites. */
+/** Adresse publique du site (derrière Apache, le proxy du VPS : en-tête X-Forwarded-Host), pour les liens des visites et des fiches. */
 export function origineDe(requete: Request): string {
   const url = new URL(requete.url);
   const hote = requete.headers.get("x-forwarded-host")?.split(",")[0].trim() || url.host;
-  const transmis = requete.headers.get("x-forwarded-proto")?.split(",")[0].trim();
-  // Un vrai domaine est toujours servi en https. Le protocole transmis n'y est pas fiable : le proxy du VPS
-  // ne le donne pas (Next met alors « http », celui de la connexion locale) ou le fige à « http ».
+  // Un vrai domaine est toujours servi en https. X-Forwarded-Proto ne fait pas foi : le proxy du VPS
+  // ne le transmet pas, et Next le remplit alors lui-même avec « http » (vu en préprod, #93).
   const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(hote);
-  const proto = local ? transmis || url.protocol.replace(":", "") : "https";
-  return `${proto}://${hote}`;
+  return `${local ? url.protocol : "https:"}//${hote}`;
 }
 
 function nonAutorise(): Response {

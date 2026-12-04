@@ -1,0 +1,20 @@
+// Démo GreenSkill (#90) : le même code, corrigé par le skill.
+import { readFile } from "node:fs/promises";
+
+// Entrées-sorties : une seule requête groupée, chaque fichier lu une fois, en parallèle.
+export async function chargerCollection(base, ids, fichiers) {
+  const { data } = await base.from("collection").select("*").in("invention_id", ids);
+  const textes = await Promise.all(fichiers.map((f) => readFile(f, "utf8")));
+  return [...data, ...textes];
+}
+
+// Mémoire : copie structurée, sans passer par une chaîne JSON.
+export function copier(etat) {
+  return structuredClone(etat);
+}
+
+// CPU : un Set rend chaque recherche immédiate.
+export function communs(a, b) {
+  const dansB = new Set(b);
+  return a.filter((x) => dansB.has(x));
+}

@@ -119,7 +119,7 @@ const MOTIF_DEFI = { greenskill: "leaf", mcp: "plug", ux: "cards", tps: "gears",
 // Ce que chaque type d'élément du plan ajoute au cadre ; un type inconnu s'accroche comme un produit. Table sans prototype.
 const PAR_TYPE = {
   __proto__: null,
-  invention: (e) => ({ kind: "invention", year: e.annee, grade: e.grade, theme: "" }),
+  invention: (e) => ({ kind: "invention", year: e.annee, grade: e.grade, theme: "", ...(e.grade === "Mythique" && { motif: "cards" }) }),
   defi: (e) => ({ kind: "defi", goal: e.objectif, motif: MOTIF_DEFI[e.id] ?? "cards" }),
   salle: (e) => ({ kind: "salle", sub: e.accroche }),
   jeu: () => ({ kind: "jeu", sub: "Casino des inventions", motif: "cards" }),
@@ -699,7 +699,7 @@ async function build3D() {
     ["Au sud, derrière toi en entrant, l’aile Espace & Énergie : le premier trou noir photographié, James-Webb et la fusion.", "espace"],
     ["À l’ouest, la salle sombre des cinq défis de la Nuit de l’Info.", "defis"],
     ["À l’est, la boutique Decathlon, partenaire du défi Caméléon : chaque fiche produit s’adapte à l’article.", "boutique"],
-    ["Ici, dans le grand salon : la roulette du casino des inventions, le smartphone et les assistants IA.", "hall"],
+    ["Ici, dans l’atrium, la salle Société : le paiement par SMS, le vélo en libre-service et l’école ouverte de 2030.", "hall"],
   ];
   let tipI = 0, tipRoom = null;
   function guide() { const [txt, room] = TIPS[tipI++ % TIPS.length]; tipRoom = room; $("#bubble-text").textContent = txt; $("#bubble").hidden = false; }

@@ -1,6 +1,7 @@
-// GreenSkill : détecteur de code gourmand (étape 3 : réseau en boucle, re-rendus React).
-// Les familles « poids » et « algorithmes/chaînes », le gain détaillé et le score
-// arrivent aux étapes suivantes du plan.
+// GreenSkill : détecteur de code gourmand. Familles et ressources visées (#90) :
+// réseau (requêtes en boucle, N+1) et entrées-sorties (fichiers lus en boucle) → E/S ;
+// re-rendus et algorithmes (boucles imbriquées, recherches linéaires, chaînes) → CPU ;
+// mémoire (copies profondes, écouteurs et minuteries jamais retirés) → mémoire ; poids → réseau et mémoire.
 
 export type Severite = "critique" | "majeure" | "mineure";
 
@@ -17,7 +18,7 @@ export interface Gain {
 
 export interface Detection {
   titre: string;
-  categorie: "réseau" | "re-rendus" | "poids" | "algorithmes";
+  categorie: "réseau" | "re-rendus" | "poids" | "algorithmes" | "mémoire" | "entrées-sorties";
   severite: Severite;
   fichier: string;
   ligne: number;
@@ -45,9 +46,37 @@ const RE_BOUCLE_INLINE = /^\s*(for|while)\s*\(.*\)\s*[^{\s]/;
 // Import d'une bibliothèque entière, avec une taille estimée (Ko) à gagner.
 const RE_IMPORT_LOURD = /^\s*import\s+(?:[\w*{},]+\s+)+from\s+["'](lodash|moment)["']/;
 const POIDS_KO: Record<string, number> = { lodash: 70, moment: 60 };
-// Concaténation de chaîne : « x += ... » avec un littéral entre guillemets.
-const RE_CONCAT_CHAINE = /\+=/;
+// Concaténation de chaîne : « x += ... » ou « x = x + ... », avec un littéral entre guillemets.
+const RE_CONCAT_CHAINE = /\+=|(\b[\w.$]+)\s*=\s*\1\s*\+/;
 const RE_LITTERAL = /["'`]/;
+// #90 — N+1 : un await (hors « for await ») ou une requête Supabase (.from("table"), .rpc("fn")) dans une boucle.
+const RE_AWAIT = /\bawait\s/;
+const RE_FOR_AWAIT = /\bfor\s+await\b/;
+const RE_REQUETE_BASE = /\.(from|rpc)\s*\(\s*["'`]/;
+// #90 — entrées-sorties : lecture de fichier dans une boucle.
+const RE_LECTURE_FICHIER = /\b(readFileSync|readFile|statSync)\s*\(/;
+// #90 — mémoire : copie profonde qui sérialise tout l'objet.
+const RE_COPIE_JSON = /JSON\.parse\(\s*JSON\.stringify\(/;
+// #90 — CPU : recherche linéaire dans une boucle (coût n × m).
+const RE_RECHERCHE = /\.(includes|find|findIndex|indexOf|some)\(/;
+// #90 — mémoire : écouteurs et minuteries posés mais jamais retirés (un écouteur lié à un AbortController se retire seul).
+const RE_AJOUT_ECOUTEUR = /\.addEventListener\(/g;
+const RE_RETRAIT_ECOUTEUR = /\.removeEventListener\(/g;
+const RE_MINUTERIE = /\bsetInterval\(/g;
+const RE_ARRET_MINUTERIE = /\bclearInterval\(/g;
+
+const compter = (texte: string, re: RegExp) => (texte.match(re) ?? []).length;
+
+/** Écouteurs et minuteries d'un fichier qui ne sont jamais retirés, et la ligne du premier. */
+function fuites(lignes: string[]): { nombre: number; ligne: number } {
+  const sansSignal = lignes.filter((l) => !/\bsignal\b/.test(l)).join("\n");
+  const tout = lignes.join("\n");
+  const nombre =
+    Math.max(0, compter(sansSignal, RE_AJOUT_ECOUTEUR) - compter(tout, RE_RETRAIT_ECOUTEUR)) +
+    Math.max(0, compter(tout, RE_MINUTERIE) - compter(tout, RE_ARRET_MINUTERIE));
+  const premiere = lignes.findIndex((l) => (/\.addEventListener\(/.test(l) && !/\bsignal\b/.test(l)) || /\bsetInterval\(/.test(l));
+  return { nombre, ligne: premiere + 1 };
+}
 
 // Compte les accolades ouvrantes et fermantes d'une ligne.
 function profondeur(ligne: string): number {
@@ -132,6 +161,60 @@ export function analyser(fichiers: Fichier[], ignoree: (d: Detection) => boolean
         });
       }
 
+      // #90 — N+1 : une requête ou un await par tour de boucle (le fetch a déjà sa propre règle).
+      const reseauDirect = RE_RESEAU.test(texte);
+      const requete = (RE_AWAIT.test(texte) && !RE_FOR_AWAIT.test(texte)) || RE_REQUETE_BASE.test(texte);
+      if (boucles.length > 0 && requete && !reseauDirect) {
+        detections.push({
+          titre: "Requête ou await dans une boucle (N+1)",
+          categorie: "réseau",
+          severite: "critique",
+          fichier: chemin,
+          ligne: numero,
+          occurrences: 1,
+          gain: { ko: 0, requetes: 1, rendus: 0 },
+        });
+      }
+
+      // #90 — entrées-sorties : un fichier relu à chaque tour de boucle.
+      if (boucles.length > 0 && RE_LECTURE_FICHIER.test(texte)) {
+        detections.push({
+          titre: "Lecture de fichier dans une boucle",
+          categorie: "entrées-sorties",
+          severite: "majeure",
+          fichier: chemin,
+          ligne: numero,
+          occurrences: 1,
+          gain: { ko: 0, requetes: 0, rendus: 0 },
+        });
+      }
+
+      // #90 — mémoire : JSON.parse(JSON.stringify(x)) sérialise puis recopie tout l'objet.
+      if (RE_COPIE_JSON.test(texte)) {
+        detections.push({
+          titre: "Copie profonde par JSON (parse de stringify)",
+          categorie: "mémoire",
+          severite: "majeure",
+          fichier: chemin,
+          ligne: numero,
+          occurrences: 1,
+          gain: { ko: 0, requetes: 0, rendus: 0 },
+        });
+      }
+
+      // #90 — CPU : includes/find dans une boucle = une boucle cachée dans la boucle.
+      if (boucles.length > 0 && RE_RECHERCHE.test(texte) && !RE_BOUCLE.test(texte)) {
+        detections.push({
+          titre: "Recherche linéaire dans une boucle (includes, find)",
+          categorie: "algorithmes",
+          severite: "mineure",
+          fichier: chemin,
+          ligne: numero,
+          occurrences: 1,
+          gain: { ko: 0, requetes: 0, rendus: 0 },
+        });
+      }
+
       // Un setState en tête de ligne, hors effet ou callback, déclenche un re-rendu.
       if (RE_SETTER_EN_TETE.test(texte) && effets.length === 0 && avant > 0) {
         detections.push({
@@ -156,6 +239,20 @@ export function analyser(fichiers: Fichier[], ignoree: (d: Detection) => boolean
       while (boucles.length && niveau < boucles[boucles.length - 1]) boucles.pop();
       while (effets.length && niveau < effets[effets.length - 1]) effets.pop();
     });
+
+    // #90 — mémoire : écouteurs et minuteries du fichier jamais retirés (compte sur tout le fichier).
+    const fuite = fuites(lignes);
+    if (fuite.nombre > 0) {
+      detections.push({
+        titre: "Écouteur ou minuterie jamais retiré (fuite mémoire)",
+        categorie: "mémoire",
+        severite: "majeure",
+        fichier: chemin,
+        ligne: fuite.ligne,
+        occurrences: fuite.nombre,
+        gain: { ko: 0, requetes: 0, rendus: 0 },
+      });
+    }
   }
 
   const regroupees = regrouper(detections);

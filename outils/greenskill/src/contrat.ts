@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { Detection, Gain, Rapport } from "./analyse";
 
-export type Famille = "reseau" | "rendu" | "poids" | "algo";
+export type Famille = "reseau" | "rendu" | "poids" | "algo" | "memoire" | "es";
 
 export interface DetectionContrat {
   id: string;
@@ -31,10 +31,12 @@ const FAMILLE: Record<Detection["categorie"], Famille> = {
   "re-rendus": "rendu",
   poids: "poids",
   algorithmes: "algo",
+  mémoire: "memoire",
+  "entrées-sorties": "es",
 };
 
 /** « Bibliothèque entière importée : lodash » → « bibliotheque-entiere-importee ». */
-function regleDe(titre: string): string {
+export function regleDe(titre: string): string {
   return titre
     .split(/[:(]/)[0]
     .normalize("NFD")

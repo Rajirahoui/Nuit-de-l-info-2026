@@ -240,6 +240,8 @@ async function lancer(matchMedia?: (q: string) => boolean) {
   return { conteneur, canvas, musee, rappels };
 }
 
+/** Les liens de la vue liste du plan (interface/VueListe) : un par élément, dans les sections « liste-<zone> ». */
+const LIENS_DE_LA_LISTE = '#list section[aria-labelledby^="liste-"] a';
 const boucle = () => etat.boucles.filter(Boolean).at(-1) as (t?: number) => void;
 const images = async (n: number) => { for (let i = 0; i < n; i++) await act(async () => boucle()()); };
 // Comme dans un navigateur : la touche part de l'élément actif et remonte jusqu'à document et window.
@@ -295,7 +297,7 @@ describe("moteur du musée 3D", () => {
 
   it("va devant un tableau accroché, ignore un identifiant inconnu, change de salle et de mode", async () => {
     const { musee, rappels } = await lancer();
-    expect(musee.allerA("crispr")).toBe(true);
+    expect(musee.allerA("crispr-cas9")).toBe(true);
     expect(musee.allerA("inconnu")).toBe(false);
     musee.allerZone("sante");
     musee.allerZone("atrium");
@@ -312,7 +314,7 @@ describe("moteur du musée 3D", () => {
 
   it("laisse la vue liste à l'interface : mêmes liens avant et après le moteur, ouverte et fermée sans lui", async () => {
     const { conteneur, canvas } = await monter();
-    const liens = () => [...conteneur.querySelectorAll("#list-groups a")].map((a) => a.getAttribute("href"));
+    const liens = () => [...conteneur.querySelectorAll(LIENS_DE_LA_LISTE)].map((a) => a.getAttribute("href"));
     const avant = liens();
     expect(avant).toContain("/inventions/crispr-cas9");
     const liste = conteneur.querySelector("#list") as HTMLElement;
@@ -333,6 +335,21 @@ describe("moteur du musée 3D", () => {
     await clic(ouvrir);
     touche("Escape");
     expect(conteneur.querySelector("#list")?.hasAttribute("hidden")).toBe(true);
+  }, 60_000);
+
+  it("ouvre le jeu du casino de l'objet visé dans la salle de jeu (#77)", async () => {
+    const { rappels } = await lancer();
+    const viser = async (x: number, z: number, yaw: number, pitch: number) => {
+      cam(x, z, yaw, pitch);
+      await images(4);
+      touche("KeyR");
+      return rappels.ouvrir.mock.lastCall?.[0];
+    };
+    expect(await viser(-24.2, -21.8, Math.PI / 2, 0)).toBe("/casino/jackpot"); // machine à sous
+    expect(await viser(-14.2, -23.6, 0, -0.4)).toBe("/casino/blackjack"); // table de blackjack
+    expect(await viser(-14.2, -23, 0, 0)).toBe("/casino/course"); // croupier derrière la table
+    expect(await viser(-13.4, -18.2, Math.PI, -0.3)).toBe("/casino/bluff"); // table de poker
+    expect(await viser(-18, -16.6, 0, -0.3)).toBe("/casino/course"); // roulette : la Roue du Temps est abandonnée
   }, 60_000);
 
   it("se pilote au clavier : marche, audioguide, plan, photo, fiche visée, portes", async () => {
@@ -416,6 +433,13 @@ describe("moteur du musée 3D", () => {
     expect(rappels.ouvrir.mock.calls).toEqual([["/inventions/crispr-cas9"]]);
   }, 60_000);
 
+  it("accroche les 5 inventions de la salle Société dans l'atrium (#76)", async () => {
+    const { musee } = await lancer();
+    const { cadres } = PLAN.zones.atrium;
+    expect(cadres).toHaveLength(5);
+    expect(cadres.filter((c) => !musee.allerA(c.id))).toEqual([]);
+  }, 60_000);
+
   it("s'arrête proprement : plus de boucle ni d'écouteurs", async () => {
     const { conteneur, musee } = await lancer();
     musee.arreter();
@@ -426,7 +450,7 @@ describe("moteur du musée 3D", () => {
 
   it("s'adapte au tactile et au mouvement réduit", async () => {
     const { musee } = await lancer((q) => q.includes("coarse") || q.includes("reduce"));
-    expect(musee.allerA("smartphone")).toBe(true);
+    expect(musee.allerA("paiement-mobile")).toBe(true);
     musee.allerZone("boutique");
     await images(4);
     expect(etat.rendus).toBeGreaterThan(0);
@@ -436,7 +460,7 @@ describe("moteur du musée 3D", () => {
     etat.sansModeles = true;
     const { musee } = await lancer();
     await images(2);
-    expect(musee.allerA("crispr")).toBe(true);
+    expect(musee.allerA("crispr-cas9")).toBe(true);
   }, 60_000);
 
   it("sans WebGL : rend la main avec la vue liste ouverte, sans bouton de retour ni dialogue modal", async () => {
@@ -453,7 +477,7 @@ describe("moteur du musée 3D", () => {
     expect(liste.getAttribute("role")).toBe("region");
     expect(liste.hasAttribute("aria-modal")).toBe(false);
     // la liste a du contenu sans le moteur 3D : les liens du plan, le focus sur le premier
-    const liens = conteneur.querySelectorAll("#list-groups a");
+    const liens = conteneur.querySelectorAll(LIENS_DE_LA_LISTE);
     expect(liens.length).toBe(Object.values(PLAN.zones).flatMap((z) => [...z.cadres, ...z.objets]).length);
     expect(document.activeElement).toBe(liens[0]);
     expect(musee.allerA("crispr-cas9")).toBe(false);
@@ -463,7 +487,7 @@ describe("moteur du musée 3D", () => {
     musee.arreter();
     moteurs.push(await demarrerMusee(canvas, PLAN, {}));
     expect(liste.hasAttribute("hidden")).toBe(false);
-    expect(conteneur.querySelectorAll("#list-groups a").length).toBe(liens.length);
+    expect(conteneur.querySelectorAll(LIENS_DE_LA_LISTE).length).toBe(liens.length);
   }, 60_000);
 
   it("redémarre sur la même page sans rien empiler (accueil gardé par Next, puis réaffiché)", async () => {
@@ -536,7 +560,7 @@ describe("moteur du musée 3D", () => {
     expect(etat.boucles.filter(Boolean)).toHaveLength(0);
     expect(musee.allerA("crispr-cas9")).toBe(false);
     // la vue liste, elle, a ses liens ; Échap la referme
-    expect(conteneur.querySelectorAll("#list-groups a").length).toBeGreaterThan(30);
+    expect(conteneur.querySelectorAll(LIENS_DE_LA_LISTE).length).toBeGreaterThan(30);
     touche("Escape");
     expect(conteneur.querySelector("#list")?.hasAttribute("hidden")).toBe(true);
 

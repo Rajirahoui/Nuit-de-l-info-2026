@@ -1,61 +1,16 @@
 "use client";
 
 // Musée 3D de l'accueil : le canvas et l'interface de la maquette V10, le moteur chargé dans le navigateur seulement.
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, type MouseEvent } from "react";
 import type { Musee, demarrerMusee } from "./moteur/demarrer";
+import { VueListe } from "./interface/VueListe";
 import { fermerPanneau, fermerPanneauOuvert, ouvrirPanneau } from "./panneaux";
-import { idVoir, lienDe } from "./plan/liens";
-import type { ElementMusee, IdZone, PlanMusee } from "./plan/types";
+import { idVoir } from "./plan/liens";
+import type { PlanMusee } from "./plan/types";
 import "./musee3d.css";
 
 type Props = { plan: PlanMusee; demarrer?: typeof demarrerMusee };
-
-/** Ordre de la visite dans la vue liste : l'entrée, les quatre galeries, puis les défis, le jeu et la boutique. */
-const ORDRE_DES_ZONES: IdZone[] = ["atrium", "sante", "espace", "numerique", "climat", "defis", "jeu", "boutique"];
-
-/** Ce que la vue liste dit sous le nom de l'élément. */
-const SOUS_TITRES: Record<Exclude<ElementMusee["type"], "invention">, string> = {
-  salle: "La salle et son parcours",
-  defi: "Défi de la Nuit de l’Info",
-  produit: "Fiche produit Decathlon",
-  jeu: "Casino des inventions",
-};
-
-function sousTitre(element: ElementMusee): string {
-  if (element.type !== "invention") return SOUS_TITRES[element.type];
-  const photo = element.credit ? ` · Photo : ${element.credit}` : "";
-  return `${element.annee} · ${element.grade}${photo}`;
-}
-
-/**
- * La vue liste, rendue ici à partir du plan : de vrais liens vers les pages de l'appli.
- * Elle ne dépend ni de WebGL ni du moteur : elle est là dès le premier affichage, même si la 3D ne démarre jamais.
- */
-function ListeDuPlan({ plan }: { plan: PlanMusee }) {
-  return ORDRE_DES_ZONES.map((id) => {
-    const zone = plan.zones[id];
-    const elements = [...zone.cadres, ...zone.objets];
-    if (elements.length === 0) return null;
-    return (
-      <section key={id}>
-        <h3>{zone.nom}</h3>
-        <ul>
-          {elements.map((element) => (
-            <li key={`${element.type}-${element.id}`}>
-              {/* pas de préchargement : la liste compte une quarantaine de pages */}
-              <Link href={lienDe(element)} prefetch={false}>
-                {element.type === "invention" ? element.titre : element.nom}
-                <small>{sousTitre(element)}</small>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-    );
-  });
-}
 
 /** Un élément de l'interface du musée, retrouvé à partir d'un autre (bouton cliqué, canvas). */
 const piece = (depuis: Element, id: string) => (depuis.closest(".musee3d") as HTMLElement).querySelector(`#${id}`) as HTMLElement;
@@ -195,8 +150,10 @@ export function Musee3D({ plan, demarrer }: Props) {
         <div className="list-inner">
           <div className="page-bar"><h2 id="list-title">Toute la visite</h2><button type="button" className="btn btn-gold" id="close-list" onClick={fermer}>Retour en 3D</button></div>
           <p className="notice" id="no3d" hidden>La 3D n’est pas disponible sur cet appareil. Toutes les œuvres restent accessibles ici.</p>
-          <div id="list-groups"><ListeDuPlan plan={plan} /></div>
-          <section id="credits-3d"><h3>Crédits des photos et des modèles 3D</h3><div className="credits" id="credits">Chargement…</div></section>
+          {/* Liste de la maquette, autrefois remplie par le moteur : remplacée par la vue liste du plan (#74). */}
+          <div id="list-groups" hidden />
+          <VueListe plan={plan} />
+          <section id="credits-3d"><h2>Crédits des photos et des modèles 3D</h2><div className="credits" id="credits">Chargement…</div></section>
         </div>
       </section>
       <section className="page" id="page" hidden aria-hidden="true" />

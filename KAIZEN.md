@@ -15,5 +15,7 @@ Défi Toyota (TPS) : 5 minutes en équipe pour noter ce qui a freiné, une amél
 | 1h (proposé) | La #97 a été codée en double (Raji et Johan), malgré la règle du point de 23h. | S'assigner l'issue ET y écrire « je la prends » avant de coder ; relire les commentaires de l'issue avant de commencer. Résolu par commentaire, PR #62 fusionnée. | toute l'équipe |
 | 1h (proposé) | Tests PGlite rouges au hasard sur l'usine TPS (délai de préparation dépassé), alors qu'ils passent seuls. | Délai de préparation porté à 30 s (#106, PR #71). | Maxence |
 | 1h (proposé) | Après deux fusions rapprochées, la pré-prod a d'abord servi le commit précédent : la fusion semblait « en ligne » sans l'être. | Après une fusion, vérifier `/api/version` de la pré-prod avant d'annoncer que c'est en ligne. | toute l'équipe |
-| 3h | | | |
+| 3h (fait à 3h02, proposé par Johan) | Le point Kaizen de 1h est arrivé avec 2 h de retard ; et comme la sonde ne vérifie que toutes les 15 min, l'alerte est restée ouverte après le commit. | Rappel à xx:30 pour le point suivant ; après le commit, « Vérifier maintenant » sur la sonde Kaizen du monitoring. | Johan |
+| 3h (proposé) | #97 (PR #62) et #98 (PR #64) modifiaient en même temps les mêmes fichiers de la boutique : conflit assuré pour la seconde. | Annoncer l'ordre de fusion dans l'issue dès qu'une PR touche des fichiers déjà en cours ailleurs ; la seconde récupère `main` après la première. | toute l'équipe |
+| 3h (proposé) | En vérifiant l'accessibilité en vrai navigateur, Chrome sans écran a planté quand le musée 3D tournait longtemps. | Tester page par page avec un navigateur neuf ; le musée 3D sans WebGL bascule bien sur la vue liste (37 œuvres au clavier). | Johan |
 | 5h | | | |

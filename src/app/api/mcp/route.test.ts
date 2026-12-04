@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DELETE, GET, POST } from "./route";
+import { GET, POST } from "./route";
 import { creerServeurMcp } from "./serveur";
 
 vi.mock("./serveur", async (importOriginal) => {
@@ -46,13 +46,9 @@ describe("route /api/mcp (HTTP sans session)", () => {
     expect(corps.result.content[0].text).toContain("CRISPR");
   });
 
-  it.each([
-    ["GET (pas de flux SSE en mode sans session)", GET],
-    ["DELETE (pas de session à fermer)", DELETE],
-  ])("refuse %s et rappelle la méthode acceptée", async (_nom, methode) => {
-    const reponse = await methode();
+  it("refuse GET (pas de flux SSE en mode sans session)", async () => {
+    const reponse = await GET();
     expect(reponse.status).toBe(405);
-    expect(reponse.headers.get("allow")).toBe("POST");
   });
 
   describe("jeton d'écriture", () => {
@@ -84,7 +80,7 @@ describe("route /api/mcp (HTTP sans session)", () => {
 });
 
 describe("origineDe (lien des visites)", () => {
-  it("prend l'adresse publique donnée par le proxy du VPS (Apache)", async () => {
+  it("prend l'adresse publique donnée par nginx", async () => {
     const { origineDe } = await import("./route");
     const requete = new Request("http://localhost:3000/api/mcp", {
       method: "POST",
@@ -106,18 +102,12 @@ describe("origineDe derrière un proxy qui ne transmet pas le protocole", () => 
     expect(origineDe(requete)).toBe("https://preprod.ndli.maxdevtech.fr");
   });
 
-  it("reste en https quand le proxy annonce « http » pour un vrai domaine", async () => {
+  it("ignore le « http » que Next met lui-même dans X-Forwarded-Proto (vu en préprod, #93)", async () => {
     const { origineDe } = await import("./route");
     const requete = new Request("http://localhost:3000/api/mcp", {
       method: "POST",
-      headers: { "x-forwarded-host": "ndli.maxdevtech.fr", "x-forwarded-proto": "http" },
+      headers: { "x-forwarded-host": "preprod.ndli.maxdevtech.fr", "x-forwarded-proto": "http" },
     });
-    expect(origineDe(requete)).toBe("https://ndli.maxdevtech.fr");
-  });
-
-  it("suit le protocole transmis en local", async () => {
-    const { origineDe } = await import("./route");
-    const requete = new Request("http://localhost:3000/api/mcp", { headers: { "x-forwarded-proto": "https" } });
-    expect(origineDe(requete)).toBe("https://localhost:3000");
+    expect(origineDe(requete)).toBe("https://preprod.ndli.maxdevtech.fr");
   });
 });

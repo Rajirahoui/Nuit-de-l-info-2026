@@ -37,7 +37,7 @@ Le skill (`/greenskill-analyser`, tâche #29) lit ce fichier et produit les rapp
 |---|---|
 | `score` | entier de 0 à 100, reproductible (même code, même score) |
 | `note` | `A` · `B` · `C` · `D` · `E` |
-| `famille` | `reseau` (appels en boucle) · `rendu` (re-rendus React) · `poids` (poids des pages) · `algo` (algorithmes et chaînes) |
+| `famille` | `reseau` (requêtes en boucle, N+1) · `es` (fichiers lus en boucle) · `rendu` (re-rendus React) · `algo` (boucles imbriquées, recherches linéaires, chaînes) · `memoire` (copies profondes, écouteurs et minuteries jamais retirés) · `poids` (poids des pages) |
 | `severite` | `critique` · `majeure` · `mineure` |
 | `id` | stable d'une analyse à l'autre : `<regle>:<fichier>:<ligne>`. Sert à garder le statut d'une détection. |
 | `gain` | estimation si on corrige : Ko économisés, requêtes et rendus évités |

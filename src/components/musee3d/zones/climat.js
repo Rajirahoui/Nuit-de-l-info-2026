@@ -1,10 +1,11 @@
 // Zone du musée 3D : Galerie Climat (#75).
-// Portée de la maquette V10 ; la tâche indiquée la branche sur le plan du musée (plan/types.ts).
+// Portée de la maquette V10 ; les cadres viennent du plan du musée (plan/types.ts), aux places de la maquette.
 import * as THREE from "three";
+import { accrocherCadres } from "./accrocher.js";
 
 /** Construit la zone dans la scène ; reçoit le moteur commun (`Atelier`), rend ce que la boucle anime. */
 export async function construire(a) {
-  const { M, V, ceiling, extraCircles, floor, hang, inv, place, plant, scene, strip, wall } = a;
+  const { M, V, ceiling, extraCircles, floor, place, plant, scene, strip, wall } = a;
   /* ===== CLIMAT & MOBILITÉ (sud-ouest) : salle claire sous verrière, éolienne au centre ===== */
   const rotor = new THREE.Group();
   {
@@ -16,13 +17,15 @@ export async function construire(a) {
     wall(-26, 2.4, -10, 2.4, KH, M.climat); wall(-26, 20, -10, 20, KH, M.climat); wall(-26, 2.4, -26, 20, KH, M.climat); wall(-10, 8, -10, 20, KH, M.damask, M.climat);
     [[-26, 2.4, -10, 2.4, [0, 1]], [-26, 20, -10, 20, [0, -1]], [-26, 2.4, -26, 20, [1, 0]], [-10, 2.4, -10, 3.7, [-1, 0]], [-10, 6.3, -10, 20, [-1, 0]]].forEach(([x1, z1, x2, z2, n]) => { strip(x1, z1, x2, z2, n, 0.06, 0.12, 0.02, M.oakFloor); strip(x1, z1, x2, z2, n, KH - 0.15, 0.25, 0.12, M.comm); });
     const km = { style: "matoak" };
-    hang(inv("trainhydrogene"), "W", -26, 6.6, 2.6, 2.3, 1.53, km);
-    hang(inv("captureco2"), "W", -26, 11.2, 2.6, 2.0, 1.5, { style: "mat" });
-    hang(inv("eolienneenmer"), "W", -26, 15.8, 2.6, 2.3, 1.53, km);
-    hang(inv("veloelectrique"), "S", -21.6, 20, 2.6, 2.0, 1.5, { style: "mat" });
-    hang(inv("pompechaleur"), "S", -14.4, 20, 2.6, 2.1, 1.4, km);
-    hang(inv("perovskite"), "N", -21.6, 2.4, 2.6, 1.8, 1.52, km);
-    hang(inv("voitureelec"), "N", -14.4, 2.4, 2.6, 2.2, 1.36, { style: "mat" });
+    accrocherCadres(a, "climat", [
+      ["W", -26, 6.6, 2.6, 2.3, 1.53, km],
+      ["W", -26, 11.2, 2.6, 2.0, 1.5, { style: "mat" }],
+      ["W", -26, 15.8, 2.6, 2.3, 1.53, km],
+      ["S", -21.6, 20, 2.6, 2.0, 1.5, { style: "mat" }],
+      ["S", -14.4, 20, 2.6, 2.1, 1.4, km],
+      ["N", -21.6, 2.4, 2.6, 1.8, 1.52, km],
+      ["N", -14.4, 2.4, 2.6, 2.2, 1.36, { style: "mat" }],
+    ]);
     // éolienne-maquette au centre (pales qui tournent)
     const turb = new THREE.Group(); turb.position.set(-18, 0, 11); scene.add(turb);
     const white = new THREE.MeshStandardMaterial({ color: "#F4F4F2", roughness: 0.35 });
