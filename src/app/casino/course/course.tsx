@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import type { Grade } from "../../../lib/donnees/inventions";
+import type { Grade, IdSalle } from "../../../lib/donnees/inventions";
 import { messageCarte } from "../../../lib/cartes/celebration";
 import { courir } from "../../../lib/jeux/course/actions";
 import { jouer } from "../../../lib/sons/sons";
@@ -11,7 +11,7 @@ import { commentaireDuCroupier, indiceDuCroupier, type ReponseCroupier } from ".
 import type { Niveau } from "../../../lib/jeux/croupier/repli";
 import { messageErreur, pourcentage } from "./etat";
 
-export type CoureurAffiche = { id: string; titre: string; annee: number; grade: Grade; probabilite: number };
+export type CoureurAffiche = { id: string; titre: string; annee: number; grade: Grade; probabilite: number; salle: IdSalle };
 export type CarteMisable = { id: string; titre: string; grade: Grade; quantite: number };
 type Resultat = Awaited<ReturnType<typeof courir>>;
 type Commentaire = Awaited<ReturnType<typeof commentaireDuCroupier>>;
@@ -22,11 +22,25 @@ const NIVEAUX: { valeur: Niveau; libelle: string }[] = [
   { valeur: "expert", libelle: "Expert" },
 ];
 
+/** Un texte du croupier. Le badge « Croupier IA » dit au visiteur que c'est l'IA qui parle (#96). */
 function Croupier({ reponse }: { reponse: ReponseCroupier }) {
   return (
-    <p className="rounded border-l-4 border-amber-500 bg-amber-500/10 p-3">
-      <span className="font-medium">Le croupier : </span>
+    <p className="casino-bulle">
+      {reponse.source === "ia" ? (
+        <span className="casino-badge-ia">Croupier IA</span>
+      ) : (
+        <span className="font-medium">Le croupier : </span>
+      )}
       {reponse.texte}
+    </p>
+  );
+}
+
+/** Pendant l'appel à l'IA (3 à 30 s), le visiteur voit que le croupier travaille. */
+function Reflexion() {
+  return (
+    <p role="status" className="casino-reflexion">
+      Le croupier réfléchit…
     </p>
   );
 }
@@ -36,10 +50,13 @@ export function Course({
   coureurs,
   cartes,
   titres,
+  connecte = true,
 }: {
   coureurs: CoureurAffiche[];
   cartes: CarteMisable[];
   titres: Record<string, string>;
+  /** Sans compte, on ne peut pas miser : un seul message le dit (#96). */
+  connecte?: boolean;
 }) {
   const router = useRouter();
   const ids = coureurs.map((c) => c.id);
@@ -50,16 +67,22 @@ export function Course({
   const [resultat, setResultat] = useState<Resultat | null>(null);
   const [commentaire, setCommentaire] = useState<Commentaire | null>(null);
   const [erreur, setErreur] = useState("");
+  const [reflechit, setReflechit] = useState<"indice" | "commentaire" | null>(null);
   const [enAttente, demarrer] = useTransition();
+  const salleGagnante = coureurs.find((c) => c.id === resultat?.gagnant)?.salle;
   const titre = (id: string) => titres[id] ?? coureurs.find((c) => c.id === id)?.titre ?? id;
 
   function demanderIndice() {
+    // Hors de la transition : sinon React n'affiche l'attente qu'à la fin de l'appel.
+    setReflechit("indice");
     demarrer(async () => {
       try {
         setIndice(await indiceDuCroupier(ids, niveau));
         setErreur("");
       } catch {
         setErreur("Le croupier ne répond pas. Réessaie dans un instant.");
+      } finally {
+        setReflechit(null);
       }
     });
   }
@@ -71,9 +94,12 @@ export function Course({
         setResultat(r);
         jouer("jeton");
         setErreur("");
+        setReflechit("commentaire");
         setCommentaire(await commentaireDuCroupier(ids, r.gagnant));
       } catch (e) {
         setErreur(messageErreur(e));
+      } finally {
+        setReflechit(null);
       }
     });
   }
@@ -87,7 +113,10 @@ export function Course({
             <li key={c.id} className="rounded border p-3">
               <div className="flex items-baseline justify-between gap-3">
                 <span>
-                  <span className="font-medium">{c.titre}</span> · {c.annee} · {c.grade}
+                  <Link className="font-medium underline" href={`/inventions/${c.id}`}>
+                    {c.titre}
+                  </Link>{" "}
+                  · {c.annee} · {c.grade}
                   {gagnant && <strong className="ml-2">🏁 Gagnant</strong>}
                 </span>
                 <span className="tabular-nums">{pourcentage(c.probabilite)}</span>
@@ -119,9 +148,17 @@ export function Course({
           Demander un indice
         </button>
       </fieldset>
+      {reflechit === "indice" && <Reflexion />}
       {indice && <Croupier reponse={indice} />}
 
-      {cartes.length === 0 ? (
+      {!connecte ? (
+        <p>
+          <Link className="underline" href="/compte">
+            Connecte-toi
+          </Link>{" "}
+          pour miser une carte de ta collection. Après la course, le croupier IA t&apos;explique le résultat.
+        </p>
+      ) : cartes.length === 0 ? (
         <p>
           Il te faut une carte à miser.{" "}
           <Link className="underline" href="/casino/collection">
@@ -180,10 +217,19 @@ export function Course({
           {resultat.gagne && messageCarte(resultat.carteGagnee ?? "") && (
             <p className="text-lg font-bold">{messageCarte(resultat.carteGagnee ?? "")}</p>
           )}
+          {resultat.carteGagnee && (
+            <Link className="self-start underline" href={`/inventions/${resultat.carteGagnee}`}>
+              Voir la fiche de ta nouvelle carte
+            </Link>
+          )}
+          {reflechit === "commentaire" && <Reflexion />}
           {commentaire && (
             <>
               <Croupier reponse={commentaire.explication} />
               <Croupier reponse={commentaire.salle} />
+              <Link className="self-start underline" href={`/salles/${salleGagnante}`}>
+                Visiter cette salle
+              </Link>
             </>
           )}
           <button type="button" onClick={() => router.refresh()} className="self-start rounded border px-4 py-2">

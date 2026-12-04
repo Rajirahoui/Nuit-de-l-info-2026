@@ -19,9 +19,9 @@ import { Course } from "./course";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const coureurs = [
-  { id: "crispr-cas9", titre: "Les ciseaux génétiques", annee: 2012, grade: "Légendaire" as const, probabilite: 0.4 },
-  { id: "dart", titre: "DART dévie un astéroïde", annee: 2022, grade: "Rare" as const, probabilite: 0.35 },
-  { id: "velo-libre-service", titre: "Le vélo en libre-service", annee: 2007, grade: "Commune" as const, probabilite: 0.25 },
+  { id: "crispr-cas9", titre: "Les ciseaux génétiques", annee: 2012, grade: "Légendaire" as const, probabilite: 0.4, salle: "sante" as const },
+  { id: "dart", titre: "DART dévie un astéroïde", annee: 2022, grade: "Rare" as const, probabilite: 0.35, salle: "espace" as const },
+  { id: "velo-libre-service", titre: "Le vélo en libre-service", annee: 2007, grade: "Commune" as const, probabilite: 0.25, salle: "climat" as const },
 ];
 const cartes = [{ id: "arbitrage-video", titre: "L'arbitrage vidéo", grade: "Commune" as const, quantite: 1 }];
 const titresDeTest = { "james-webb": "Le télescope spatial James Webb", "arbitrage-video": "L'arbitrage vidéo" };
@@ -51,6 +51,7 @@ describe("écran de la course", () => {
     await monter();
     expect(conteneur.textContent).toContain("Les ciseaux génétiques");
     expect(conteneur.textContent).toContain("40 %");
+    for (const { id } of coureurs) expect(conteneur.querySelector(`a[href="/inventions/${id}"]`)).not.toBeNull();
   });
 
   it("demande un indice au croupier selon le niveau, et affiche sa réponse", async () => {
@@ -83,6 +84,8 @@ describe("écran de la course", () => {
     expect(conteneur.textContent).toContain("Le télescope spatial James Webb");
     expect(conteneur.textContent).toContain("DART avait 35 % de chances.");
     expect(conteneur.textContent).toContain("Va voir la salle Espace.");
+    expect(conteneur.querySelector('a[href="/salles/espace"]')).not.toBeNull();
+    expect(conteneur.querySelector('a[href="/inventions/james-webb"]')).not.toBeNull();
   });
 
   it("fête une carte mythique gagnée avec ses 1 000 coins (easter egg #35)", async () => {
@@ -143,6 +146,51 @@ describe("écran de la course", () => {
     });
     await cliquer(bouton(/indice/i));
     expect(indiceDuCroupier).toHaveBeenCalledWith(expect.any(Array), "expert");
+  });
+
+  it("signale par un badge « Croupier IA » le texte venu de l'IA (#96)", async () => {
+    indiceDuCroupier.mockResolvedValue({ texte: "Méfie-toi du favori.", source: "ia" });
+    await monter();
+    await cliquer(bouton(/indice/i));
+    expect(conteneur.querySelector(".casino-badge-ia")?.textContent).toBe("Croupier IA");
+  });
+
+  it("sans badge IA quand c'est le texte de repli qui parle", async () => {
+    indiceDuCroupier.mockResolvedValue({ texte: "Le favori a 40 % de chances.", source: "repli" });
+    await monter();
+    await cliquer(bouton(/indice/i));
+    expect(conteneur.querySelector(".casino-badge-ia")).toBeNull();
+    expect(conteneur.textContent).toContain("Le croupier :");
+  });
+
+  it("montre que le croupier réfléchit pendant l'appel, puis l'efface", async () => {
+    let repondre!: (r: unknown) => void;
+    indiceDuCroupier.mockReturnValue(new Promise((r) => (repondre = r)));
+    await monter();
+    await cliquer(bouton(/indice/i));
+    expect(conteneur.querySelector('[role="status"]')?.textContent).toMatch(/réfléchit/);
+    await act(async () => repondre({ texte: "Voilà.", source: "ia" }));
+    expect(conteneur.querySelector('[role="status"]')).toBeNull();
+    expect(conteneur.textContent).toContain("Voilà.");
+  });
+
+  it("montre que le croupier réfléchit à son explication après la course", async () => {
+    courir.mockResolvedValue({ gagnant: "dart", gagne: true, carteGagnee: "james-webb", cartePerdue: null });
+    let repondre!: (r: unknown) => void;
+    commentaireDuCroupier.mockReturnValue(new Promise((r) => (repondre = r)));
+    await monter();
+    await cliquer(conteneur.querySelector('input[value="dart"]')!);
+    await cliquer(bouton(/lancer/i));
+    expect(conteneur.querySelector('[role="status"]')?.textContent).toMatch(/réfléchit/);
+    await act(async () => repondre({ explication: { texte: "Explication.", source: "ia" }, salle: { texte: "Salle.", source: "ia" } }));
+    expect(conteneur.querySelector('[role="status"]')).toBeNull();
+  });
+
+  it("sans compte : un seul message pour se connecter, pas d'invitation à tirer une carte", async () => {
+    await monter({ cartes: [], connecte: false });
+    expect(conteneur.querySelectorAll('a[href="/compte"]')).toHaveLength(1);
+    expect(conteneur.querySelector('a[href="/casino/collection"]')).toBeNull();
+    expect(conteneur.textContent).toMatch(/croupier IA t'explique/);
   });
 
   it("sans carte, invite à en tirer une au lieu de proposer la mise", async () => {

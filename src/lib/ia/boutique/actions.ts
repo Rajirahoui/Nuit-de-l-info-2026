@@ -11,11 +11,16 @@ const NIVEAUX: Niveau[] = ["debutant", "confirme"];
 /** Textes déjà réécrits par l'IA : le même produit au même niveau ne recoûte pas d'appel. */
 const deja = new Map<string, string>();
 
-/** Ce que l'IA réécrit : pour qui, l'accroche, puis les bénéfices (textes Decathlon). */
-export async function ficheDe(produit: ProduitDecathlon): Promise<FicheProduit> {
+const COMPOSANTS_MAX = 1200;
+
+/** Ce que l'IA réécrit : pour qui, l'accroche, puis les bénéfices (textes Decathlon) ; pour un confirmé, les composants (#100). */
+export async function ficheDe(produit: ProduitDecathlon, niveau: Niveau = "debutant"): Promise<FicheProduit> {
   const benefices = produit.productBenefits.map((b) => `${b.productBenefitLabel} : ${b.productBenefitValue}.`);
   const texte = [produit.designedFor, produit.catchline, ...benefices].filter(Boolean).join(" ");
-  return { nom: produit.webLabel, texte: texte.replace(/\s+/g, " ").trim() };
+  const fiche: FicheProduit = { nom: produit.webLabel, texte: texte.replace(/\s+/g, " ").trim() };
+  if (niveau !== "confirme") return fiche;
+  const composants = produit.functionalities.map((f) => `${f.functionalityTitle.toLowerCase()} : ${f.functionalityValue}`).join(" ; ");
+  return { ...fiche, composants: composants.replace(/\s+/g, " ").trim().slice(0, COMPOSANTS_MAX) };
 }
 
 /** L'IA, seulement si elle est configurée et que le visiteur est dans son quota ; sinon le repli. */
@@ -38,7 +43,7 @@ export async function texteSelonNiveau(id: string, niveau: Niveau): Promise<{ te
   const memo = deja.get(cle);
   if (memo) return { texte: memo, source: "ia" };
 
-  const resultat = await adapterTexte(await ficheDe(produit), niveau, await demandeur());
+  const resultat = await adapterTexte(await ficheDe(produit, niveau), niveau, await demandeur());
   if (resultat.source === "ia") deja.set(cle, resultat.texte);
   return resultat;
 }
@@ -46,13 +51,15 @@ export async function texteSelonNiveau(id: string, niveau: Niveau): Promise<{ te
 /** Avis triés par l'IA, par produit : les avis ne changent pas, un seul appel suffit. */
 const avisDeja = new Map<string, { avis: Avis[]; resume: string }>();
 
-/** Boutique niveau 4 (#32) : les avis du produit, du plus utile au moins utile, avec un résumé. */
-export async function avisTries(id: string): Promise<{ avis: Avis[]; resume: string; source: Source }> {
+/** Boutique niveau 4 (#32) : les avis du produit, du plus utile au moins utile pour ce niveau (#100), avec un résumé. */
+export async function avisTries(id: string, niveau?: Niveau): Promise<{ avis: Avis[]; resume: string; source: Source }> {
   if (!trouverProduit(id)) throw new Error("produit inconnu");
-  const memo = avisDeja.get(id);
+  if (niveau !== undefined && !NIVEAUX.includes(niveau)) throw new Error("niveau inconnu");
+  const cle = `${id}:${niveau ?? "tous"}`;
+  const memo = avisDeja.get(cle);
   if (memo) return { ...memo, source: "ia" };
 
-  const resultat = await trierAvis(avisDe(id), await demandeur());
-  if (resultat.source === "ia") avisDeja.set(id, { avis: resultat.avis, resume: resultat.resume });
+  const resultat = await trierAvis(avisDe(id), await demandeur(), niveau);
+  if (resultat.source === "ia") avisDeja.set(cle, { avis: resultat.avis, resume: resultat.resume });
   return resultat;
 }

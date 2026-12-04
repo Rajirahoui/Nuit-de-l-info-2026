@@ -83,19 +83,27 @@
         {
           "size": "35/38",
           "price": 3,
-          "availability": false
+          "availability": false,
+          "availableInStores": 0,
+          "leadTimeMinutes": null
         },
         {
           "size": "39/42",
           "price": 3,
-          "availability": false
+          "availability": false,
+          "availableInStores": 0,
+          "leadTimeMinutes": null
         },
         {
           "size": "43/46",
           "price": 3,
-          "availability": false
+          "availability": false,
+          "availableInStores": 0,
+          "leadTimeMinutes": null
         }
-      ]
+      ],
+      "image": "https://contents.mediadecathlon.com/p1789916/k$72113458523d23bcc008f6c2f662d1d0/picture.jpg",
+      "leadTimes": null
     },
     {
       "modelId": "8488911",
@@ -113,19 +121,27 @@
         {
           "size": "35/38",
           "price": 3.79,
-          "availability": true
+          "availability": true,
+          "availableInStores": 3,
+          "leadTimeMinutes": null
         },
         {
           "size": "39/42",
           "price": 3.79,
-          "availability": true
+          "availability": true,
+          "availableInStores": 5,
+          "leadTimeMinutes": null
         },
         {
           "size": "43/46",
           "price": 3.79,
-          "availability": false
+          "availability": false,
+          "availableInStores": 1,
+          "leadTimeMinutes": null
         }
-      ]
+      ],
+      "image": "https://contents.mediadecathlon.com/p2204947/k$ab29598d48ee60733e360fa1b3468413/picture.jpg",
+      "leadTimes": null
     },
     {
       "modelId": "8795952",
@@ -143,19 +159,27 @@
         {
           "size": "35/38",
           "price": 3.99,
-          "availability": true
+          "availability": true,
+          "availableInStores": 264,
+          "leadTimeMinutes": 2880
         },
         {
           "size": "39/42",
           "price": 3.99,
-          "availability": true
+          "availability": true,
+          "availableInStores": 264,
+          "leadTimeMinutes": 2880
         },
         {
           "size": "43/46",
           "price": 3.99,
-          "availability": true
+          "availability": true,
+          "availableInStores": 266,
+          "leadTimeMinutes": 2880
         }
-      ]
+      ],
+      "image": "https://contents.mediadecathlon.com/p3061753/k$337c55202eef5213970d0dc3e895112f/picture.jpg",
+      "leadTimes": "ud-0-48"
     },
     {
       "modelId": "8795951",
@@ -173,19 +197,27 @@
         {
           "size": "35/38",
           "price": 3.99,
-          "availability": true
+          "availability": true,
+          "availableInStores": 8,
+          "leadTimeMinutes": 2880
         },
         {
           "size": "39/42",
           "price": 3.99,
-          "availability": true
+          "availability": true,
+          "availableInStores": 6,
+          "leadTimeMinutes": 2880
         },
         {
           "size": "43/46",
           "price": 3.99,
-          "availability": true
+          "availability": true,
+          "availableInStores": 10,
+          "leadTimeMinutes": 2880
         }
-      ]
+      ],
+      "image": "https://contents.mediadecathlon.com/p3061813/k$7a76e90bdc221cbf07d7ff142c671258/picture.jpg",
+      "leadTimes": "ud-0-48"
     }
   ]
 }

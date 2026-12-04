@@ -10,6 +10,7 @@ import { FicheTechnique } from './fiche-technique';
 import { BlocsNiveau2 } from '../_niveau2/blocs-niveau2';
 import { AvisTries } from './avis';
 import { TexteSelonNiveau } from './niveau';
+import { FicheAuNiveau } from './contexte-niveau';
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -37,13 +38,15 @@ export default async function FicheProduit({ params }: Props) {
         </Link>{' '}
         / {produit.natureLabel}
       </nav>
-      {gabaritDe(produit) === 'technique' ? <FicheTechnique produit={produit} /> : <FicheSimple produit={produit} />}
-      {carte && <AchatCarte produitId={produit.supermodelId} carte={carte} />}
-      <TexteSelonNiveau id={produit.supermodelId} />
-      <BlocsNiveau2 supermodelId={produit.supermodelId} />
-      <Suspense fallback={<p>Tri des avis…</p>}>
-        <AvisTries id={produit.supermodelId} />
-      </Suspense>
+      <FicheAuNiveau>
+        {gabaritDe(produit) === 'technique' ? <FicheTechnique produit={produit} /> : <FicheSimple produit={produit} />}
+        {carte && <AchatCarte produitId={produit.supermodelId} carte={carte} />}
+        <TexteSelonNiveau id={produit.supermodelId} />
+        <BlocsNiveau2 supermodelId={produit.supermodelId} />
+        <Suspense fallback={<p>Tri des avis…</p>}>
+          <AvisTries id={produit.supermodelId} />
+        </Suspense>
+      </FicheAuNiveau>
     </main>
   );
 }
