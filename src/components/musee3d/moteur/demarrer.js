@@ -115,7 +115,7 @@ const ZONE_VERS_SALLE = { atrium: "hall", numerique: "comm" }, SALLE_VERS_ZONE =
 /* ---------- Outils ---------- */
 const $ = (s) => document.querySelector(s);
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const alea = rng(2046);
 function hashStr(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
 function canvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
@@ -159,7 +159,7 @@ function imageFor(id) { return IMG[id] ? { src: IMG[id], kind: "photo" } : null;
 /* ---------- Démarrage ---------- */
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, powerPreference: "high-performance" }); } catch (e) { renderer = null; }
-let applyMode = () => {};
+let applyMode = async () => {};
 
 async function boot(saved) {
   try { await Promise.race([Promise.all(['600 64px "Fraunces"', '700 64px "Fraunces"', '400 64px "Fraunces"', '700 40px "Inter"', '600 40px "Inter"', '500 40px "Inter"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]); } catch (e) {}
@@ -563,7 +563,7 @@ async function build3D(saved) {
   function buildLeaf(leaf, style, lw, h, sg) {
     const T = DOORSTYLE[style] || DOORSTYLE.georgian;
     const box = (bw, bh, bd, mat, bx, by, bz) => { const m = place(new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mat), { position: V(bx, by, bz) }); leaf.add(m); return m; };
-    const both = (fn) => [-1, 1].forEach(fn);
+    const both = (fn) => [-1, 1].forEach((f) => fn(f));
     if (style === "glazed" || style === "glass" || style === "oak") {
       const st = style === "glass" ? 0.05 : 0.11, top = style === "glass" ? 0.06 : 0.14, bot = style === "glass" ? 0.08 : style === "oak" ? h * 0.52 : 0.26;
       box(st, h, 0.08, T.leaf, -lw / 2 + st / 2, h / 2, 0); box(st, h, 0.08, T.leaf, lw / 2 - st / 2, h / 2, 0);
@@ -657,11 +657,11 @@ async function build3D(saved) {
     glide = { t: 0, from: { ...P }, to: { x, z, yaw: P.yaw + dy, pitch: 0.02 } };
   }
   window.__museeCam = (x, z, yaw, pitch = 0) => { glide = null; walkTo = null; Object.assign(P, { x, z, yaw, pitch }); };
-  Promise.allSettled(Object.values(MODEL_P)).then(() => { rappels.progression?.(1); window.__museeLoaded = LOADED; console.info(`[musee] modèles chargés : ${LOADED.ok.length}, en échec : ${LOADED.ko.length} ${LOADED.ko.join(",")}`); });
+  Promise.allSettled(Object.values(MODEL_P)).then(() => { rappels.progression?.(1); window.__museeLoaded = LOADED; console.info(`[musee] modèles chargés : ${LOADED.ok.length}, en échec : ${LOADED.ko.length} ${LOADED.ko.join(",")}`); }).catch((e) => console.warn("Bilan des modèles", e));
   window.__museeGoTo = (id) => { const s = standPoints[id]; if (s) return goTo(s.x, s.z, s.yaw); const spots = { sac: [15.0, -1.2, 13.4, -1.8], tente: [17.4, 2.5, 22.2, 0.9], ballon: [16.25, -0.3, 16.25, 2.6], gourde: [16.1, -8.3, 16.1, -9.9] }; if (spots[id]) { const [x, z, tx, tz] = spots[id]; goTo(x, z, Math.atan2(x - tx, z - tz)); } };
   API.allerA = (id) => { const s = standPoints[id]; if (!s) return false; goTo(s.x, s.z, s.yaw); return true; };
   API.allerZone = (z) => { const r = ROOMS[ZONE_VERS_SALLE[z] || z]; if (!r) return; const [x, zz, yaw] = r.spawn; goTo(x, zz, yaw); };
-  API.mode = (m) => { MODE = m; applyMode(); };
+  API.mode = (m) => { MODE = m; applyMode().catch((e) => console.warn("Mode des tableaux", e)); };
   API.arreter = () => { renderer.setAnimationLoop(null); ac.abort(); composer?.dispose?.(); renderer.dispose(); };
   document.querySelectorAll("[data-room]").forEach((b) => b.addEventListener("click", () => { const [x, z, yaw] = ROOMS[b.dataset.room].spawn; goTo(x, z, yaw); }));
 
@@ -791,7 +791,7 @@ async function build3D(saved) {
 
 /* ---------- Bascule Peinture / Photo ---------- */
 function syncModeButtons() { document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === MODE))); }
-document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => { MODE = b.dataset.mode; syncModeButtons(); applyMode(); $("#live").textContent = MODE === "photo" ? "Tableaux en photos réelles" : "Tableaux en peintures"; if (pageItem) openPage(pageItem.id); }));
+document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => { MODE = b.dataset.mode; syncModeButtons(); applyMode().catch((e) => console.warn("Mode des tableaux", e)); $("#live").textContent = MODE === "photo" ? "Tableaux en photos réelles" : "Tableaux en peintures"; if (pageItem) openPage(pageItem.id); }));
 
 /* ---------- Pages dédiées : l'appli ouvre ses propres routes ---------- */
 function openPage(id) { const lien = lienPour(id); if (!lien || !rappels.ouvrir) return; if (document.pointerLockElement) document.exitPointerLock(); rappels.ouvrir(lien); }
