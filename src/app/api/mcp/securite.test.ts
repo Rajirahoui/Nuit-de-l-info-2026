@@ -25,6 +25,8 @@ describe("jetonValide", () => {
     expect(jetonValide(requete(), env)).toBe(false);
     expect(jetonValide(requete("Bearer mauvais"), env)).toBe(false);
     expect(jetonValide(requete(`Basic ${JETON}`), env)).toBe(false);
+    // Des mots en plus après le jeton : refusé, sinon chaque variante de l'en-tête serait une autre clé de limite
+    expect(jetonValide(requete(`Bearer ${JETON} 1`), env)).toBe(false);
   });
 
   it("refuse tout quand le serveur n'a pas de jeton configuré (écriture fermée par défaut)", () => {

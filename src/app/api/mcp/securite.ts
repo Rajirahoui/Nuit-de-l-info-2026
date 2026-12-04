@@ -22,11 +22,21 @@ function empreinte(texte: string): Buffer {
  * Comparaison à temps constant sur les empreintes : pas d'indice sur la longueur ni le contenu.
  */
 export function jetonValide(requete: Request, env: Env = process.env): boolean {
+  return jetonReconnu(requete, env) !== null;
+}
+
+/**
+ * Le jeton configuré que porte la requête, ou null. C'est lui (et pas l'en-tête brut) qui sert de clé à la limite
+ * d'écritures et au code de confirmation : « Bearer <jeton> 1 », « bearer <jeton> »… ne donnent pas d'autre clé.
+ */
+export function jetonReconnu(requete: Request, env: Env = process.env): string | null {
   const attendus = (env.MCP_JETON ?? "").split(",").map((j) => j.trim()).filter((j) => j.length >= JETON_MIN);
-  // Le schéma s'écrit en toute casse (RFC 9110) : « bearer » vaut « Bearer ».
-  const [schema, recu] = (requete.headers.get("authorization") ?? "").trim().split(/\s+/);
-  if (schema.toLowerCase() !== "bearer" || !recu) return false;
-  return attendus.map((attendu) => timingSafeEqual(empreinte(recu), empreinte(attendu))).includes(true);
+  // Le schéma s'écrit en toute casse (RFC 9110) : « bearer » vaut « Bearer ». Rien d'autre après le jeton.
+  const mots = (requete.headers.get("authorization") ?? "").trim().split(/\s+/);
+  const [schema, recu] = mots;
+  if (mots.length !== 2 || schema.toLowerCase() !== "bearer" || !recu) return null;
+  const trouves = attendus.map((attendu) => timingSafeEqual(empreinte(recu), empreinte(attendu)));
+  return trouves.includes(true) ? attendus[trouves.indexOf(true)] : null;
 }
 
 type ResultatOutil = { content: { type: "text"; text: string }[]; isError?: boolean };
