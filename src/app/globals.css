@@ -190,6 +190,11 @@ h1, h2, h3 {
   color: var(--jeton);
 }
 
+/* Une carte TCG (#136) posée sur le tapis garde la couleur de son grade, pas le doré des liens du casino. */
+.casino a.tcg {
+  color: var(--tcg-texte);
+}
+
 /* Liseré des cartes Mythiques (#130) : couleur nuit sur papier, doré sur le tapis où la nuit ne se voit pas. */
 .casino .border-night {
   border-color: var(--jeton);
