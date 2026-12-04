@@ -6,7 +6,7 @@ Un fichier de migration déjà appliqué ne se modifie plus : un changement de s
 
 **À appliquer à la main sur la base hébergée** (personne ne le fait à la place du propriétaire du projet Supabase, ni la CI ni le déploiement) :
 
-- `…_ecriture_par_le_serveur.sql` : retire au navigateur l'écriture des visites et des propositions (voir le tableau plus bas). Tant qu'elle n'est pas passée, un joueur connecté peut encore écrire dans ces deux tables sans modération. Les tests (`src/lib/supabase/rls.test.ts`) tournent sur une base locale qui rejoue toutes les migrations : ils ne disent rien de la base hébergée.
+- `migrations/…_ecriture_par_le_serveur.sql` (4 décembre, 3h15) : retire au navigateur l'écriture des visites et des propositions (voir le tableau plus bas). Tant qu'elle n'est pas passée, un joueur connecté peut encore écrire dans ces deux tables sans modération. Les tests (`src/lib/supabase/rls.test.ts`) tournent sur une base locale qui rejoue toutes les migrations : ils ne disent rien de la base hébergée.
 
 ## Variables d'environnement
 

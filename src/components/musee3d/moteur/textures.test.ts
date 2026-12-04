@@ -37,9 +37,9 @@ function contexteDe(toile: FauxCanvas) {
 describe("hasard reproductible", () => {
   it("rng donne toujours la même suite pour une même graine, entre 0 et 1", () => {
     const r = rng(2046);
-    expect([r(), r(), r()].map((v) => v.toFixed(4))).toEqual(["0.5040", "0.5295", "0.8582"]);
+    expect([r(), r(), r()]).toEqual([0.503_984_575_392_678_4, 0.5294566296506673, 0.8581675237510353]);
     const autre = rng(2047);
-    expect(autre().toFixed(4)).not.toBe("0.5040");
+    expect(autre()).not.toBe(0.503_984_575_392_678_4);
     const tirages = Array.from({ length: 500 }, rng(7));
     expect(tirages.every((v) => v >= 0 && v < 1)).toBe(true);
   });

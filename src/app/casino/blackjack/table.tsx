@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import type { CarteBlackjack } from '../../../lib/jeux/blackjack/blackjack';
+import { jouer } from '../../../lib/sons/sons';
 import { SEUIL, melanger, nouvellePartie, rester, tirer, type Partie } from '../../../lib/jeux/blackjack/blackjack';
 import { hasard } from '../../../lib/jeux/hasard';
 
@@ -32,7 +33,10 @@ export function Table({ cartes }: { cartes: CarteBlackjack[] }) {
       <div className="flex gap-3">
         <button
           type="button"
-          onClick={() => setPartie(tirer(partie))}
+          onClick={() => {
+            setPartie(tirer(partie));
+            jouer('carte');
+          }}
           disabled={!enCours}
           className="rounded border px-4 py-2 disabled:opacity-50"
         >

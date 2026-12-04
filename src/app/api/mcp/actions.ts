@@ -26,7 +26,7 @@ export const MINUTES_PAR_INVENTION = 2;
 
 /**
  * Nombre maximal d'inventions dans une visite : la limite de la base (contrainte sur `visites.invention_ids`,
- * migration `…_musee.sql`). Au-delà, l'enregistrement serait refusé ; les deux valeurs changent ensemble.
+ * migration `…_musee.sql` du 3 décembre). Au-delà, l'enregistrement serait refusé ; les deux valeurs changent ensemble.
  */
 export const INVENTIONS_PAR_VISITE_MAX = 30;
 
