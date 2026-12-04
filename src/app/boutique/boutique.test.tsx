@@ -9,10 +9,10 @@ const chaussettes = trouverProduit(CHAUSSETTES)!;
 const velo = trouverProduit(VELO)!;
 
 describe("page boutique", () => {
-  it("liste les 2 produits avec leur gabarit et un lien vers leur fiche", () => {
+  it("liste les 6 produits avec leur gabarit et un lien vers leur fiche", () => {
     const html = renderToStaticMarkup(<Boutique />);
-    expect(html).toContain(`href="/boutique/${CHAUSSETTES}"`);
-    expect(html).toContain(`href="/boutique/${VELO}"`);
+    for (const id of [CHAUSSETTES, VELO, "sac", "tente", "ballon", "gourde"]) expect(html).toContain(`href="/boutique/${id}"`);
+    expect(html.match(/href="\/boutique\/[^"]+"/g)).toHaveLength(6);
     expect(html).toContain("Produit simple");
     expect(html).toContain("Équipement technique");
   });
