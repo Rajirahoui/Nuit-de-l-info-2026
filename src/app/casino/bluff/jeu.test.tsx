@@ -82,7 +82,7 @@ describe("écran du bluff", () => {
   it("sans compte : on joue pour le score avec le jeton de la manche, puis le croupier explique", async () => {
     serveur.repondre.mockResolvedValue(reponse());
     await afficher(null);
-    expect(ecran.querySelector('a[href="/compte"]')).not.toBeNull();
+    expect(ecran.querySelector('a[href="/compte?suite=/casino/bluff"]')).not.toBeNull();
 
     await appuyer("Vrai");
     expect(serveur.repondre).toHaveBeenCalledWith("manche-1", "vrai", undefined);

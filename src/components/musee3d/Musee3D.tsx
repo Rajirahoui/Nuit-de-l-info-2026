@@ -4,6 +4,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, type MouseEvent } from "react";
 import type { Musee, demarrerMusee } from "./moteur/demarrer";
+import { HALL, nomDeSalle } from "./moteur/salles";
 import { VueListe } from "./interface/VueListe";
 import { fermerPanneau, fermerPanneauOuvert, ouvrirPanneau } from "./panneaux";
 import { idVoir } from "./plan/liens";
@@ -30,7 +31,13 @@ function montrerSans3D(canvas: HTMLCanvasElement) {
   piece(canvas, "list").hidden = false;
 }
 
-/** « Vue liste » : le focus va d'abord au bouton cliqué (Safari ne le fait pas), pour y revenir à la fermeture. */
+/** Nom accessible du canvas : les salles de l'appli que le musée accueille (plan), puis le recours sans 3D. */
+function libelleScene({ zones }: PlanMusee) {
+  const salles = [zones.atrium, zones.sante, zones.espace, zones.numerique, zones.climat, zones.boutique].map((z) => z?.nom).filter(Boolean);
+  return `Visite en 3D du Musée 2046 : les salles ${salles.join(", ")}, le casino des inventions et la salle des défis. Le bouton « Toute la visite » donne accès aux mêmes œuvres sans 3D.`;
+}
+
+/** « Toute la visite » : le focus va d'abord au bouton cliqué (Safari ne le fait pas), pour y revenir à la fermeture. */
 function ouvrirListe(clic: MouseEvent<HTMLButtonElement>) {
   clic.currentTarget.focus();
   ouvrirPanneau(piece(clic.currentTarget, "list"));
@@ -85,12 +92,12 @@ export function Musee3D({ plan, demarrer }: Props) {
         id="scene"
         ref={canvasRef}
         role="img"
-        aria-label="Visite en 3D du Musée 2046 : un grand salon musée et casino, la salle des défis et la boutique Decathlon. La vue liste donne accès aux mêmes œuvres sans 3D."
+        aria-label={libelleScene(plan)}
       />
       <header className="hud-top">
         <div className="brand">
           <strong>Musée 2046</strong>
-          <span id="room-name">Atrium d’entrée</span>
+          <span id="room-name">{nomDeSalle(HALL, plan.zones, "Atrium d’entrée")}</span>
         </div>
         <div className="hud-right">
           <nav className="seg" aria-label="Salles">
@@ -102,7 +109,7 @@ export function Musee3D({ plan, demarrer }: Props) {
             <button type="button" data-room="espace">Espace</button>
             <button type="button" data-room="comm">Numérique</button>
             <button type="button" data-room="climat">Climat</button>
-            <button type="button" className="list-btn" id="open-list" onClick={ouvrirListe}>Vue liste</button>
+            <button type="button" className="list-btn" id="open-list" onClick={ouvrirListe}>Toute la visite</button>
             {/* Le musée occupe l'écran et garde pour lui le glisser du doigt : ce lien mène à la suite de la page. */}
             <a className="list-btn" href="#sans-3d">Sans 3D ↓</a>
           </nav>
@@ -144,7 +151,7 @@ export function Musee3D({ plan, demarrer }: Props) {
         <h2>Musée 2046</h2>
         <p id="loader-text">Accrochage des tableaux…</p>
         {/* La vue liste n'attend pas la 3D : elle s'ouvre par-dessus l'écran de chargement. */}
-        <button type="button" className="btn btn-ghost" id="loader-list" onClick={ouvrirListe}>Voir la liste en attendant</button>
+        <button type="button" className="btn btn-ghost" id="loader-list" onClick={ouvrirListe}>Voir toute la visite en attendant</button>
       </div>
       <section className="list" id="list" hidden aria-labelledby="list-title" role="dialog" aria-modal="true">
         <div className="list-inner">

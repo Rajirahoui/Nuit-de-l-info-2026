@@ -22,7 +22,7 @@ import { canvas, casinoCarpet, concrete, darkPlanks, hashStr, lightPlanks, marbl
 import { fermerPanneau, ouvrirPanneau } from "../panneaux";
 import { lienDe } from "../plan/liens";
 import { creerCadence } from "./cadence";
-import { HALL, prochaineSalle, sallesVisibles } from "./salles";
+import { HALL, conseilsAudioguide, nomDeSalle, prochaineSalle, sallesVisibles } from "./salles";
 import { regrouperFaces } from "./geometrie";
 
 export async function demarrerMusee(canvasEl, plan, rappels = {}) {
@@ -40,7 +40,6 @@ const API = { allerA: () => false, allerZone: () => {}, mode: () => {}, arreter:
 /* ---------- Images disponibles à côté de la page ---------- */
 // Uniquement de vraies photos libres (Wikimedia Commons), aucune image générée
 const IMG = {};
-let CREDITS = {};
 let MODEL_CREDITS = [];
 
 /* ---------- Données (exemples : le vrai contenu viendra de la tâche #12) ---------- */
@@ -104,6 +103,8 @@ const ROOMS = {
   defis: { label: "Salle des défis", spawn: [-11.6, -4, Math.PI / 2] },
   boutique: { label: "Boutique Decathlon", spawn: [11.6, -4, -Math.PI / 2] },
 };
+// Noms des salles de l'appli, lus dans le plan (#127), à la place de ceux de la maquette : enseignes, HUD, plan (J), annonces.
+for (const salle of Object.keys(ROOMS)) ROOMS[salle].label = nomDeSalle(salle, plan.zones, ROOMS[salle].label);
 
 /* ---------- Liens vers les pages de l'appli (contenu de la maquette, provisoire) ---------- */
 const ID_APPLI = { crispr: "crispr-cas9", arn: "vaccins-arnm", alphafold: "alphafold", fusee: "fusee-reutilisable", jwst: "james-webb", smartphone: "smartphone-tactile", ia: "ia-generative", captureco2: "capture-co2", veloelectrique: "velo-libre-service", fusion: "fusion-reseau", perovskite: "solaire-moins-cher" };
@@ -112,7 +113,7 @@ function lienPour(id) {
   const it = byId[id]; if (!it) return null;
   if (it.lien) return it.lien;
   if (it.kind === "invention") return ID_APPLI[id] ? `/inventions/${ID_APPLI[id]}` : `/salles/${SALLE_DU_THEME[it.theme] || ""}`.replace(/\/$/, "");
-  if (it.kind === "defi") return id === "ux" ? "/casino/course" : `/defis/${id}`;
+  if (it.kind === "defi") return `/defis/${id}`;
   return "/boutique";
 }
 // Éléments du plan (plan/types.ts) traduits au format des cadres de la maquette, enregistrés pour le clic, l'étiquette et ?voir=
@@ -162,10 +163,6 @@ let applyMode = async () => {};
 
 async function boot() {
   try { await Promise.race([Promise.all(['600 64px "Fraunces"', '700 64px "Fraunces"', '400 64px "Fraunces"', '700 40px "Inter"', '600 40px "Inter"', '500 40px "Inter"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]); } catch { /* polices indisponibles : les textures prennent la police de secours */ }
-  const getJ = (u) => fetch(u).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-  const [cr, cs] = await Promise.all([getJ("/musee3d/img/reelles/credits.json"), getJ("/musee3d/img/photos/credits.json")]);
-  for (const id of Object.keys(cs)) if (byId[id] && byId[id].kind === "produit") { IMG[id] = `/musee3d/img/photos/${id}.jpg`; CREDITS[id] = cs[id]; }
-  for (const id of Object.keys(cr)) if (byId[id]) { IMG[id] = `/musee3d/img/reelles/${id}.jpg`; CREDITS[id] = cr[id]; }
   renderCredits();
   // Sans WebGL : la vue liste devient le contenu de la page (plus un dialogue modal), sans bouton de retour vers une 3D absente.
   if (!renderer) { $("#loader").hidden = true; $("#no3d").hidden = false; $("#close-list").hidden = true; $("#list").removeAttribute("aria-modal"); $("#list").setAttribute("role", "region"); ouvrirPanneau($("#list")); return; }
@@ -576,13 +573,13 @@ async function build3D() {
     const lab = document.createElement("div"); lab.className = "door-label"; lab.textContent = `${label} →`; lab.hidden = true; $("#door-labels").appendChild(lab);
     doors.push({ x, z, w, h, axis, leaves, open: 0, label, room, lab, pos: new THREE.Vector3(x, h + 0.35, z), vitree: VITREES.has(style) });
   }
-  door(-10, -4, "z", 4.0, 3.6, "Salle des défis", "defis", false, "deco");
-  door(10, -4, "z", 4.0, 3.6, "Boutique Decathlon", "boutique", false, "glass");
-  door(0, -14, "x", 2.6, 3.8, "Aile Santé", "sante", true, "glazed");
-  door(0, 8, "x", 2.6, 3.8, "Aile Espace & Énergie", "espace", true, "georgian");
-  door(-10, -12, "z", 2.4, 3.6, "Salle de jeu", "jeu", true, "padded");
-  door(10, -12, "z", 2.4, 3.6, "Communication & Fabrication", "comm", true, "riveted");
-  door(-10, 5, "z", 2.4, 3.6, "Climat & Mobilité", "climat", true, "oak");
+  door(-10, -4, "z", 4.0, 3.6, ROOMS.defis.label, "defis", false, "deco");
+  door(10, -4, "z", 4.0, 3.6, ROOMS.boutique.label, "boutique", false, "glass");
+  door(0, -14, "x", 2.6, 3.8, ROOMS.sante.label, "sante", true, "glazed");
+  door(0, 8, "x", 2.6, 3.8, ROOMS.espace.label, "espace", true, "georgian");
+  door(-10, -12, "z", 2.4, 3.6, ROOMS.jeu.label, "jeu", true, "padded");
+  door(10, -12, "z", 2.4, 3.6, ROOMS.comm.label, "comm", true, "riveted");
+  door(-10, 5, "z", 2.4, 3.6, ROOMS.climat.label, "climat", true, "oak");
 
   /* ===== Déclarations partagées par plusieurs zones ===== */
   const LOGO_W = await imgLoad("/musee3d/img/marque/decathlon-blanc.png");
@@ -725,23 +722,17 @@ async function build3D() {
   on(window, "keyup", (e) => keys.delete(e.code));
   on(window, "blur", () => keys.clear());
 
-  const TIPS = [
-    ["Au nord-ouest, la salle de jeu : roulette, machines à sous, blackjack des dates et course d’inventions.", "jeu"],
-    ["Au nord-est, Communication & Fabrication : robot collaboratif, Raspberry Pi, 5G et imprimante 3D.", "comm"],
-    ["Au sud-ouest, Climat & Mobilité, sous sa verrière : train à hydrogène, capture du CO₂, éoliennes en mer.", "climat"],
-    ["Au nord, sous l’horloge, l’aile Santé : CRISPR, le vaccin à ARN, AlphaFold et l’organe imprimé de 2045.", "sante"],
-    ["Au sud, derrière toi en entrant, l’aile Espace & Énergie : le premier trou noir photographié, James-Webb et la fusion.", "espace"],
-    ["À l’ouest, la salle sombre des cinq défis de la Nuit de l’Info.", "defis"],
-    ["À l’est, la boutique Decathlon, partenaire du défi Caméléon : chaque fiche produit s’adapte à l’article.", "boutique"],
-    ["Ici, dans l’atrium, la salle Société : le paiement par SMS, le vélo en libre-service et l’école ouverte de 2030.", "hall"],
-  ];
+  // L'audioguide ne cite que ce que le plan accroche dans chaque salle (#127), plus jamais les inventions de la maquette absentes du musée.
+  const TIPS = conseilsAudioguide(plan.zones, (salle) => ROOMS[salle].label);
   let tipI = 0, tipRoom = null;
   function guide() { const [txt, room] = TIPS[tipI++ % TIPS.length]; tipRoom = room; $("#bubble-text").textContent = txt; $("#bubble").hidden = false; }
   on($("#bubble-close"), "click", () => ($("#bubble").hidden = true));
   on($("#bubble-go"), "click", () => { $("#bubble").hidden = true; if (tipRoom) { const [x, z, yaw] = ROOMS[tipRoom].spawn; goTo(x, z, yaw); } });
   const PLAN = [["jeu", -26, -28, -10, -10.4], ["comm", 10, -28, 26, -10.4], ["climat", -26, 2.4, -10, 20], ["hall", -10, -14, 10, 8], ["defis", -22, -10, -10, 2], ["boutique", 10, -10, 28, 4], ["sante", -9, -34, 9, -14], ["espace", -9, 8, 9, 30]];
+  // Le nom tient dans le rectangle de sa salle (un caractère d'Inter fait environ 0,55 fois la taille de la police).
+  const tailleSurPlan = (nom, largeur) => Math.min(1.5, (largeur - 1) / (nom.length * 0.55)).toFixed(2);
   function openPlan() {
-    const svg = PLAN.map(([id, x1, z1, x2, z2]) => `<rect data-go="${id}" x="${x1}" y="${z1}" width="${x2 - x1}" height="${z2 - z1}" rx="0.4" fill="${id === currentRoom ? "#F5B301" : visited.has(id) ? "#6B5A3A" : "#2A2622"}" stroke="#D4AF37" stroke-width="0.15"></rect><text x="${(x1 + x2) / 2}" y="${(z1 + z2) / 2}" fill="${id === currentRoom ? "#1C1917" : "#F4EFE7"}" font-size="1.5" text-anchor="middle" dominant-baseline="middle" font-family="Inter, sans-serif">${esc(ROOMS[id].label.replace("Aile ", ""))}</text>`).join("") + `<circle cx="${P.x}" cy="${P.z}" r="0.6" fill="#FFFFFF" stroke="#1C1917" stroke-width="0.2"></circle>`;
+    const svg = PLAN.map(([id, x1, z1, x2, z2]) => `<rect data-go="${id}" x="${x1}" y="${z1}" width="${x2 - x1}" height="${z2 - z1}" rx="0.4" fill="${id === currentRoom ? "#F5B301" : visited.has(id) ? "#6B5A3A" : "#2A2622"}" stroke="#D4AF37" stroke-width="0.15"></rect><text x="${(x1 + x2) / 2}" y="${(z1 + z2) / 2}" fill="${id === currentRoom ? "#1C1917" : "#F4EFE7"}" font-size="${tailleSurPlan(ROOMS[id].label, x2 - x1)}" text-anchor="middle" dominant-baseline="middle" font-family="Inter, sans-serif">${esc(ROOMS[id].label)}</text>`).join("") + `<circle cx="${P.x}" cy="${P.z}" r="0.6" fill="#FFFFFF" stroke="#1C1917" stroke-width="0.2"></circle>`;
     $("#plan-map").innerHTML = svg;
     $("#plan-rooms").innerHTML = PLAN.map(([id]) => `<li><button type="button" data-go="${id}">${esc(ROOMS[id].label)}<small>${id === currentRoom ? "Tu es ici" : visited.has(id) ? "Déjà visitée" : "Pas encore visitée"}</small></button></li>`).join("");
     ouvrirPanneau($("#plan"));
@@ -880,8 +871,9 @@ async function build3D() {
 function openPage(id) { const lien = lienPour(id); if (!lien || !rappels.ouvrir) return; if (document.pointerLockElement) document.exitPointerLock(); rappels.ouvrir(lien); }
 
 /* ---------- Crédits des photos et des modèles 3D (la vue liste, elle, est rendue par Musee3D.tsx à partir du plan) ---------- */
+// Les photos créditées sont celles réellement accrochées : les inventions des cadres du plan, avec leur crédit (#127).
 function renderCredits() {
-  const rows = Object.entries(CREDITS).map(([id, c]) => `${esc(byId[id]?.name || id)} : ${esc(c.author)}, ${esc(c.license)}, <a href="${esc(lienSur(c.source))}" target="_blank" rel="noopener">source</a>`);
+  const rows = Object.values(plan.zones).flatMap((z) => z.cadres).filter((e) => e.type === "invention" && e.image && e.credit).map((e) => `Photo ${esc(e.titre)} : ${esc(e.credit)}`);
   const models = MODEL_CREDITS.map((d) => `Modèle 3D ${esc(d.label)} : ${esc(d.author)}, ${esc(d.license)}, <a href="${esc(lienSur(d.source))}" target="_blank" rel="noopener">source</a>${d.changes ? ` (modifié : ${esc(d.changes)})` : ""}`);
   $("#credits").innerHTML = [...rows, ...models].join("<br>") + "<br>Logo Decathlon (2024) : marque déposée de Decathlon, fichier de Wikimedia Commons (domaine public, marque déposée), affiché pour le défi dont Decathlon Digital est partenaire ; maquette étudiante non officielle. Les modèles modifiés sous CC BY-SA 4.0 restent sous CC BY-SA 4.0. Autres textures, éclairage HDRI et modèles 3D : Poly Haven et Khronos (CC0). Croupiers, ballon de football, housses de sac de couchage et de tente : modélisés dans la page. Tableaux sans photo : illustrations provisoires.";
 }

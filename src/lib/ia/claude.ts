@@ -26,12 +26,12 @@ export type RaisonEchec = "non-configure" | "refus" | "trop-long" | "indisponibl
 export type ResultatIA = { ok: true; texte: string } | { ok: false; raison: RaisonEchec };
 
 const MESSAGES: Record<RaisonEchec | "quota", string> = {
-  "non-configure": "Le guide du musée n'est pas encore disponible. Revenez un peu plus tard.",
-  refus: "Le guide préfère ne pas répondre à cette demande. Essayez une autre question.",
-  "trop-long": "Votre message est un peu long : raccourcissez-le et réessayez.",
-  indisponible: "Le guide est très demandé en ce moment. Réessayez dans quelques instants.",
-  erreur: "Le guide a eu un souci. Réessayez dans quelques instants.",
-  quota: "Vous avez beaucoup questionné le guide : il fait une petite pause. Réessayez dans quelques minutes.",
+  "non-configure": "Le guide du musée n'est pas encore disponible. Reviens un peu plus tard.",
+  refus: "Le guide préfère ne pas répondre à cette demande. Essaie une autre question.",
+  "trop-long": "Ton message est un peu long : raccourcis-le et réessaie.",
+  indisponible: "Le guide est très demandé en ce moment. Réessaie dans quelques instants.",
+  erreur: "Le guide a eu un souci. Réessaie dans quelques instants.",
+  quota: "Tu as beaucoup questionné le guide : il fait une petite pause. Réessaie dans quelques minutes.",
 };
 
 /** Phrase à montrer au visiteur à la place d'une erreur brute. */
