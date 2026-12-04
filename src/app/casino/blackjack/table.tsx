@@ -76,7 +76,7 @@ export function Table({ cartes }: { cartes: CarteBlackjack[] }) {
               key={carte.id}
               className={`${styles.carte} relative flex h-44 w-32 flex-col justify-between rounded-xl border border-zinc-300 bg-[#FFF7E6] p-2 text-[#1A1030] shadow-[0_6px_0_rgba(0,0,0,0.35)]`}
             >
-              <Link className="text-sm font-medium leading-tight underline" href={`/inventions/${carte.id}`}>
+              <Link className="text-sm font-medium leading-tight text-[#1A1030]! underline" href={`/inventions/${carte.id}`}>
                 {carte.titre}
               </Link>{' '}
               <span className="self-end font-[family-name:var(--font-bungee)] text-2xl text-[#D7263D]">· {carte.annee}</span>
