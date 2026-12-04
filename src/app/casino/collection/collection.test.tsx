@@ -50,18 +50,18 @@ describe('écran', () => {
     expect(renderToStaticMarkup(await Espace())).toContain('href="/compte?suite=/casino/collection"');
   });
 
-  it('montre chaque carte en carte blanche de la boutique, liseré et pastille du grade (#134)', async () => {
+  it('montre chaque carte en carte TCG du grade, qui mène à la fiche (#136)', async () => {
     faux.tables.collection = [{ invention_id: 'vaccins-arnm', quantite: 1 }];
     const html = renderToStaticMarkup(await Espace());
-    expect(html).toContain('class="carte carte-lien border-2 border-amber-500" href="/inventions/vaccins-arnm"');
-    expect(html).toContain('<span class="puce bg-[#FEF3C7] text-[#92400E]">Légendaire</span>');
+    expect(html).toContain('class="tcg tcg-legendaire" href="/inventions/vaccins-arnm"');
+    expect(html).toContain('<span class="tcg-grade">Légendaire</span>');
     expect(html).toContain('<button class="bouton bouton-nuit">Tirer ma carte gratuite</button>');
   });
 
   it('montre les coins, les cartes et le bouton de tirage', async () => {
     faux.tables.collection = [{ invention_id: 'vaccins-arnm', quantite: 2 }];
     const html = renderToStaticMarkup(await Espace());
-    for (const texte of ['140', 'Légendaire', '2 exemplaires', 'Tirer ma carte gratuite']) expect(html).toContain(texte);
+    for (const texte of ['140', 'Légendaire', '×2<span class="sr-only"> exemplaires</span>', 'Tirer ma carte gratuite']) expect(html).toContain(texte);
   });
 
   it('compte les cartes différentes, et range par titre celles du même grade', async () => {
