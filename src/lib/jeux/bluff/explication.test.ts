@@ -27,6 +27,13 @@ describe("explication du bluff", () => {
     expect(explicationBluffDeRepli(fausse, false)).toMatch(/^Bluff !/);
   });
 
+  it("le repli tutoie le joueur", () => {
+    expect(explicationBluffDeRepli(vraie, true)).toContain("Va la voir");
+    for (const etaitVraie of [true, false]) {
+      expect(explicationBluffDeRepli(vraie, etaitVraie)).not.toMatch(/\b(vous|votre|allez)\b/i);
+    }
+  });
+
   it("le repli reste lisible si la salle renvoyée par le navigateur n'existe pas", () => {
     // @ts-expect-error : la carte revient du navigateur, sa salle peut être n'importe quoi
     expect(explicationBluffDeRepli({ ...vraie, salle: "cuisine" }, true)).toContain("dans la salle du musée.");

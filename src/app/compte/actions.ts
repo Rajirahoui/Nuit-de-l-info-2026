@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { creerLimiteur, identifierVisiteur } from '../../lib/ia/quota';
 import { clientVisiteur } from '../../lib/supabase/serveur';
+import { suiteSure } from './suite';
 
 export type Etat = { message: string };
 
@@ -45,6 +46,9 @@ function champ(formulaire: FormData, nom: string): string {
   return typeof valeur === 'string' ? valeur : '';
 }
 
+/** Après la connexion : le jeu d'où vient le joueur s'il est dans la liste fixe des suites, sinon son compte. */
+const apresConnexion = (formulaire: FormData) => suiteSure(champ(formulaire, 'suite')) ?? '/compte';
+
 export async function inscrire(_: Etat, formulaire: FormData): Promise<Etat> {
   const pseudo = champ(formulaire, 'pseudo').trim();
   if (pseudo.length < 2 || pseudo.length > 30) return { message: 'Ton pseudo doit faire entre 2 et 30 caractères.' };
@@ -61,7 +65,7 @@ export async function inscrire(_: Etat, formulaire: FormData): Promise<Etat> {
   });
   if (error) return { message: messageDe(error.code) };
   if (!data.session) return { message: 'Compte créé. Ouvre le lien reçu par e-mail, puis connecte-toi.' };
-  redirect('/compte');
+  redirect(apresConnexion(formulaire));
 }
 
 export async function connecter(_: Etat, formulaire: FormData): Promise<Etat> {
@@ -74,7 +78,7 @@ export async function connecter(_: Etat, formulaire: FormData): Promise<Etat> {
     password: champ(formulaire, 'motDePasse'),
   });
   if (error) return { message: messageDe(error.code) };
-  redirect('/compte');
+  redirect(apresConnexion(formulaire));
 }
 
 export async function deconnecter() {

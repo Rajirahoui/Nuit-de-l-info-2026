@@ -29,7 +29,7 @@ function InvitationAMiser({ connecte }: { connecte: boolean }) {
   if (!connecte) {
     return (
       <p>
-        <Link className="underline" href="/compte">
+        <Link className="underline" href="/compte?suite=/casino/course">
           Connecte-toi
         </Link>{" "}
         pour miser une carte de ta collection. Après la course, le croupier IA t&apos;explique le résultat.

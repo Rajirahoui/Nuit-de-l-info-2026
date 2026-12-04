@@ -96,6 +96,35 @@ describe('connexion', () => {
   });
 });
 
+describe('retour au jeu après la connexion', () => {
+  it.each(['/casino/course', '/casino/bluff', '/casino/collection'])('connecté, revient à %s', async (suite) => {
+    auth.signInWithPassword.mockResolvedValue({ error: null });
+    await expect(connecter(vide, saisie({ suite }))).rejects.toThrow(`redirection ${suite}`);
+  });
+
+  it('inscrit avec une session, revient au jeu', async () => {
+    auth.signUp.mockResolvedValue({ data: { session: {} }, error: null });
+    await expect(inscrire(vide, saisie({ pseudo: 'Alice', suite: '/casino/bluff' }))).rejects.toThrow('redirection /casino/bluff');
+  });
+
+  it.each(['https://exemple.org', '//exemple.org', '/\\exemple.org', '/casino/course/../../ailleurs', '/casino', ' /casino/course', ''])(
+    'ne suit jamais une adresse hors de la liste (%j) : retombe sur /compte',
+    async (suite) => {
+      auth.signInWithPassword.mockResolvedValue({ error: null });
+      auth.signUp.mockResolvedValue({ data: { session: {} }, error: null });
+      await expect(connecter(vide, saisie({ suite }))).rejects.toThrow(/^redirection \/compte$/);
+      await expect(inscrire(vide, saisie({ pseudo: 'Alice', suite }))).rejects.toThrow(/^redirection \/compte$/);
+    },
+  );
+
+  it('retombe sur /compte quand la suite est un fichier', async () => {
+    auth.signInWithPassword.mockResolvedValue({ error: null });
+    const formulaire = saisie({});
+    formulaire.set('suite', new File(['/casino/course'], 'suite.txt'));
+    await expect(connecter(vide, formulaire)).rejects.toThrow(/^redirection \/compte$/);
+  });
+});
+
 describe('limite d’essais par visiteur', () => {
   const ESSAIS_MAX = 60;
 
@@ -149,11 +178,26 @@ describe('page compte', () => {
     expect(html).toContain('Me connecter');
   });
 
-  it('affiche le pseudo, les coins et le lien vers la collection', async () => {
+  it('garde dans les deux formulaires la page de jeu d’où vient le visiteur', async () => {
+    auth.getClaims.mockResolvedValue({ data: null });
+    const html = renderToStaticMarkup(await Espace({ recherche: Promise.resolve({ suite: '/casino/bluff' }) }));
+    expect(html.match(/<input type="hidden" name="suite" value="\/casino\/bluff"\/>/g)).toHaveLength(2);
+  });
+
+  it('ne reprend pas une suite hors de la liste, ni une suite en double', async () => {
+    auth.getClaims.mockResolvedValue({ data: null });
+    for (const suite of ['//exemple.org', ['/casino/bluff', '/casino/course'], undefined]) {
+      const html = renderToStaticMarkup(await Espace({ recherche: Promise.resolve({ suite }) }));
+      expect(html).not.toContain('name="suite"');
+    }
+  });
+
+  it('affiche le pseudo, les coins, le lien vers la collection et le retour au casino', async () => {
     auth.getClaims.mockResolvedValue({ data: { claims: { sub: 'id' } } });
     const html = renderToStaticMarkup(await Espace());
     expect(html).toContain('Alice');
     expect(html).toContain('140 coins');
     expect(html).toContain('href="/casino/collection"');
+    expect(html).toMatch(/<a class="bouton bouton-clair" href="\/casino">Retour au casino<\/a>/);
   });
 });

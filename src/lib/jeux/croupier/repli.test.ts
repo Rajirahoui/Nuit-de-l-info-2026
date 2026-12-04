@@ -81,4 +81,20 @@ describe("textes de repli", () => {
     ];
     for (const texte of textes) expect(texte).not.toMatch(/[*#_`]/);
   });
+
+  it("tutoient le joueur, comme le reste du casino", () => {
+    const textes = [
+      indiceDeRepli([], "debutant"),
+      indiceDeRepli(cotes, "debutant"),
+      indiceDeRepli(cotes, "habitue"),
+      indiceDeRepli(cotes, "expert"),
+      explicationDeRepli("crispr-cas9", cotes),
+      salleDeRepli("crispr-cas9"),
+      salleDeRepli("inconnue"),
+    ];
+    for (const texte of textes) expect(texte).not.toMatch(/\b(vous|votre|vos)\b|ez\b/i);
+    expect(indiceDeRepli([], "debutant")).toContain("te souhaite bonne chance");
+    expect(indiceDeRepli(cotes, "expert")).toContain("À toi de jouer.");
+    expect(salleDeRepli("crispr-cas9")).toContain("visite la salle Santé");
+  });
 });

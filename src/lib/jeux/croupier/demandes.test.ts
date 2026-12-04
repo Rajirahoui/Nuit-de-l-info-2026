@@ -15,6 +15,11 @@ describe("CONSIGNE_CROUPIER", () => {
     expect(CONSIGNE_CROUPIER).toMatch(/argent réel/i);
     expect(CONSIGNE_CROUPIER).toMatch(/jamais.*gagner|promet/i);
   });
+
+  it("ne contredit pas l'écran sur le verdict, et tutoie le joueur", () => {
+    expect(CONSIGNE_CROUPIER).toContain("Ne dis jamais au joueur s'il a gagné ou perdu : l'écran le lui dit déjà.");
+    expect(CONSIGNE_CROUPIER).toContain("Tutoie le joueur.");
+  });
 });
 
 describe("demandeIndice", () => {

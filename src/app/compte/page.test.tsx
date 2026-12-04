@@ -11,8 +11,9 @@ import Compte, { metadata } from "./page";
 describe("page Mon compte", () => {
   it("a son titre d'onglet, l'espace chargé à part dans le contenu principal", () => {
     expect(metadata.title).toBe("Mon compte");
-    expect((Compte() as ReactElement).type).toBe("main");
-    expect(renderToStaticMarkup(<Compte />)).toContain("<main");
+    const searchParams = Promise.resolve({});
+    expect((Compte({ searchParams }) as ReactElement).type).toBe("main");
+    expect(renderToStaticMarkup(<Compte searchParams={searchParams} />)).toContain("<main");
   });
 
   it("annonce une panne des comptes sans fermer le musée", () => {
