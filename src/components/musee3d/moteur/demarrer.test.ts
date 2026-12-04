@@ -5,18 +5,39 @@ import fs from "node:fs";
 import path from "node:path";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listerProduits } from "../../../lib/boutique/produits";
 import { chercher, listerSalles } from "../../../lib/donnees/inventions";
 import photos from "../../../lib/donnees/photos.json";
 import { Musee3D } from "../Musee3D";
 import { planDuMusee } from "../plan/plan";
+import type { IdZone } from "../plan/types";
 import type { Musee, RappelsMusee } from "./demarrer";
 import { demarrerMusee } from "./demarrer";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const etat = vi.hoisted(() => ({ boucles: [] as Array<((t?: number) => void) | null>, rendus: 0, sansWebGL: false, sansModeles: false }));
+const etat = vi.hoisted(() => ({
+  boucles: [] as Array<((t?: number) => void) | null>,
+  rendus: 0,
+  sansWebGL: false,
+  sansModeles: false,
+  /** Ce que l'arrêt a rendu : chaque doublure GPU s'y note quand on la libère. */
+  liberes: [] as string[],
+  /** Pannes et variantes déclenchées par un test. */
+  panne: "" as "" | "anisotropie" | "buste vide",
+  sansLogo: false,
+  /** Textes dessinés dans les textures (enseignes, cartels). */
+  textes: [] as string[],
+  avecLustre: false,
+  avecMurs: false,
+  /** Un modèle de plus au manifeste, qui ne finit de charger que quand le test appelle `finirModeleLent`. */
+  avecModeleLent: false,
+  finirModeleLent: null as null | (() => void),
+  /** Temps écoulé entre deux images : fixé, pour que rien ne dépende de la vitesse de la machine. */
+  delta: 1 / 60,
+}));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -25,7 +46,7 @@ vi.mock("three", async (importOriginal) => {
   const texture = () => Object.assign(new reel.Texture(), { image: { width: 64, height: 48 } });
   class FauxRenderer {
     domElement: HTMLCanvasElement;
-    capabilities = { getMaxAnisotropy: () => 8 };
+    capabilities = { getMaxAnisotropy: () => { if (etat.panne === "anisotropie") throw new Error("carte graphique en panne"); return 8; } };
     shadowMap = { enabled: false, type: 0 };
     outputColorSpace = "";
     toneMapping = 0;
@@ -37,19 +58,24 @@ vi.mock("three", async (importOriginal) => {
     setPixelRatio() {}
     setSize() {}
     render() { etat.rendus++; }
-    dispose() {}
+    dispose() { etat.liberes.push("renderer"); }
     setAnimationLoop(fn: ((t?: number) => void) | null) { etat.boucles.push(fn); }
   }
+  const cible = () => ({ texture: texture(), dispose() { etat.liberes.push("cible"); } });
   class FauxPMREM {
-    fromScene() { return { texture: texture() }; }
-    fromEquirectangular() { return { texture: texture() }; }
-    dispose() {}
+    fromScene() { return cible(); }
+    fromEquirectangular() { return cible(); }
+    dispose() { etat.liberes.push("pmrem"); }
+  }
+  // Horloge du moteur : le temps n'avance que d'image en image, du pas choisi par le test.
+  class Horloge {
+    getDelta() { return etat.delta; }
   }
   class FauxTextureLoader {
     load(_src: string, ok?: (t: InstanceType<typeof reel.Texture>) => void) { const t = texture(); queueMicrotask(() => ok?.(t)); return t; }
     loadAsync() { return Promise.resolve(texture()); }
   }
-  return { ...reel, WebGLRenderer: FauxRenderer, PMREMGenerator: FauxPMREM, TextureLoader: FauxTextureLoader };
+  return { ...reel, WebGLRenderer: FauxRenderer, PMREMGenerator: FauxPMREM, TextureLoader: FauxTextureLoader, Clock: Horloge };
 });
 vi.mock("three/addons/postprocessing/EffectComposer.js", () => ({
   EffectComposer: class {
@@ -57,15 +83,16 @@ vi.mock("three/addons/postprocessing/EffectComposer.js", () => ({
     addPass(p: unknown) { this.passes.push(p); }
     render() { etat.rendus++; }
     setSize() {}
-    dispose() {}
+    dispose() { etat.liberes.push("composer"); }
   },
 }));
-vi.mock("three/addons/postprocessing/RenderPass.js", () => ({ RenderPass: class {} }));
-vi.mock("three/addons/postprocessing/UnrealBloomPass.js", () => ({ UnrealBloomPass: class {} }));
-vi.mock("three/addons/postprocessing/OutputPass.js", () => ({ OutputPass: class {} }));
-vi.mock("three/addons/postprocessing/GTAOPass.js", () => ({ GTAOPass: class { blendIntensity = 1; updateGtaoMaterial() {} } }));
+// Comme les vraies passes de three.js : chacune sait se libérer.
+vi.mock("three/addons/postprocessing/RenderPass.js", () => ({ RenderPass: class { dispose() { etat.liberes.push("passe"); } } }));
+vi.mock("three/addons/postprocessing/UnrealBloomPass.js", () => ({ UnrealBloomPass: class { dispose() { etat.liberes.push("passe"); } } }));
+vi.mock("three/addons/postprocessing/OutputPass.js", () => ({ OutputPass: class { dispose() { etat.liberes.push("passe"); } } }));
+vi.mock("three/addons/postprocessing/GTAOPass.js", () => ({ GTAOPass: class { blendIntensity = 1; updateGtaoMaterial() {} dispose() { etat.liberes.push("passe"); } } }));
 vi.mock("three/addons/postprocessing/ShaderPass.js", () => ({
-  ShaderPass: class { uniforms: unknown; constructor(s: { uniforms: unknown }) { this.uniforms = s.uniforms; } },
+  ShaderPass: class { uniforms: unknown; constructor(s: { uniforms: unknown }) { this.uniforms = s.uniforms; } dispose() { etat.liberes.push("passe"); } },
 }));
 vi.mock("three/addons/lights/RectAreaLightUniformsLib.js", () => ({ RectAreaLightUniformsLib: { init() {} } }));
 vi.mock("three/addons/loaders/RGBELoader.js", async () => {
@@ -77,8 +104,10 @@ vi.mock("three/addons/loaders/GLTFLoader.js", async () => {
   return {
     GLTFLoader: class {
       loadAsync(url: string) {
-        if (url.includes("chandelier")) return Promise.reject(new Error("modèle introuvable"));
+        if (url.includes("chandelier") && !etat.avecLustre) return Promise.reject(new Error("modèle introuvable"));
+        if (url.includes("tardif")) return new Promise((fini) => { etat.finirModeleLent = () => fini({ scene: new THREE.Group() }); });
         const scene = new THREE.Group();
+        if (url.includes("bust") && etat.panne === "buste vide") return Promise.resolve({ scene });
         const pot = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.4), new THREE.MeshStandardMaterial({ name: "PotMaterial" }));
         pot.name = "modele_pot";
         const feuilles = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), new THREE.MeshPhysicalMaterial({ name: "Leaves", transmission: 0.5 }));
@@ -101,6 +130,7 @@ function contexte2D(canvas: HTMLCanvasElement) {
     createRadialGradient: () => degrade,
     createPattern: () => ({}),
     measureText: (t: string) => ({ width: t.length * 10 }),
+    fillText: (t: string) => { etat.textes.push(t); },
     getImageData: (_x: number, _y: number, w: number, h: number) => pixels(w, h),
     createImageData: (w: number, h: number) => pixels(w, h),
   };
@@ -115,7 +145,10 @@ class FausseImage {
   onerror: (() => void) | null = null;
   width = 2048;
   height = 407;
-  set src(valeur: string) { queueMicrotask(() => (valeur.includes("marque") ? this.onload?.() : this.onerror?.())); }
+  set src(valeur: string) {
+    const charge = (valeur.includes("marque") && !etat.sansLogo) || (valeur.includes("murs") && etat.avecMurs);
+    queueMicrotask(() => (charge ? this.onload?.() : this.onerror?.()));
+  }
 }
 
 const manifeste = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public/musee3d/assets/manifest.json"), "utf8"));
@@ -135,6 +168,15 @@ beforeEach(() => {
   etat.rendus = 0;
   etat.sansWebGL = false;
   etat.sansModeles = false;
+  etat.liberes = [];
+  etat.panne = "";
+  etat.sansLogo = false;
+  etat.textes = [];
+  etat.avecLustre = false;
+  etat.avecMurs = false;
+  etat.avecModeleLent = false;
+  etat.finirModeleLent = null;
+  etat.delta = 1 / 60;
   HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement & { __ctx?: unknown }) {
     this.__ctx ??= contexte2D(this);
     return this.__ctx;
@@ -142,7 +184,8 @@ beforeEach(() => {
   HTMLCanvasElement.prototype.toDataURL = () => "data:image/jpeg;base64,";
   vi.stubGlobal("Image", FausseImage);
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-    if (url.endsWith("manifest.json")) return { ok: true, json: async () => (etat.sansModeles ? {} : manifeste) };
+    const lent = etat.avecModeleLent ? { zz_tardif: { path: "models/tardif/tardif.glb", license: "CC0" } } : {};
+    if (url.endsWith("manifest.json")) return { ok: true, json: async () => (etat.sansModeles ? {} : { ...manifeste, models: { ...manifeste.models, ...lent } }) };
     if (url.includes("reelles/credits.json")) return { ok: true, json: async () => ({ crispr: { author: "Autrice", license: "CC BY 4.0", source: "https://commons.wikimedia.org/" } }) };
     return { ok: false, json: async () => ({}) };
   }));
@@ -161,9 +204,8 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-/** Monte l'interface du musée (le vrai composant, moteur arrêté), puis démarre le vrai moteur sur son canvas. */
-async function lancer(matchMedia?: (q: string) => boolean) {
-  if (matchMedia) vi.stubGlobal("matchMedia", (q: string) => ({ matches: matchMedia(q), media: q, addEventListener() {}, removeEventListener() {} }));
+/** Monte l'interface du musée : le vrai composant, avec un moteur qui ne démarre jamais. */
+async function monter() {
   const conteneur = document.createElement("div");
   document.body.append(conteneur);
   const racine = createRoot(conteneur);
@@ -172,6 +214,13 @@ async function lancer(matchMedia?: (q: string) => boolean) {
   const canvas = conteneur.querySelector("canvas") as HTMLCanvasElement;
   canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 450, right: 800, bottom: 450, x: 0, y: 0, toJSON() {} }) as DOMRect;
   canvas.setPointerCapture = () => {};
+  return { conteneur, canvas };
+}
+
+/** Monte l'interface, puis démarre le vrai moteur sur son canvas. */
+async function lancer(matchMedia?: (q: string) => boolean) {
+  if (matchMedia) vi.stubGlobal("matchMedia", (q: string) => ({ matches: matchMedia(q), media: q, addEventListener() {}, removeEventListener() {} }));
+  const { conteneur, canvas } = await monter();
   const rappels = { ouvrir: vi.fn(), zone: vi.fn(), progression: vi.fn() } satisfies RappelsMusee;
   const musee = await demarrerMusee(canvas, PLAN, rappels);
   moteurs.push(musee);
@@ -182,6 +231,28 @@ const boucle = () => etat.boucles.filter(Boolean).at(-1) as (t?: number) => void
 const images = async (n: number) => { for (let i = 0; i < n; i++) await act(async () => boucle()()); };
 // Comme dans un navigateur : la touche part de l'élément actif et remonte jusqu'à document et window.
 const touche = (code: string, type: "keydown" | "keyup" = "keydown") => document.body.dispatchEvent(new KeyboardEvent(type, { code, key: code === "Escape" ? "Escape" : code, bubbles: true }));
+/** Une touche enfoncée depuis un élément précis ; rend l'événement, pour savoir si le musée l'a confisqué. */
+const frappe = (cible: Element | null, init: KeyboardEventInit) => {
+  const evenement = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
+  (cible as Element).dispatchEvent(evenement);
+  return evenement;
+};
+/** Les exceptions qu'une action fait lever, y compris dans un écouteur (elles arrivent alors à window). */
+function erreursDe(action: () => void): string[] {
+  const erreurs: string[] = [];
+  const noter = (e: Event) => erreurs.push(String((e as ErrorEvent).message || (e as ErrorEvent).error));
+  window.addEventListener("error", noter);
+  try { action(); } catch (e) { erreurs.push(String(e)); }
+  window.removeEventListener("error", noter);
+  return erreurs;
+}
+/** Souris capturée par le canvas (ou relâchée avec `null`), comme après un clic dans le musée. */
+function capturerSouris(el: Element | null) {
+  Object.defineProperty(document, "pointerLockElement", { configurable: true, get: () => el });
+  document.exitPointerLock = () => capturerSouris(null);
+}
+/** Laisse passer les suites de promesses en attente, sans minuteur : rien ne dépend de la vitesse de la machine. */
+const vider = async () => { for (let i = 0; i < 50; i++) await Promise.resolve(); };
 const clic = (el: Element | null) => act(async () => (el as HTMLElement).click());
 const pointeur = (canvas: HTMLCanvasElement, type: string, x: number, y: number, pointerType = "touch") =>
   canvas.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerType, pointerId: 1, bubbles: true }));
@@ -196,6 +267,8 @@ describe("moteur du musée 3D", () => {
     await vi.waitFor(() => expect(rappels.progression).toHaveBeenCalledWith(1));
     expect(conteneur.querySelector("#credits")?.innerHTML).toContain("Autrice");
     expect(conteneur.querySelector("#list-groups button")).not.toBeNull();
+    // avec le logo, pas d'enseigne de secours en texte
+    expect(etat.textes).not.toContain("BOUTIQUE SPORT");
   }, 60_000);
 
   it("va devant un tableau accroché, ignore un identifiant inconnu, change de salle et de mode", async () => {
@@ -276,7 +349,8 @@ describe("moteur du musée 3D", () => {
     await images(2);
     touche("Tab", "keyup");
     window.dispatchEvent(new Event("resize"));
-    expect(rappels.ouvrir.mock.calls.every(([lien]) => typeof lien === "string" && lien.startsWith("/"))).toBe(true);
+    // la touche R : rien à ouvrir depuis le milieu de l'atrium, puis la fiche du tableau CRISPR, visé de loin puis de près
+    expect(rappels.ouvrir.mock.calls).toEqual([["/inventions/crispr-cas9"], ["/inventions/crispr-cas9"]]);
   }, 60_000);
 
   it("se pilote au doigt et à la souris : glisser, toucher le sol, molette, boutons des salles", async () => {
@@ -309,7 +383,8 @@ describe("moteur du musée 3D", () => {
 
     for (const salle of ["jeu", "defis", "boutique", "sante", "espace", "comm", "climat", "hall"]) await clic(conteneur.querySelector(`nav [data-room="${salle}"]`));
     await images(3);
-    expect(rappels.ouvrir.mock.calls.every(([lien]) => lien.startsWith("/"))).toBe(true);
+    // le clic souris capturée, pointé sur le tableau CRISPR, a ouvert sa fiche (et rien d'autre)
+    expect(rappels.ouvrir.mock.calls).toEqual([["/inventions/crispr-cas9"]]);
   }, 60_000);
 
   it("s'arrête proprement : plus de boucle ni d'écouteurs", async () => {
@@ -335,16 +410,295 @@ describe("moteur du musée 3D", () => {
     expect(musee.allerA("crispr")).toBe(true);
   }, 60_000);
 
-  it("rejette sans WebGL et ouvre la vue liste", async () => {
+  it("sans WebGL : rend la main avec la vue liste ouverte, sans bouton de retour ni dialogue modal", async () => {
     etat.sansWebGL = true;
-    const conteneur = document.createElement("div");
-    document.body.append(conteneur);
-    const racine = createRoot(conteneur);
-    racines.push(racine);
-    await act(async () => racine.render(createElement(Musee3D, { plan: PLAN, demarrer: () => new Promise<Musee>(() => {}) })));
-    const canvas = conteneur.querySelector("canvas") as HTMLCanvasElement;
-    await expect(demarrerMusee(canvas, PLAN, {})).rejects.toThrow("WebGL indisponible");
+    const { conteneur, canvas } = await monter();
+    const rappels = { ouvrir: vi.fn() };
+    const musee = await demarrerMusee(canvas, PLAN, rappels);
+    moteurs.push(musee);
+    const liste = conteneur.querySelector("#list") as HTMLElement;
+    expect(conteneur.querySelector("#loader")?.hasAttribute("hidden")).toBe(true);
+    expect(conteneur.querySelector("#no3d")?.hasAttribute("hidden")).toBe(false);
+    expect(liste.hasAttribute("hidden")).toBe(false);
+    // pas de 3D où revenir : le bouton de retour disparaît, la liste n'est plus un dialogue modal qui masquerait le reste de la page
+    expect(conteneur.querySelector("#close-list")?.hasAttribute("hidden")).toBe(true);
+    expect(liste.getAttribute("role")).toBe("region");
+    expect(liste.hasAttribute("aria-modal")).toBe(false);
+    expect(document.activeElement).toBe(conteneur.querySelector("#list-groups button"));
+    expect(musee.allerA("crispr")).toBe(false);
+    touche("Escape");
+    expect(liste.hasAttribute("hidden")).toBe(false);
+    // retour sur l'accueil (même page, moteur relancé) : toujours une seule navigation par clic
+    musee.arreter();
+    moteurs.push(await demarrerMusee(canvas, PLAN, rappels));
+    await clic(conteneur.querySelector('#list-groups [data-open="crispr"]'));
+    expect(rappels.ouvrir.mock.calls).toEqual([["/inventions/crispr-cas9"]]);
+  }, 60_000);
+
+  it("redémarre sur la même page sans rien empiler (accueil gardé par Next, puis réaffiché)", async () => {
+    const { conteneur, canvas, musee, rappels } = await lancer();
+    const etiquettes = () => conteneur.querySelectorAll("#door-labels .door-label").length;
+    expect(etiquettes()).toBe(7);
+    expect("__museeCam" in window).toBe(true);
+    musee.arreter();
+    expect(etiquettes()).toBe(0);
+    // plus rien du moteur sur window : ni sonde de test, ni animations des zones
+    for (const nom of ["__museeCam", "__museeGoTo", "__museeLoaded", "__sway", "__crewTick", "__raceTick", "__rotor"]) expect(nom in window, nom).toBe(false);
+
+    moteurs.push(await demarrerMusee(canvas, PLAN, rappels));
+    expect(etiquettes()).toBe(7);
+    await clic(conteneur.querySelector("#open-list"));
+    await clic(conteneur.querySelector('#list-groups [data-open="crispr"]'));
+    expect(rappels.ouvrir.mock.calls).toEqual([["/inventions/crispr-cas9"]]);
+    await clic(conteneur.querySelector("#close-list"));
+    expect(conteneur.querySelector("#list")?.hasAttribute("hidden")).toBe(true);
+    // l'audioguide du premier moteur ne répond plus : un clic sur « Fermer » ferme, un seul conseil avance
+    touche("KeyE");
+    const conseil = conteneur.querySelector("#bubble-text")?.textContent;
+    await clic(conteneur.querySelector("#bubble-close"));
+    touche("KeyE");
+    expect(conteneur.querySelector("#bubble-text")?.textContent).not.toBe(conseil);
+    await images(2);
+    expect(etat.rendus).toBeGreaterThan(0);
+  }, 60_000);
+
+  it("à l'arrêt, rend la mémoire GPU : géométries, matériaux, textures, environnement, passes, puis le renderer", async () => {
+    const { musee } = await lancer();
+    await images(1);
+    const geometries = vi.spyOn(THREE.BufferGeometry.prototype, "dispose");
+    const materiaux = vi.spyOn(THREE.Material.prototype, "dispose");
+    const textures = vi.spyOn(THREE.Texture.prototype, "dispose");
+    const projecteurs = vi.spyOn(THREE.SpotLight.prototype, "dispose");
+    const instances = vi.spyOn(THREE.InstancedMesh.prototype, "dispose");
+    musee.arreter();
+    expect(etat.boucles.at(-1)).toBeNull();
+    expect(geometries.mock.calls.length).toBeGreaterThan(500);
+    expect(materiaux.mock.calls.length).toBeGreaterThan(100);
+    expect(textures.mock.calls.length).toBeGreaterThan(50);
+    expect(projecteurs).toHaveBeenCalledTimes(7);
+    expect(instances.mock.calls.length).toBeGreaterThan(10);
+    // chaque objet n'est rendu qu'une fois, même partagé entre des centaines de maillages
+    expect(new Set(materiaux.mock.contexts).size).toBe(materiaux.mock.calls.length);
+    const compte = (quoi: string) => etat.liberes.filter((l) => l === quoi).length;
+    expect({ renderer: compte("renderer"), pmrem: compte("pmrem"), cible: compte("cible"), composer: compte("composer"), passe: compte("passe") }).toEqual({ renderer: 1, pmrem: 1, cible: 2, composer: 1, passe: 5 });
+    // le renderer en dernier : c'est lui qui supprime les objets GPU qu'on vient de lui rendre
+    expect(etat.liberes.at(-1)).toBe("renderer");
+    musee.arreter();
+    expect(compte("renderer")).toBe(1);
+  }, 60_000);
+
+  it("démarrage interrompu : la vue liste prend le relais, tout est rendu, un nouvel essai repart de zéro", async () => {
+    const erreur = vi.spyOn(console, "error").mockImplementation(() => {});
+    etat.panne = "anisotropie";
+    const { conteneur, canvas } = await monter();
+    const rappels = { ouvrir: vi.fn() };
+    const musee = await demarrerMusee(canvas, PLAN, rappels);
+    moteurs.push(musee);
+    expect(erreur).toHaveBeenCalledWith(expect.objectContaining({ message: "carte graphique en panne" }));
+    expect(conteneur.querySelector("#loader")?.hasAttribute("hidden")).toBe(true);
     expect(conteneur.querySelector("#no3d")?.hasAttribute("hidden")).toBe(false);
     expect(conteneur.querySelector("#list")?.hasAttribute("hidden")).toBe(false);
+    expect(etat.liberes).toEqual(["renderer"]);
+    expect(etat.boucles.filter(Boolean)).toHaveLength(0);
+    expect(musee.allerA("crispr")).toBe(false);
+    // la vue liste, elle, marche : un clic, une navigation ; Échap la referme
+    await clic(conteneur.querySelector('#list-groups [data-open="voix"]'));
+    expect(rappels.ouvrir.mock.calls).toEqual([["/salles/sante"]]);
+    touche("Escape");
+    expect(conteneur.querySelector("#list")?.hasAttribute("hidden")).toBe(true);
+
+    musee.arreter();
+    etat.panne = "";
+    const second = await demarrerMusee(canvas, PLAN, rappels);
+    moteurs.push(second);
+    expect(conteneur.querySelector("#no3d")?.hasAttribute("hidden")).toBe(true);
+    expect(conteneur.querySelectorAll("#door-labels .door-label")).toHaveLength(7);
+    expect(second.allerA("crispr")).toBe(true);
+    await clic(conteneur.querySelector("#open-list"));
+    await clic(conteneur.querySelector('#list-groups [data-open="crispr"]'));
+    expect(rappels.ouvrir).toHaveBeenCalledTimes(2);
+  }, 60_000);
+
+  it("accueil quitté pendant le chargement : le moteur se défait seul, sans exception ni écouteur oublié", async () => {
+    const erreur = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { canvas } = await monter();
+    // la page disparaît dans le même tour de boucle que le démarrage : le moteur ne la retrouve plus dès sa première attente
+    const promesse = demarrerMusee(canvas, PLAN, {});
+    document.body.innerHTML = "";
+    const musee = await promesse;
+    expect(erreur).toHaveBeenCalledTimes(1);
+    expect(etat.liberes).toContain("renderer");
+    expect(etat.boucles.filter(Boolean)).toHaveLength(0);
+    // sur une autre page ensuite : plus aucun écouteur du musée ne cherche ses éléments disparus
+    expect(erreursDe(() => touche("Escape"))).toEqual([]);
+    expect(erreursDe(() => touche("KeyE"))).toEqual([]);
+    expect(musee.allerA("crispr")).toBe(false);
+    musee.arreter();
+  }, 60_000);
+
+  it("après un repli sans moteur, un démarrage réussi rend à la vue liste son bouton de retour", async () => {
+    const { conteneur, canvas } = await monter();
+    const liste = conteneur.querySelector("#list") as HTMLElement;
+    const retour = conteneur.querySelector("#close-list") as HTMLElement;
+    // l'état que laisse Musee3D quand le moteur n'a pas pu se charger
+    (conteneur.querySelector("#no3d") as HTMLElement).hidden = false;
+    retour.hidden = true;
+    liste.hidden = false;
+    liste.setAttribute("role", "region");
+    liste.removeAttribute("aria-modal");
+
+    moteurs.push(await demarrerMusee(canvas, PLAN, {}));
+    expect(conteneur.querySelector("#no3d")?.hasAttribute("hidden")).toBe(true);
+    expect(retour.hasAttribute("hidden")).toBe(false);
+    expect(liste.getAttribute("role")).toBe("dialog");
+    expect(liste.getAttribute("aria-modal")).toBe("true");
+    await clic(retour);
+    expect(liste.hasAttribute("hidden")).toBe(true);
+  }, 60_000);
+
+  it("ignore les identifiants pièges venus de l'adresse (?voir=constructor)", async () => {
+    const { conteneur, musee } = await lancer();
+    for (const id of ["constructor", "__proto__", "toString", "hasOwnProperty"]) expect(musee.allerA(id), id).toBe(false);
+    expect(() => musee.allerZone("constructor" as IdZone)).not.toThrow();
+    await images(2);
+    touche("KeyJ");
+    // le visiteur n'a pas bougé de l'entrée (et sa position reste un nombre)
+    const moi = conteneur.querySelector("#plan-map circle");
+    expect([moi?.getAttribute("cx"), moi?.getAttribute("cy")]).toEqual(["0", "6.5"]);
+  }, 60_000);
+
+  it("laisse Tab et les raccourcis du navigateur à la page, et n'écoute que les touches destinées au musée", async () => {
+    const { conteneur } = await lancer();
+    const dehors = document.createElement("a");
+    dehors.href = "/salles";
+    document.body.append(dehors);
+    const bulle = () => !conteneur.querySelector("#bubble")?.hasAttribute("hidden");
+    // Tab et Maj+Tab restent au navigateur tant que la souris n'est pas capturée : la page se parcourt au clavier
+    expect(frappe(dehors, { code: "Tab" }).defaultPrevented).toBe(false);
+    expect(frappe(document.body, { code: "Tab" }).defaultPrevented).toBe(false);
+    expect(frappe(conteneur.querySelector("#open-list"), { code: "Tab", shiftKey: true }).defaultPrevented).toBe(false);
+    // depuis le reste de la page (en-tête, pied, section sous le musée) : ni flèches ni lettres
+    expect(frappe(dehors, { code: "ArrowDown" }).defaultPrevented).toBe(false);
+    frappe(dehors, { code: "KeyE" });
+    expect(bulle()).toBe(false);
+    // avec Ctrl, Cmd ou Alt : ce sont les raccourcis du navigateur (imprimer, téléchargements…)
+    frappe(document.body, { code: "KeyP", ctrlKey: true });
+    frappe(document.body, { code: "KeyJ", metaKey: true });
+    frappe(document.body, { code: "KeyE", altKey: true });
+    expect(frappe(document.body, { code: "ArrowUp", ctrlKey: true }).defaultPrevented).toBe(false);
+    await images(3);
+    expect(conteneur.querySelector("#photo")?.hasAttribute("hidden")).toBe(true);
+    expect(conteneur.querySelector("#plan")?.hasAttribute("hidden")).toBe(true);
+    expect(bulle()).toBe(false);
+    // dans un champ de saisie, même placé dans le musée : on écrit, on ne pilote pas
+    const champ = document.createElement("input");
+    conteneur.querySelector(".musee3d")?.append(champ);
+    frappe(champ, { code: "KeyE" });
+    expect(frappe(champ, { code: "ArrowUp" }).defaultPrevented).toBe(false);
+    expect(bulle()).toBe(false);
+    // une touche envoyée à la fenêtre elle-même (pas à un élément) est ignorée, sans exception
+    expect(erreursDe(() => window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE" })))).toEqual([]);
+    expect(bulle()).toBe(false);
+    // depuis un bouton du musée (le visiteur vient de cliquer une salle) ou un conteneur de la page : le musée répond
+    expect(frappe(conteneur.querySelector('[data-room="sante"]'), { code: "ArrowUp" }).defaultPrevented).toBe(true);
+    frappe(conteneur, { code: "KeyE" });
+    expect(bulle()).toBe(true);
+  }, 60_000);
+
+  it("souris capturée : Tab montre les portes alentour, et rien qu'à ce moment-là", async () => {
+    const { conteneur, canvas } = await lancer();
+    const porte = (nom: string) => [...conteneur.querySelectorAll<HTMLElement>("#door-labels .door-label")].find((l) => l.textContent?.startsWith(nom)) as HTMLElement;
+    cam(0, 0, 0);
+    await images(1);
+    // la porte d'en face s'annonce seule ; celle de côté attend Tab
+    expect(porte("Aile Santé").hidden).toBe(false);
+    expect(porte("Salle des défis").hidden).toBe(true);
+    capturerSouris(canvas);
+    expect(frappe(document.body, { code: "Tab" }).defaultPrevented).toBe(true);
+    await images(1);
+    expect(porte("Salle des défis").hidden).toBe(false);
+    expect(porte("Aile Espace").hidden).toBe(true); // derrière soi
+    touche("Tab", "keyup");
+    await images(1);
+    expect(porte("Salle des défis").hidden).toBe(true);
+    capturerSouris(null);
+  }, 60_000);
+
+  it("clic gauche seulement : capture la souris, retente sans option si le navigateur refuse, sans promesse rejetée en l'air", async () => {
+    const { canvas } = await lancer();
+    const demande = vi.fn<(options?: object) => Promise<void>>();
+    canvas.requestPointerLock = demande as unknown as HTMLCanvasElement["requestPointerLock"];
+    const clicSouris = async (button: number) => { canvas.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "mouse", button, bubbles: true })); await vider(); };
+    demande.mockRejectedValue(new Error("refusé"));
+    await clicSouris(2);
+    expect(demande).not.toHaveBeenCalled();
+    await clicSouris(0);
+    expect(demande.mock.calls).toEqual([[{ unadjustedMovement: true }], [undefined]]);
+    // un navigateur qui lève au lieu de rejeter : même repli, toujours sans exception
+    demande.mockReset();
+    demande.mockImplementation(() => { throw new Error("option inconnue"); });
+    await clicSouris(0);
+    expect(demande).toHaveBeenCalledTimes(2);
+    // accepté du premier coup : une seule demande
+    demande.mockReset();
+    demande.mockResolvedValue(undefined);
+    await clicSouris(0);
+    expect(demande).toHaveBeenCalledTimes(1);
+  }, 60_000);
+
+  it("un modèle vide ne casse pas la visite : il est écarté et la salle prend son repli", async () => {
+    etat.panne = "buste vide";
+    const { musee } = await lancer();
+    await images(2);
+    expect(etat.rendus).toBeGreaterThan(0);
+    expect(musee.allerA("crispr")).toBe(true);
+  }, 60_000);
+
+  it("ne rappelle plus rien après l'arrêt, même si un modèle finit de charger ensuite", async () => {
+    etat.avecModeleLent = true;
+    const { musee, rappels } = await lancer();
+    expect(rappels.progression).not.toHaveBeenCalled();
+    musee.arreter();
+    etat.finirModeleLent?.();
+    await vider();
+    expect(rappels.progression).not.toHaveBeenCalled();
+  }, 60_000);
+
+  it("sans logo, avec lustre et tapisseries : les enseignes passent au texte, les salles se construisent", async () => {
+    etat.sansLogo = true;
+    etat.avecLustre = true;
+    etat.avecMurs = true;
+    const { musee } = await lancer();
+    await images(2);
+    expect(etat.textes).toContain("BOUTIQUE SPORT");
+    expect(vi.mocked(console.warn)).not.toHaveBeenCalledWith("Modèle indisponible", "chandelier", expect.anything());
+    expect(musee.allerA("crispr")).toBe(true);
+  }, 60_000);
+
+  it("avec le temps qui passe : glisse vers la salle demandée, repasse la porte à pied, annonce l'œuvre visée, anime le casino", async () => {
+    etat.delta = 0.05;
+    const { conteneur, musee, rappels } = await lancer();
+    musee.allerZone("boutique");
+    await images(30);
+    expect(rappels.zone).toHaveBeenLastCalledWith("boutique");
+    expect(conteneur.querySelector("#room-name")?.textContent).toBe("Boutique Decathlon");
+    // à reculons par la porte ouverte : retour dans l'atrium
+    touche("KeyS");
+    await images(40);
+    touche("KeyS", "keyup");
+    expect(rappels.zone).toHaveBeenLastCalledWith("atrium");
+    // devant le tableau CRISPR, le cartel du bas l'annonce ; le regard au plafond, il se tait
+    cam(-6.4, -20, Math.PI / 2, 0.05);
+    await images(4);
+    expect(conteneur.querySelector("#peek-title")?.textContent).toBe("CRISPR, les ciseaux génétiques");
+    expect(conteneur.querySelector("#peek-sub")?.textContent).toBe("2012 · R pour lire la fiche");
+    expect(conteneur.querySelector("#peek")?.hasAttribute("hidden")).toBe(false);
+    cam(0, 0, 0, 1.2);
+    await images(4);
+    expect(conteneur.querySelector("#peek")?.hasAttribute("hidden")).toBe(true);
+    // une douzaine de secondes de casino : machines à sous, Roue du Temps, course d'inventions, croupiers
+    const avant = etat.rendus;
+    await images(240);
+    expect(etat.rendus).toBe(avant + 240);
   }, 60_000);
 });
