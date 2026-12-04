@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FilAriane } from '../../../components/a11y/fil-ariane';
-import { BORDURE } from '../../../lib/cartes/grades';
+import { PASTILLE } from '../../../lib/cartes/grades';
 import { chercher, nomDeSalle, trouverInvention } from '../../../lib/donnees/inventions';
 import photosJson from '../../../lib/donnees/photos.json';
 import { urlVoir } from '../../../components/musee3d/plan/liens';
@@ -32,61 +32,71 @@ export default async function FicheInvention({ params }: Props) {
   const photo = PHOTOS[invention.id];
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-12">
-      <FilAriane
-        etapes={[
-          { href: '/salles', libelle: 'Salles' },
-          { href: `/salles/${invention.salle}`, libelle: nomSalle },
-        ]}
-      />
-      <article className={`flex flex-col gap-4 rounded border-2 bg-white p-6 ${BORDURE[invention.grade]}`}>
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-10 sm:py-14">
+      <div className="text-muted">
+        <FilAriane
+          etapes={[
+            { href: '/salles', libelle: 'Salles' },
+            { href: `/salles/${invention.salle}`, libelle: nomSalle },
+          ]}
+        />
+      </div>
+      <article className="flex flex-wrap items-start gap-10">
         {photo && (
-          <figure className="flex flex-col gap-2">
+          <figure className="m-0 flex min-w-0 flex-[1_1_420px] flex-col gap-2.5">
             {/* Photo libre (Wikimedia Commons), déjà dimensionnée : pas d'optimisation next/image nécessaire. */}
+            {/* Cadre doré de la maquette : bordure bronze, filet or à l'intérieur, ombre portée. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={photo.fichier}
               alt={invention.titre}
               width={photo.largeur}
               height={photo.hauteur}
-              className="max-h-80 w-full rounded object-cover"
+              className="box-border block h-auto w-full max-w-full border-[16px] border-[#8A6A1C] shadow-[0_24px_48px_rgba(28,25,23,0.28)] [outline:3px_solid_#C9A227] [outline-offset:-10px]"
             />
-            <figcaption className="text-sm text-muted">
+            <figcaption className="text-[13px] leading-normal text-muted">
               Photo : {photo.auteur} · {photo.licence} ·{' '}
-              <a href={photo.source} className="underline" target="_blank" rel="noopener noreferrer">
+              <a href={photo.source} className="text-ink underline" target="_blank" rel="noopener noreferrer">
                 source (Wikimedia Commons, nouvel onglet)
               </a>
             </figcaption>
           </figure>
         )}
-        <h1 className="text-3xl font-semibold tracking-tight">{invention.titre}</h1>
-        <dl className="flex flex-wrap gap-x-8 gap-y-2">
-          <div>
-            <dt className="text-sm">Année</dt>
-            <dd className="font-semibold">{invention.annee}</dd>
-          </div>
-          <div>
-            <dt className="text-sm">Impact</dt>
-            <dd className="font-semibold">{invention.impact} sur 4</dd>
-          </div>
-          <div>
-            <dt className="text-sm">Carte</dt>
-            <dd className="font-semibold">{invention.grade}</dd>
-          </div>
-        </dl>
-        <p className="text-lg">{invention.texte}</p>
+        <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-4">
+          <p className="surtitre">{`${invention.annee} · ${nomSalle}`}</p>
+          <h1 className="titre-page">{invention.titre}</h1>
+          <p className="chapeau">{invention.texte}</p>
+          <dl className="carte flex-row flex-wrap gap-x-8 gap-y-3">
+            <div>
+              <dt className="text-sm text-muted">Année</dt>
+              <dd className="font-semibold">{invention.annee}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted">Impact</dt>
+              <dd className="font-semibold">{invention.impact} sur 4</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted">Carte</dt>
+              <dd className="mt-0.5">
+                <span className={`inline-block rounded-full px-3 py-0.5 text-xs font-bold ${PASTILLE[invention.grade]}`}>
+                  {invention.grade}
+                </span>
+              </dd>
+            </div>
+          </dl>
+          <p className="flex flex-wrap gap-2.5">
+            <Link href={urlVoir(invention.id)} className="bouton bouton-nuit">
+              Voir dans le musée
+            </Link>
+            <Link href="/casino/course" className="bouton bouton-clair">
+              Jouer cette carte
+            </Link>
+            <Link href={`/salles/${invention.salle}`} className="bouton bouton-clair">
+              Retour à la salle {nomSalle}
+            </Link>
+          </p>
+        </div>
       </article>
-      <p className="flex flex-wrap gap-6">
-        <Link href={`/salles/${invention.salle}`} className="underline">
-          Retour à la salle {nomSalle}
-        </Link>
-        <Link href="/casino/course" className="underline">
-          Jouer cette carte
-        </Link>
-        <Link href={urlVoir(invention.id)} className="underline">
-          Voir dans le musée
-        </Link>
-      </p>
     </main>
   );
 }
