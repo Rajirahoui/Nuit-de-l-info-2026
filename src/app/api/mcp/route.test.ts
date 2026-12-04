@@ -72,6 +72,17 @@ describe("route /api/mcp (HTTP sans session)", () => {
       expect(vi.mocked(creerServeurMcp).mock.calls.map(([o]) => o?.ecritureAutorisee)).toEqual([false, false]);
     });
 
+    it("limite les écritures de chaque jeton, sans toucher aux autres (#122)", async () => {
+      const AUTRE = "un-autre-jeton-assez-long-pour-le-jury";
+      vi.stubEnv("MCP_JETON", `${JETON},${AUTRE}`);
+      await POST(requeteMcp(LISTE, { authorization: `Bearer ${JETON}` }));
+      await POST(requeteMcp(LISTE, { authorization: `Bearer ${AUTRE}` }));
+      const [un, deux] = vi.mocked(creerServeurMcp).mock.calls.map(([o]) => o!);
+      expect(un.secret).not.toBe(deux.secret);
+      expect(Array.from({ length: 21 }, () => un.encorePermis!())).toEqual([...Array(20).fill(true), false]);
+      expect(deux.encorePermis!()).toBe(true);
+    });
+
     it("laisse la lecture ouverte sans jeton", async () => {
       const reponse = await POST(requeteMcp(LISTE));
       expect(reponse.status).toBe(200);

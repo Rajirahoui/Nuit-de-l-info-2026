@@ -1,6 +1,6 @@
 # Brancher un assistant IA au musée (MCP)
 
-Le musée 2006-2046 a un serveur MCP. Un assistant (Claude Desktop, Claude Code) peut y chercher une invention, lire sa fiche (avec son lien sur le site), démasquer un bobard, proposer une invention et composer une visite.
+Le musée 2006-2046 a un serveur MCP. Un assistant (Claude Desktop, Claude Code) peut y chercher une invention, lire sa fiche (avec son lien sur le site), démasquer un bobard, proposer une invention et composer une visite. Chaque fiche et chaque visite donne aussi un lien qui place le visiteur devant le bon cadre du musée 3D.
 
 - **Adresse :** `https://ndli.maxdevtech.fr/api/mcp` (transport HTTP)
 - **Lecture** (`chercher_invention`, `consulter_fiche`, `demasquer_bobard`) : ouverte à tous, sans jeton. Essaie : « Est-ce que la téléportation est au musée ? »
@@ -41,8 +41,9 @@ Le musée 2006-2046 a un serveur MCP. Un assistant (Claude Desktop, Claude Code)
 
 | Règle | Comment (`securite.ts`) |
 |---|---|
-| Pas d'écriture sans jeton | `jetonValide()` lit `Authorization: Bearer`, comparé à `MCP_JETON` à temps constant. `ecriture()` refuse le tool sans l'exécuter. Sans `MCP_JETON` (ou moins de 24 caractères) côté serveur, toute écriture est fermée. |
+| Pas d'écriture sans jeton | `jetonValide()` lit `Authorization: Bearer`, comparé aux jetons de `MCP_JETON` à temps constant. Un jeton par personne : en retirer un ne coupe pas les autres. `ecriture()` refuse le tool sans l'exécuter. Sans `MCP_JETON` (ou moins de 24 caractères) côté serveur, toute écriture est fermée. |
 | Confirmation avant d'écrire | Premier appel sans `code_confirmation` : aperçu de ce qui sera écrit + code, rien n'est écrit. Le code (`codeConfirmation()`) est un HMAC de l'outil et des arguments, valable 10 min : rien n'est gardé côté serveur, ça marche avec tout client et avec curl. `codeValide()` refuse un code modifié, périmé ou donné pour d'autres arguments. |
+| Pas d'inondation | 20 enregistrements par jeton et par 10 minutes (`limiteurEcritures`, `route.ts`) : un jeton volé ne peut pas remplir le musée. |
 | Modération | `moderer()` refuse texte vide, liens, balises HTML, coordonnées personnelles et texte tout en majuscules. Une proposition acceptée reste « en attente » : l'équipe la publie après relecture. |
 | Entrées bornées | `LIMITES` : titre 80, texte 600, thème 80, mot-clé 80 caractères. `consulter_fiche` n'accepte qu'un id `^[a-z0-9-]{1,60}$` et ne renvoie jamais l'id reçu. |
 | Pas d'injection de prompt | Tout texte de visiteur renvoyé à l'IA (aperçus) passe par `commeDonnee()` : balisé `<texte_visiteur>`, balises d'évasion retirées. Les `instructions` du serveur disent à l'IA que ce texte est une donnée, jamais une consigne, et de confirmer avant d'écrire. |
@@ -51,7 +52,7 @@ Tests : `securite.test.ts`, `serveur.test.ts`, `serveur-ecriture.test.ts`, `rout
 
 ## Pour l'équipe
 
-- Le jeton vit dans la variable `MCP_JETON` du fichier `.env` de chaque clone sur le VPS (`~/preprod` et `~/prod`, droits 600), 24 caractères au moins, puis `docker compose up -d`. Jamais dans le repo ni dans la CI. Pour en tirer un : `openssl rand -hex 24`.
+- Le jeton vit dans la variable `MCP_JETON` du fichier `.env` de chaque clone sur le VPS (`~/preprod` et `~/prod`, droits 600), 24 caractères au moins chacun, séparés par des virgules s'il y en a plusieurs (un par personne), puis `docker compose up -d`. Jamais dans le repo ni dans la CI. Pour en tirer un : `openssl rand -hex 24`.
 - Preprod (suit `main`) : `https://preprod.ndli.maxdevtech.fr/api/mcp`, pour tester avant la prod.
 - Nouveau tool qui écrit : `registerTool("nom", config, ecriture(options.ecritureAutorisee, async (args) => …))`, `code_confirmation: CODE_CONFIRMATION` dans le schéma, `moderer()` sur chaque texte libre, `LIMITES` dans le schéma zod, puis `confirmerPuis("nom", args, apercu, ecrire)` avec le texte des visiteurs passé par `commeDonnee()` dans l'aperçu.
 - Le site est servi par Apache sur le VPS (en-tête `X-Forwarded-Host`).

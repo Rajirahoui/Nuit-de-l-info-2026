@@ -16,17 +16,17 @@ function empreinte(texte: string): Buffer {
 }
 
 /**
- * Vrai si la requête porte `Authorization: Bearer <MCP_JETON>`.
- * Sans `MCP_JETON` (ou trop court) côté serveur, l'écriture est fermée pour tout le monde.
+ * Vrai si la requête porte `Authorization: Bearer <jeton>`, avec un des jetons de `MCP_JETON`.
+ * Un jeton par personne, séparés par des virgules (#122) : en retirer un ne coupe pas les autres.
+ * Sans jeton (ou trop court) côté serveur, l'écriture est fermée pour tout le monde.
  * Comparaison à temps constant sur les empreintes : pas d'indice sur la longueur ni le contenu.
  */
 export function jetonValide(requete: Request, env: Env = process.env): boolean {
-  const attendu = env.MCP_JETON?.trim();
-  if (!attendu || attendu.length < JETON_MIN) return false;
+  const attendus = (env.MCP_JETON ?? "").split(",").map((j) => j.trim()).filter((j) => j.length >= JETON_MIN);
   // Le schéma s'écrit en toute casse (RFC 9110) : « bearer » vaut « Bearer ».
   const [schema, recu] = (requete.headers.get("authorization") ?? "").trim().split(/\s+/);
   if (schema.toLowerCase() !== "bearer" || !recu) return false;
-  return timingSafeEqual(empreinte(recu), empreinte(attendu));
+  return attendus.map((attendu) => timingSafeEqual(empreinte(recu), empreinte(attendu))).includes(true);
 }
 
 type ResultatOutil = { content: { type: "text"; text: string }[]; isError?: boolean };
@@ -109,7 +109,6 @@ const BALISE_VISITEUR = /<\s*(?:\/\s*)?texte_visiteur\s*>/gi;
 /**
  * Texte écrit par un visiteur, renvoyé à l'IA par un tool : balisé comme donnée, jamais comme instruction.
  * Même balise que `baliserTexteVisiteur` de lib/ia (#14).
- * Aucun tool ne l'appelle encore (aucun ne renvoie de texte de visiteur) : à utiliser dès qu'un tool le fera.
  */
 export function commeDonnee(texte: string): string {
   return `<texte_visiteur>\n${texte.replace(BALISE_VISITEUR, "[balise retirée]")}\n</texte_visiteur>`;

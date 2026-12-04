@@ -27,11 +27,11 @@ function depotEspion() {
   return { depot, propositions, visites };
 }
 
-async function connecter(ecritureAutorisee: boolean, depot?: Depot): Promise<Appeler> {
+async function connecter(ecritureAutorisee: boolean, depot?: Depot, encorePermis?: () => boolean): Promise<Appeler> {
   const [cote1, cote2] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: "test", version: "0.0.0" });
   await Promise.all([
-    creerServeurMcp({ ecritureAutorisee, secret: SECRET, origine: "https://musee.test", depot: () => depot! }).connect(cote1),
+    creerServeurMcp({ ecritureAutorisee, secret: SECRET, origine: "https://musee.test", depot: () => depot!, encorePermis }).connect(cote1),
     client.connect(cote2),
   ]);
   return async (name, args) => (await client.callTool({ name, arguments: args })) as Resultat;
@@ -163,6 +163,7 @@ describe("composer_visite", () => {
     const corps = JSON.parse(r.content[0].text);
     expect(corps.lien).toBe("https://musee.test/visites/visite-1");
     expect(corps.inventions).toHaveLength(5);
+    expect(corps.commencer_en_3d).toBe(`https://musee.test/?voir=${visites[0].invention_ids[0]}`);
     expect(visites[0]).toMatchObject(visite);
     expect(visites[0].invention_ids).toHaveLength(5);
   });
@@ -173,6 +174,14 @@ describe("composer_visite", () => {
     const { code_confirmation } = await apercu(appeler, "composer_visite", visite);
     const r = await appeler("composer_visite", { ...visite, code_confirmation: code_confirmation.slice(0, -2) + "zz" });
     expect(r.isError).toBe(true);
+    expect(visites).toEqual([]);
+  });
+
+  it("au-delà de la limite d'écritures du jeton : refuse et n'écrit rien, l'aperçu reste possible (#122)", async () => {
+    const { depot, visites } = depotEspion();
+    const r = await ecrireConfirme(await connecter(true, depot, () => false), "composer_visite", visite);
+    expect(r.isError).toBe(true);
+    expect(r.content[0].text).toMatch(/trop d'enregistrements/i);
     expect(visites).toEqual([]);
   });
 
