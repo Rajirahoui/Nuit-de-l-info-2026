@@ -5,7 +5,7 @@
 // et l'équipement a un bloc « Sur le terrain » interactif (route, gravier, boue).
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { niveau2De, ordreDesBlocs, terrainsDe, volet2046De, type IdBloc } from "../../../lib/boutique/niveau2";
+import { ancreNiveau2, niveau2De, ordreDesBlocs, terrainsDe, volet2046De, type IdBloc } from "../../../lib/boutique/niveau2";
 import { gabaritDe, trouverProduit } from "../../../lib/boutique/produits";
 import { ChercheurTaille } from "./chercheur-taille";
 import { ChoixTerrain } from "./choix-terrain";
@@ -29,7 +29,7 @@ export function BlocsNiveau2({ supermodelId }: { supermodelId: string }) {
   const en2046 = volet2046De(supermodelId);
   const terrains = terrainsDe(supermodelId);
   const { guideTailles, accessoires, secondeVie, miseEnSituation } = produit;
-  const ancre = (bloc: string) => `niveau2-${supermodelId}-${bloc}`;
+  const ancre = (bloc: string) => ancreNiveau2(supermodelId, bloc);
   const colonneMesure = guideTailles.unite === "cm" ? "Taille du cycliste (cm)" : "Pointure";
 
   const situations = (
@@ -62,9 +62,7 @@ export function BlocsNiveau2({ supermodelId }: { supermodelId: string }) {
     tailles: (
       <Bloc key="tailles" id={ancre("tailles")} titre="Trouver sa taille">
         <table className="w-full border-collapse text-left">
-          <caption className="text-left">
-            Guide des tailles{guideTailles.indicatif ? " (repères indicatifs, à confirmer en magasin)" : ""}
-          </caption>
+          <caption className="text-left">Guide des tailles</caption>
           <thead>
             <tr>
               <th scope="col">Taille</th>
@@ -84,7 +82,7 @@ export function BlocsNiveau2({ supermodelId }: { supermodelId: string }) {
         </table>
         {guideTailles.conseil && <p>Le conseil de Decathlon : {guideTailles.conseil}</p>}
         {guideTailles.remarque && <p className="text-sm">{guideTailles.remarque}</p>}
-        <ChercheurTaille supermodelId={supermodelId} mesure={guideTailles.mesure} />
+        <ChercheurTaille lignes={guideTailles.lignes} mesure={guideTailles.mesure} />
       </Bloc>
     ),
     accessoires: (

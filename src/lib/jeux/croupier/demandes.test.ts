@@ -45,6 +45,19 @@ describe("demandeExplication", () => {
   });
 });
 
+// Les actions valident les ids avant d'arriver ici ; si une invention quittait le musée, la demande resterait lisible.
+describe("invention inconnue du musée", () => {
+  it.each([
+    ["l'indice nomme le coureur par son identifiant", () => demandeIndice([{ id: "inconnue", probabilite: 1 }], "debutant"), "- inconnue : 100 %"],
+    ["l'explication nomme le gagnant par son identifiant, sans chances", () => demandeExplication("inconnue", cotes), "Gagnant : inconnue.\nChances de tous les coureurs"],
+    ["la salle à visiter est choisie parmi toutes les salles", () => demandeSalle("inconnue"), "Salles du musée : Santé, Climat, Espace, Numérique, Sport, Société."],
+  ])("%s", (_cas, demande, attendu) => {
+    const { message } = demande();
+    expect(message).toContain(attendu);
+    expect(message).not.toContain("Ce que le musée en dit");
+  });
+});
+
 describe("demandeSalle", () => {
   it("donne l'invention gagnante et sa salle du musée", () => {
     const { message } = demandeSalle("fusee-reutilisable");

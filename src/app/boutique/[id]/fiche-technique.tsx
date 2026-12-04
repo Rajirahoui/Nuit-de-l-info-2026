@@ -1,8 +1,9 @@
 // Gabarit « équipement technique » : on compare des caractéristiques, on choisit sa taille
 // d'après la géométrie, et on veut savoir comment l'entretenir à l'atelier.
 import { photoDe, taillesEnVente } from '../../../lib/boutique/disponibilite';
+import { ancreNiveau2, niveau2De } from '../../../lib/boutique/niveau2';
 import { lienDecathlon, prixDe, taillesDe, type ProduitDecathlon } from '../../../lib/boutique/produits';
-import { euros, note, paragraphes } from '../format';
+import { euros, garantie, note, paragraphes, poids } from '../format';
 import { SelonNiveau } from './contexte-niveau';
 import { ChoixTaille, Photo } from './disponibilite';
 
@@ -27,15 +28,25 @@ export function TableauCaracteristiques({ produit }: { produit: ProduitDecathlon
   );
 }
 
+/**
+ * Un bloc de la fiche Decathlon, replié sous son titre. Le titre garde la casse de la source
+ * (« TRANSMISSION SRAM APEX… ») ; c'est le style qui l'affiche en minuscules, pas le texte qui change.
+ */
+function BlocRepliable({ bloc, ouvert = false }: { bloc: Bloc; ouvert?: boolean }) {
+  return (
+    <details open={ouvert} className="rounded border p-3">
+      <summary className="cursor-pointer font-medium lowercase">{bloc.functionalityTitle}</summary>
+      <p className="mt-2 whitespace-pre-line">{bloc.functionalityValue}</p>
+    </details>
+  );
+}
+
 /** Débutant : composants repliés ; expert : dépliés (#100). */
 function Composants({ blocs, ouverts }: { blocs: Bloc[]; ouverts: boolean }) {
   return (
     <>
       {blocs.map((b) => (
-        <details key={b.functionalityTitle} open={ouverts} className="rounded border p-3">
-          <summary className="cursor-pointer font-medium">{b.functionalityTitle.toLowerCase()}</summary>
-          <p className="mt-2 whitespace-pre-line">{b.functionalityValue}</p>
-        </details>
+        <BlocRepliable key={b.functionalityTitle} bloc={b} ouvert={ouverts} />
       ))}
     </>
   );
@@ -49,7 +60,7 @@ const GUIDE_TAILLES = /choisir la taille/i;
 const ATELIER = /entretien|protection|petites choses/i;
 
 export function FicheTechnique({ produit }: { produit: ProduitDecathlon }) {
-  const { min } = prixDe(produit);
+  const prix = prixDe(produit);
   const blocs = produit.functionalities;
   const guideTailles = blocs.filter((b) => GUIDE_TAILLES.test(b.functionalityTitle));
   const geometrie = blocs.filter((b) => GEOMETRIE.test(b.functionalityTitle) && !guideTailles.includes(b));
@@ -57,6 +68,8 @@ export function FicheTechnique({ produit }: { produit: ProduitDecathlon }) {
   const composants = blocs.filter((b) => !geometrie.includes(b) && !atelier.includes(b) && !guideTailles.includes(b));
   const modele = produit.models[0];
   const piecesDetachees = lienDecathlon(modele.sparePartsUrl);
+  // Le tableau des tailles vit dans les blocs du niveau 2 : sans eux, pas de lien vers une ancre absente.
+  const versLeGuide = guideTailles.length > 0 && niveau2De(produit.supermodelId) !== undefined;
 
   return (
     <article className="flex flex-col gap-8" data-gabarit="technique">
@@ -72,13 +85,17 @@ export function FicheTechnique({ produit }: { produit: ProduitDecathlon }) {
           <Photo src={photoDe(modele)} alt={produit.webLabel} />
         </div>
         <dl className="grid grid-cols-2 gap-x-3 gap-y-1 self-start rounded border p-4 text-sm">
-          <dt className="opacity-70">Prix</dt>
-          <dd className="font-semibold">{euros(min)}</dd>
+          {prix !== null && (
+            <>
+              <dt className="opacity-70">Prix</dt>
+              <dd className="font-semibold">{euros(prix)}</dd>
+            </>
+          )}
           <dt className="opacity-70">Poids</dt>
-          <dd>{produit.communicationWeight}</dd>
+          <dd>{poids(produit.communicationWeight)}</dd>
           <dt className="opacity-70">Avis</dt>
           <dd>
-            {note(produit.reviews.notation)} ({produit.reviews.count})
+            {note(produit.reviews.notation)} ({produit.reviews.count.toLocaleString('fr-FR')})
           </dd>
           <dt className="opacity-70">Tailles</dt>
           <dd>{taillesDe(produit).join(', ')}</dd>
@@ -117,13 +134,13 @@ export function FicheTechnique({ produit }: { produit: ProduitDecathlon }) {
         </h2>
         {geometrie.map((b) => (
           <div key={b.functionalityTitle}>
-            <h3 className="font-medium">{b.functionalityTitle.toLowerCase()}</h3>
+            <h3 className="font-medium lowercase">{b.functionalityTitle}</h3>
             <p className="whitespace-pre-line">{b.functionalityValue}</p>
           </div>
         ))}
-        {guideTailles.length > 0 && (
+        {versLeGuide && (
           <p>
-            <a className="underline" href={`#niveau2-${produit.supermodelId}-tailles`}>
+            <a className="underline" href={`#${ancreNiveau2(produit.supermodelId, 'tailles')}`}>
               Guide des tailles Decathlon et taille conseillée
             </a>
           </p>
@@ -142,15 +159,12 @@ export function FicheTechnique({ produit }: { produit: ProduitDecathlon }) {
           ))}
         </ul>
         {atelier.map((b) => (
-          <details key={b.functionalityTitle} className="rounded border p-3">
-            <summary className="cursor-pointer font-medium">{b.functionalityTitle.toLowerCase()}</summary>
-            <p className="mt-2 whitespace-pre-line">{b.functionalityValue}</p>
-          </details>
+          <BlocRepliable key={b.functionalityTitle} bloc={b} />
         ))}
         {paragraphes(produit.storageAdv).map((p) => (
           <p key={p}>{p}</p>
         ))}
-        <p className="whitespace-pre-line">Garantie : {produit.guarantee}</p>
+        <p>Garantie : {garantie(produit.guarantee)}</p>
         <ul className="flex flex-wrap gap-4 text-sm">
           {produit.notice && (
             <li>

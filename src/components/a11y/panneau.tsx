@@ -3,7 +3,7 @@
 // Panneau d'accessibilité (#34) et lien d'évitement, à poser dans la mise en page commune (#15) :
 //   <LienEvitement /> tout en haut du <body>, <PanneauA11y /> dans l'en-tête, et id="contenu" sur <main>.
 // Les choix s'appliquent à toute la page (attributs data-a11y-* sur <html>, styles dans a11y.css).
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import "./a11y.css";
 import { LectureVoix } from "./lecture-voix";
 import {
@@ -77,24 +77,31 @@ export function PanneauA11y() {
   const nomTaille = useId();
   const bouton = useRef<HTMLButtonElement>(null);
   const [ouvert, setOuvert] = useState(false);
-  const brut = useSyncExternalStore(sAbonner, lireBrut, () => null);
-  const prefs = useMemo(() => lirePrefs({ getItem: () => brut, setItem: () => {} }), [brut]);
+  // `undefined` : rendu du serveur, repris tel quel par le navigateur le temps de l'hydratation.
+  const brut = useSyncExternalStore(sAbonner, lireBrut, () => undefined);
+  const prefs = useMemo(() => lirePrefs({ getItem: () => brut ?? null }), [brut]);
 
-  // Applique les choix à toute la page (<html>) dès qu'ils changent.
+  // Applique les choix à toute la page (<html>) dès qu'ils changent. Pendant l'hydratation on n'y touche pas :
+  // le script de <head> (avant-affichage.ts) a déjà posé les attributs, les retirer ferait clignoter la page.
   useEffect(() => {
+    if (brut === undefined) return;
     appliquerA11y(prefs, document.documentElement);
-  }, [prefs]);
+  }, [brut, prefs]);
 
-  const changer = enregistrer;
-
-  function fermerAvecEchap(evenement: KeyboardEvent<HTMLDivElement>) {
-    if (evenement.key !== "Escape") return;
-    setOuvert(false);
-    bouton.current?.focus();
-  }
+  // Échap ferme le panneau où que soit le focus (bouton compris) et rend le focus au bouton.
+  useEffect(() => {
+    if (!ouvert) return;
+    function fermerAvecEchap(evenement: KeyboardEvent) {
+      if (evenement.key !== "Escape") return;
+      setOuvert(false);
+      bouton.current?.focus();
+    }
+    document.addEventListener("keydown", fermerAvecEchap);
+    return () => document.removeEventListener("keydown", fermerAvecEchap);
+  }, [ouvert]);
 
   return (
-    <div className="relative">
+    <div className="relative ml-auto">
       <button
         ref={bouton}
         type="button"
@@ -108,8 +115,7 @@ export function PanneauA11y() {
       <div
         id={idPanneau}
         hidden={!ouvert}
-        onKeyDown={fermerAvecEchap}
-        className="absolute right-0 z-50 mt-2 flex w-72 flex-col gap-4 rounded border bg-background p-4 text-foreground"
+        className="absolute right-0 z-50 mt-2 flex w-72 max-w-[calc(100vw-3rem)] flex-col gap-4 rounded border bg-background p-4 text-foreground"
       >
         <fieldset className="flex flex-col gap-1">
           <legend className="font-semibold">Taille du texte</legend>
@@ -120,7 +126,7 @@ export function PanneauA11y() {
                 name={nomTaille}
                 value={t.valeur}
                 checked={prefs.taille === t.valeur}
-                onChange={() => changer({ ...prefs, taille: t.valeur })}
+                onChange={() => enregistrer({ ...prefs, taille: t.valeur })}
               />
               {t.libelle}
             </label>
@@ -130,7 +136,7 @@ export function PanneauA11y() {
         <div className="flex flex-col gap-1">
           {MODES.map((m) => (
             <label key={m.cle} className="flex items-center gap-2">
-              <input type="checkbox" checked={prefs[m.cle]} onChange={(e) => changer({ ...prefs, [m.cle]: e.target.checked })} />
+              <input type="checkbox" checked={prefs[m.cle]} onChange={(e) => enregistrer({ ...prefs, [m.cle]: e.target.checked })} />
               {m.libelle}
             </label>
           ))}
@@ -138,7 +144,7 @@ export function PanneauA11y() {
 
         <LectureVoix />
 
-        <button type="button" onClick={() => changer(PREFS_PAR_DEFAUT)} className="self-start rounded border px-3 py-1">
+        <button type="button" onClick={() => enregistrer(PREFS_PAR_DEFAUT)} className="self-start rounded border px-3 py-1">
           Réinitialiser
         </button>
       </div>

@@ -5,8 +5,14 @@ import { baseDeTest, clientServeur } from '../../supabase/base-de-test';
 import type { Base } from '../collection';
 
 const JOUEUR = 'aaaaaaaa-0000-4000-8000-000000000001';
-const session = vi.hoisted(() => ({ joueur: null as string | null, base: undefined as unknown }));
-vi.mock('../../supabase/serveur', () => ({ joueurConnecte: async () => session.joueur, clientServeur: () => session.base }));
+const session = vi.hoisted(() => ({ joueur: null as string | null, base: undefined as unknown, comptesEnPanne: false }));
+vi.mock('../../supabase/serveur', () => ({
+  joueurConnecte: async () => {
+    if (session.comptesEnPanne) throw new Error('supabase injoignable');
+    return session.joueur;
+  },
+  clientServeur: () => session.base,
+}));
 
 import { acheterCarteSport } from './actions';
 import { carteSportDe } from './carte-sport';
@@ -17,6 +23,7 @@ beforeEach(async () => {
   await db.query('insert into auth.users values ($1, null)', [JOUEUR]);
   session.base = clientServeur(db) satisfies Base;
   session.joueur = JOUEUR;
+  session.comptesEnPanne = false;
 });
 const cartes = async () => (await db.query<{ invention_id: string }>('select invention_id from collection')).rows.map((c) => c.invention_id);
 
@@ -40,6 +47,13 @@ it('sans assez de coins, annonce le prix et ne donne rien', async () => {
 it('sans compte, propose de se connecter', async () => {
   session.joueur = null;
   expect((await acheterCarteSport(CHAUSSETTES)).lien?.href).toBe('/compte');
+});
+
+it('reste clair quand les comptes sont en panne : une phrase, pas une erreur, et aucun coin débité', async () => {
+  session.comptesEnPanne = true;
+  expect(await acheterCarteSport(CHAUSSETTES)).toEqual({ message: 'L’achat n’a pas marché. Aucun coin n’a été débité.' });
+  expect(await cartes()).toEqual([]);
+  expect((await db.query<{ solde: number }>('select solde from coins')).rows[0].solde).toBe(100);
 });
 
 it('refuse un produit inconnu et reste clair en cas de panne', async () => {

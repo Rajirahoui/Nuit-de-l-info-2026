@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { gabaritDe, listerProduits, prixDe } from '../../lib/boutique/produits';
-import { euros, note } from './format';
+import { aPartirDe, note } from './format';
 
 export const metadata: Metadata = { title: 'Boutique du musée' };
 
@@ -21,9 +21,7 @@ export default function Boutique() {
                 {p.webLabel}
               </Link>
             </h2>
-            <p>
-              À partir de {euros(prixDe(p).min)} · {note(p.reviews.notation)}
-            </p>
+            <p>{[aPartirDe(prixDe(p)), note(p.reviews.notation)].filter(Boolean).join(' · ')}</p>
           </li>
         ))}
       </ul>

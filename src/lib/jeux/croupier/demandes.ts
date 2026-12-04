@@ -1,8 +1,9 @@
 // Ce que le croupier demande à Claude : notre consigne fixe + les vrais chiffres de la course.
-// Aucun texte de visiteur ici : tout vient du serveur (cotes de preparerCourse, gagnant de courir).
+// Aucun texte de visiteur ici : les cotes sont recalculées sur le serveur ; le navigateur ne donne que des ids (coureurs, gagnant).
 import type { DemandeIA } from "../../ia/claude";
 import { listerSalles, trouverInvention } from "../../donnees/inventions";
 import type { Cote } from "../course/course";
+import { inventionEtSalle, pourcent, titreEtAnnee, trierCotes } from "./commun";
 import type { Niveau } from "./repli";
 
 export const CONSIGNE_CROUPIER = `Tu es le croupier du casino des inventions, dans le Musée des réussites de l'Humanité (2006 à 2046).
@@ -11,15 +12,13 @@ Réponds en français, avec des mots simples, en 60 mots au plus, en texte simpl
 Appuie-toi seulement sur les chiffres fournis, n'en invente pas, et ne promets jamais à un joueur qu'il va gagner.
 Ton : chaleureux et un peu théâtral, comme un vrai croupier.`;
 
-const pourcent = (p: number) => `${Math.round(p * 100)} %`;
-
 function ligneCoureur(cote: Cote): string {
   const invention = trouverInvention(cote.id);
-  const nom = invention ? `${invention.titre} (${invention.annee})` : cote.id;
+  const nom = invention ? titreEtAnnee(invention) : cote.id;
   return `- ${nom} : ${pourcent(cote.probabilite)}`;
 }
 
-const lignes = (cotes: Cote[]) => [...cotes].sort((a, b) => b.probabilite - a.probabilite).map(ligneCoureur).join("\n");
+const lignes = (cotes: Cote[]) => trierCotes(cotes).map(ligneCoureur).join("\n");
 
 const POUR_LE_NIVEAU: Record<Niveau, string> = {
   debutant:
@@ -38,7 +37,7 @@ export function demandeIndice(cotes: Cote[], niveau: Niveau): DemandeIA {
 export function demandeExplication(gagnant: string, cotes: Cote[]): DemandeIA {
   const invention = trouverInvention(gagnant);
   const cote = cotes.find((c) => c.id === gagnant);
-  const nom = invention ? `${invention.titre} (${invention.annee})` : gagnant;
+  const nom = invention ? titreEtAnnee(invention) : gagnant;
   const chances = cote ? `, ${pourcent(cote.probabilite)} de chances` : "";
   return {
     consigne: CONSIGNE_CROUPIER,
@@ -51,8 +50,7 @@ export function demandeExplication(gagnant: string, cotes: Cote[]): DemandeIA {
 }
 
 export function demandeSalle(gagnant: string): DemandeIA {
-  const invention = trouverInvention(gagnant);
-  const salle = invention && listerSalles().find((s) => s.id === invention.salle);
+  const { invention, salle } = inventionEtSalle(gagnant);
   return {
     consigne: CONSIGNE_CROUPIER,
     message:

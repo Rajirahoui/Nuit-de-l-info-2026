@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { titreDefis } from "../lib/donnees/defis";
 import { PanneauA11y } from "./a11y/panneau";
 import { Menu, Navigation } from "./navigation";
 
@@ -28,7 +29,7 @@ export function Pied() {
         <p>Musée des réussites de l&apos;Humanité · Nuit de l&apos;Info 2026, EPSI Lille</p>
         <p>
           <Link className="underline" href="/defis">
-            Nos 5 défis
+            {titreDefis()}
           </Link>{" "}
           · Un musée ouvert à toutes et tous. Aucun argent réel au casino.
         </p>

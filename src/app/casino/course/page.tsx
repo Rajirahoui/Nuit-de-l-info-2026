@@ -3,10 +3,11 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { chercher, trouverInvention } from "../../../lib/donnees/inventions";
 import { cotes, coureursDe } from "../../../lib/jeux/course/course";
+import { hasard } from "../../../lib/jeux/hasard";
 import { clientVisiteur, joueurConnecte } from "../../../lib/supabase/serveur";
-import { trierCartes } from "../collection/cartes";
-import { Course, type CarteMisable, type CoureurAffiche } from "./course";
-import { choisirCoureurs } from "./etat";
+import { cartesMisables, COLLECTION_INDISPONIBLE } from "../collection/cartes";
+import { Course, type CoureurAffiche } from "./course";
+import { choisirCoureurs } from "./coureurs";
 
 export const metadata: Metadata = { title: "Course d'inventions" };
 
@@ -29,7 +30,7 @@ export default function PageCourse() {
 // Les coureurs sont tirés à chaque requête : on attend la requête avant de lire le hasard (Cache Components).
 export async function Piste() {
   await connection();
-  const ids = choisirCoureurs(Math.random);
+  const ids = choisirCoureurs(hasard);
   const probabilites = new Map(cotes(coureursDe(ids)).map((c) => [c.id, c.probabilite]));
   const coureurs: CoureurAffiche[] = ids.map((id) => {
     const { titre, annee, grade, salle } = trouverInvention(id)!;
@@ -39,12 +40,11 @@ export async function Piste() {
   const titres = Object.fromEntries(chercher({}).map((i) => [i.id, i.titre]));
 
   // Sans compte : l'écran dit lui-même, une seule fois, qu'il faut se connecter pour miser (#96).
-  if (!(await joueurConnecte())) return <Course coureurs={coureurs} cartes={[]} titres={titres} connecte={false} />;
+  // La clé change avec la course : l'écran repart de zéro (résultat, mise) au lieu de garder l'ancien sur de nouveaux coureurs.
+  const cle = ids.join("|");
+  if (!(await joueurConnecte())) return <Course key={cle} coureurs={coureurs} cartes={[]} titres={titres} connecte={false} />;
 
   const { data } = await (await clientVisiteur()).from("collection").select("invention_id, quantite");
-  // Une Mythique est le plafond : la miser ne peut rien rapporter.
-  const cartes: CarteMisable[] = trierCartes(data ?? [])
-    .filter((c) => c.grade !== "Mythique")
-    .map(({ id, titre, grade, quantite }) => ({ id, titre, grade, quantite }));
-  return <Course coureurs={coureurs} cartes={cartes} titres={titres} />;
+  if (!data) return <p role="alert">{COLLECTION_INDISPONIBLE}</p>;
+  return <Course key={cle} coureurs={coureurs} cartes={cartesMisables(data)} titres={titres} />;
 }

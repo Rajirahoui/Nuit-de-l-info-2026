@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { compter } from '../../lib/donnees/accord';
 import { inventionsDeSalle, listerSalles } from '../../lib/donnees/inventions';
 
 export const metadata: Metadata = { title: 'Les salles du musée' };
@@ -17,7 +18,7 @@ export default function Salles() {
               </Link>
             </h2>
             <p>{s.accroche}</p>
-            <p className="text-sm">{inventionsDeSalle(s.id).length} inventions</p>
+            <p className="text-sm">{compter(inventionsDeSalle(s.id).length, 'invention')}</p>
           </li>
         ))}
       </ul>

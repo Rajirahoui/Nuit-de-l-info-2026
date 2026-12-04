@@ -92,6 +92,15 @@ describe("depotSupabase, sur la base de test", () => {
     expect(rows[0].invention_ids).toEqual(["accord-de-paris", "fusion-reseau"]);
   });
 
+  it("refuse une réponse sans ligne ni erreur, plutôt que de renvoyer un identifiant vide", async () => {
+    const baseMuette: BaseTables = {
+      from: () => ({ insert: () => ({ select: () => ({ single: async () => ({ data: null, error: null }) }) }) }),
+    };
+    await expect(
+      depotSupabase(baseMuette).ajouterVisite({ theme: "climat", duree_minutes: 10, public_vise: "tous", invention_ids: ["claude"] }),
+    ).rejects.toThrow("enregistrement_impossible");
+  });
+
   it("remonte l'erreur de la base (contrainte non respectée)", async () => {
     await expect(
       depotSupabase(baseSur(db)).ajouterVisite({ theme: "x", duree_minutes: 10, public_vise: "tous", invention_ids: ["claude"] }),

@@ -6,7 +6,7 @@
 import { headers } from "next/headers";
 import { demanderAClaude, type DemandeIA } from "../../ia/claude";
 import { identifierVisiteur, limiteurIA } from "../../ia/quota";
-import { preparerCourse } from "../course/actions";
+import { cotes as cotesDe, coureursDe } from "../course/course";
 import { demandeExplication, demandeIndice, demandeSalle } from "./demandes";
 import { explicationDeRepli, indiceDeRepli, salleDeRepli, type Niveau } from "./repli";
 
@@ -25,7 +25,7 @@ async function parler(demande: DemandeIA, repli: string): Promise<ReponseCroupie
 /** Indice avant la mise, adapté au niveau du joueur. */
 export async function indiceDuCroupier(ids: string[], niveau: Niveau): Promise<ReponseCroupier> {
   if (!NIVEAUX.includes(niveau)) throw new Error("Niveau inconnu");
-  const cotes = await preparerCourse(ids);
+  const cotes = cotesDe(coureursDe(ids));
   return parler(demandeIndice(cotes, niveau), indiceDeRepli(cotes, niveau));
 }
 
@@ -35,7 +35,7 @@ export async function commentaireDuCroupier(
   gagnant: string,
 ): Promise<{ explication: ReponseCroupier; salle: ReponseCroupier }> {
   if (!ids.includes(gagnant)) throw new Error("Le gagnant doit être un coureur de la course");
-  const cotes = await preparerCourse(ids);
+  const cotes = cotesDe(coureursDe(ids));
   const [explication, salle] = await Promise.all([
     parler(demandeExplication(gagnant, cotes), explicationDeRepli(gagnant, cotes)),
     parler(demandeSalle(gagnant), salleDeRepli(gagnant)),

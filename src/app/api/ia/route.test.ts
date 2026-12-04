@@ -25,7 +25,7 @@ vi.mock("../../../lib/ia/quota", async (importOriginal) => ({
   },
 }));
 
-import { messagePourLeVisiteur, REGLE_TEXTE_VISITEUR } from "../../../lib/ia/claude";
+import { MAX_TEXTE_VISITEUR, messagePourLeVisiteur, REGLE_TEXTE_VISITEUR } from "../../../lib/ia/claude";
 import { CONSIGNE_GUIDE, POST } from "./route";
 
 function requete(corps: unknown, entetes: Record<string, string> = { "x-forwarded-for": "203.0.113.7" }) {
@@ -76,6 +76,78 @@ describe("POST /api/ia", () => {
       expect(reponse.status).toBe(400);
       expect((await reponse.json()).erreur).toBeTruthy();
     }
+    expect(ia.demandes).toHaveLength(0);
+  });
+
+  it("refuse un corps qui n'est pas déclaré en JSON : une page d'un autre site ne peut pas faire appeler l'IA", async () => {
+    // Ce qu'un formulaire ou un fetch « no-cors » d'un autre site peut envoyer sans accord préalable du musée.
+    for (const type of ["text/plain;charset=UTF-8", "application/x-www-form-urlencoded", "multipart/form-data; boundary=x", ""]) {
+      const reponse = await POST(
+        new Request("http://localhost/api/ia", { method: "POST", headers: { "content-type": type }, body: '{"question":"Bonjour"}' }),
+      );
+      expect(reponse.status).toBe(415);
+      expect((await reponse.json()).erreur).toMatch(/JSON/);
+    }
+    expect(ia.visiteurs).toHaveLength(0);
+    expect(ia.demandes).toHaveLength(0);
+  });
+
+  it("accepte le JSON quelle que soit la casse du type et avec son encodage", async () => {
+    const reponse = await POST(requete({ question: "Bonjour" }, { "content-type": "Application/JSON; charset=utf-8" }));
+    expect(reponse.status).toBe(200);
+  });
+
+  it("refuse un corps annoncé trop gros, sans le lire", async () => {
+    const reponse = await POST(requete({ question: "Bonjour" }, { "content-length": "10001" }));
+
+    expect(reponse.status).toBe(413);
+    expect(await reponse.json()).toEqual({ erreur: messagePourLeVisiteur("trop-long") });
+    expect(ia.visiteurs).toHaveLength(0);
+    expect(ia.demandes).toHaveLength(0);
+  });
+
+  it("refuse un corps trop gros même quand sa taille n'est pas annoncée", async () => {
+    const reponse = await POST(requete({ question: "Bonjour", remplissage: "x".repeat(10_001) }));
+
+    expect(reponse.status).toBe(413);
+    expect(await reponse.json()).toEqual({ erreur: messagePourLeVisiteur("trop-long") });
+    expect(ia.demandes).toHaveLength(0);
+  });
+
+  it("lit une question avec des accents coupés entre deux morceaux du corps", async () => {
+    const octets = new TextEncoder().encode(JSON.stringify({ question: "Où est la salle Santé ?" }));
+    const coupure = octets.indexOf(0xc3) + 1; // au milieu du « ù » (2 octets en UTF-8)
+    const corps = new ReadableStream<Uint8Array>({
+      start(flux) {
+        flux.enqueue(octets.slice(0, coupure));
+        flux.enqueue(octets.slice(coupure));
+        flux.close();
+      },
+    });
+    const reponse = await POST(
+      new Request("http://localhost/api/ia", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: corps,
+        duplex: "half",
+      } as RequestInit),
+    );
+
+    expect(reponse.status).toBe(200);
+    expect(ia.demandes[0]).toMatchObject({ texteVisiteur: "Où est la salle Santé ?" });
+  });
+
+  it("refuse une requête sans corps", async () => {
+    const reponse = await POST(new Request("http://localhost/api/ia", { method: "POST", headers: { "content-type": "application/json" } }));
+    expect(reponse.status).toBe(400);
+  });
+
+  it("refuse une question trop longue sans appeler Claude ni entamer le quota du visiteur", async () => {
+    const reponse = await POST(requete({ question: "a".repeat(MAX_TEXTE_VISITEUR + 1) }));
+
+    expect(reponse.status).toBe(400);
+    expect(await reponse.json()).toEqual({ erreur: messagePourLeVisiteur("trop-long") });
+    expect(ia.visiteurs).toHaveLength(0);
     expect(ia.demandes).toHaveLength(0);
   });
 

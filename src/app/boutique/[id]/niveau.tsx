@@ -21,12 +21,16 @@ export function TexteSelonNiveau({ id }: { id: string }) {
   const [enAttente, demarrer] = useTransition();
 
   function choisir(choix: Niveau) {
+    // Les boutons restent atteignables pendant la réécriture (aria-disabled) : un second clic ne relance rien.
+    if (enAttente) return;
     setNiveau(choix);
     demarrer(async () => {
       try {
         setTexte((await texteSelonNiveau(id, choix)).texte);
         setErreur('');
       } catch {
+        // Le texte affiché était celui de l'autre niveau : on ne le laisse pas sous le niveau choisi.
+        setTexte('');
         setErreur('Impossible d’adapter la fiche pour le moment.');
       }
     });
@@ -44,8 +48,8 @@ export function TexteSelonNiveau({ id }: { id: string }) {
             type="button"
             aria-pressed={niveau === c.niveau}
             onClick={() => choisir(c.niveau)}
-            disabled={enAttente}
-            className="rounded border px-3 py-1 aria-pressed:font-semibold disabled:opacity-50"
+            aria-disabled={enAttente}
+            className="rounded border px-3 py-1 aria-pressed:font-semibold aria-disabled:opacity-50"
           >
             {c.libelle}
           </button>

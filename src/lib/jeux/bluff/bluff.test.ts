@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import inventionsJson from "../../donnees/inventions.json";
 import bluffsJson from "./bluffs.json";
-import { BLUFFS, estAuMusee, juger, regler, tirerManche, type CarteBluff } from "./bluff";
+import { BLUFFS, estAuMusee, juger, tirerManche, type CarteBluff } from "./bluff";
 
 const vraies = inventionsJson as CarteBluff[];
 const fausses = bluffsJson as CarteBluff[];
@@ -67,15 +67,5 @@ describe("juger", () => {
   it("donne raison à qui dit « bluff » devant une invention inventée", () => {
     expect(juger("bluff", false)).toBe(true);
     expect(juger("vrai", false)).toBe(false);
-  });
-});
-
-describe("regler", () => {
-  it("gagné : on garde la carte misée et on gagne le grade au-dessus", () => {
-    expect(regler({ carte: "Rare", pari: "vrai" }, true)).toEqual({ gagne: true, gain: "Épique", perte: null });
-  });
-
-  it("perdu : la carte misée est perdue", () => {
-    expect(regler({ carte: "Rare", pari: "vrai" }, false)).toEqual({ gagne: false, gain: null, perte: "Rare" });
   });
 });

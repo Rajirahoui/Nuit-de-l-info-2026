@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { chercher } from "./inventions";
 import photos from "./photos.json";
 
-type Photo = { fichier: string; auteur: string; licence: string; source: string };
+type Photo = { fichier: string; largeur: number; hauteur: number; auteur: string; licence: string; source: string };
 const PHOTOS = photos as Record<string, Photo>;
 
 // « Public Domain » : la forme déjà utilisée par les 11 photos du socle (#15).
@@ -51,6 +51,12 @@ describe("photos des inventions (#82)", () => {
       expect(octets.readUInt16BE(0), id).toBe(0xffd8);
       const { largeur, hauteur } = dimensionsJpeg(octets);
       expect(Math.max(largeur, hauteur), id).toBeLessThanOrEqual(1600);
+    }
+  });
+
+  it("donne la largeur et la hauteur réelles de chaque fichier (la page réserve la place de l'image)", () => {
+    for (const [id, p] of Object.entries(PHOTOS)) {
+      expect({ largeur: p.largeur, hauteur: p.hauteur }, id).toEqual(dimensionsJpeg(readFileSync(chemin(p.fichier))));
     }
   });
 });

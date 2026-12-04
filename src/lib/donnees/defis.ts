@@ -22,6 +22,11 @@ export function listerDefis(): Defi[] {
   return DEFIS;
 }
 
+/** « Nos 5 défis » : le titre de la rubrique, compté dans les données (pied de page, liste, fil d'Ariane). */
+export function titreDefis(): string {
+  return `Nos ${DEFIS.length} défis`;
+}
+
 export function trouverDefi(id: string): Defi | undefined {
   return DEFIS.find((d) => d.id === id);
 }

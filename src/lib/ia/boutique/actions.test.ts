@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { CHAUSSETTES, VELO, trouverProduit } from "../../boutique/produits";
-import { avisTries, ficheDe, texteSelonNiveau } from "./actions";
+import { avisTries, texteSelonNiveau } from "./actions";
+import { ficheDe } from "./boutique";
 
 describe("ficheDe", () => {
-  it("assemble la fiche à réécrire à partir des textes Decathlon du produit", async () => {
-    const fiche = await ficheDe(trouverProduit(VELO)!);
+  it("assemble la fiche à réécrire à partir des textes Decathlon du produit", () => {
+    const fiche = ficheDe(trouverProduit(VELO)!);
     expect(fiche.nom).toMatch(/Vélo gravel/);
     expect(fiche.texte).toMatch(/gravel/i);
     expect(fiche.texte).toMatch(/SRAM APEX/);

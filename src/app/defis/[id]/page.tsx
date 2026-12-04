@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { listerDefis, trouverDefi } from "../../../lib/donnees/defis";
+import { FilAriane } from "../../../components/a11y/fil-ariane";
+import { listerDefis, titreDefis, trouverDefi } from "../../../lib/donnees/defis";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -22,11 +23,7 @@ export default async function PageDefi({ params }: Props) {
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-12">
-      <nav aria-label="Fil d'Ariane" className="text-sm">
-        <Link href="/defis" className="underline">
-          Nos 5 défis
-        </Link>
-      </nav>
+      <FilAriane etapes={[{ href: "/defis", libelle: titreDefis() }]} />
       <article className="flex flex-col gap-4 rounded border p-6">
         <h1 className="text-3xl font-semibold tracking-tight">{defi.nom}</h1>
         <p className="text-sm opacity-80">Défi proposé par {defi.partenaire}</p>

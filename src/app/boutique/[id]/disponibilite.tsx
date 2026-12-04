@@ -12,7 +12,9 @@ export function Photo({ src, alt }: { src: string; alt: string }) {
 
 /** Le stock et le délai de la taille choisie. */
 export function ChoixTaille({ tailles }: { tailles: TailleEnVente[] }) {
-  const [taille, setTaille] = useState(tailles[0].taille);
+  const [taille, setTaille] = useState(tailles[0]?.taille);
+  // Un modèle sans aucune taille au catalogue : rien à choisir, rien à annoncer.
+  if (tailles.length === 0) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -31,6 +33,11 @@ export function ChoixTaille({ tailles }: { tailles: TailleEnVente[] }) {
   );
 }
 
+/** « 3,99 €, soit 1,33 € la paire » ; le seul prix pour un article vendu à l'unité. */
+function prixDuLot(lot: Lot): string {
+  return lot.paires > 1 ? `${euros(lot.prix)}, soit ${euros(lot.prixParPaire)} la paire` : euros(lot.prix);
+}
+
 /** Les lots d'un produit simple : le lot choisi change la photo et le stock, un lot épuisé est grisé. */
 export function ChoixLot({ lots }: { lots: Lot[] }) {
   const [id, setId] = useState((lots.find((l) => !l.epuise) ?? lots[0]).id);
@@ -43,7 +50,7 @@ export function ChoixLot({ lots }: { lots: Lot[] }) {
         {lots.map((lot) => (
           <label key={lot.id} className={`flex items-center gap-3 rounded border p-3 ${lot.epuise ? 'opacity-60' : 'cursor-pointer'}`}>
             <input type="radio" name="lot" checked={lot.id === id} disabled={lot.epuise} onChange={() => setId(lot.id)} />
-            <span className="flex gap-1" aria-hidden="true">
+            <span className="flex gap-1" aria-hidden="true" data-decoratif>
               {lot.couleurs.map((c) => (
                 <span key={c} className="inline-block h-6 w-6 rounded-full border" style={{ background: c }} />
               ))}
@@ -51,7 +58,7 @@ export function ChoixLot({ lots }: { lots: Lot[] }) {
             <span className="flex flex-col">
               <span>{lot.nom}</span>
               <span className="text-sm">
-                {lot.epuise ? <strong>Épuisé</strong> : `${euros(lot.prix)}, soit ${euros(lot.prixParPaire)} la paire`}
+                {lot.epuise ? <strong>Épuisé</strong> : prixDuLot(lot)}
               </span>
             </span>
           </label>

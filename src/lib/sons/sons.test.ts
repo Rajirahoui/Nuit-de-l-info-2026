@@ -1,16 +1,18 @@
-import { describe, expect, it } from "vitest";
-import { basculerSon, jouer, sonActive, type Stockage } from "./sons";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { abonnerAuSon, basculerSon, basculerSonDuNavigateur, jouer, sonActive, sonDuNavigateur, type Stockage } from "./sons";
 
 const stockage = (): Stockage => {
   const m = new Map<string, string>();
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) };
 };
 
-/** Un faux AudioContext qui compte les notes jouées. */
-const faux = () => {
+/** Un faux AudioContext qui compte les notes jouées. `resume` : pour simuler un contexte en pause. */
+const faux = (resume?: () => Promise<void>) => {
   const notes: number[] = [];
   const param = { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} };
   const ctx = {
+    state: resume ? "suspended" : "running",
+    resume,
     currentTime: 0,
     destination: {},
     createOscillator: () => ({
@@ -66,5 +68,91 @@ describe("jouer", () => {
         throw new Error("pas d'AudioContext");
       }),
     ).not.toThrow();
+  });
+
+  it("ne plante pas si le stockage est bloqué (cookies refusés), et ne joue rien", () => {
+    const { notes, creer } = faux();
+    const bloque: Stockage = {
+      getItem: () => {
+        throw new DOMException("Access is denied for this document.", "SecurityError");
+      },
+      setItem: () => {},
+    };
+    expect(() => jouer("jeton", bloque, creer)).not.toThrow();
+    expect(notes).toEqual([]);
+  });
+
+  it.each([
+    ["qui reprend", () => Promise.resolve()],
+    ["que le navigateur refuse de relancer", () => Promise.reject(new Error("pas de geste du joueur"))],
+  ])("relance un contexte en pause %s, sans planter", async (_cas, reprise) => {
+    const s = stockage();
+    basculerSon(s);
+    const resume = vi.fn(reprise);
+    const { notes, creer } = faux(resume);
+    expect(() => jouer("jeton", s, creer)).not.toThrow();
+    await Promise.resolve();
+    expect(resume).toHaveBeenCalledTimes(1);
+    expect(notes.length).toBeGreaterThan(0);
+  });
+});
+
+describe("réglage du son dans le navigateur (bouton « Son » du casino)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("est coupé par défaut, se bascule, et prévient ceux qui l'affichent", () => {
+    vi.stubGlobal("localStorage", stockage());
+    const prevenu = vi.fn();
+    const desabonner = abonnerAuSon(prevenu);
+    expect(sonDuNavigateur()).toBe(false);
+
+    expect(basculerSonDuNavigateur()).toBe(true);
+    expect(sonDuNavigateur()).toBe(true);
+    expect(prevenu).toHaveBeenCalledTimes(1);
+
+    desabonner();
+    expect(basculerSonDuNavigateur()).toBe(false);
+    expect(sonDuNavigateur()).toBe(false);
+    expect(prevenu).toHaveBeenCalledTimes(1);
+  });
+
+  it("stockage bloqué (cookies refusés) : le son reste coupé, sans planter ni prévenir personne", () => {
+    vi.stubGlobal("localStorage", undefined);
+    const prevenu = vi.fn();
+    const desabonner = abonnerAuSon(prevenu);
+    expect(sonDuNavigateur()).toBe(false);
+    expect(basculerSonDuNavigateur()).toBe(false);
+    expect(prevenu).not.toHaveBeenCalled();
+    desabonner();
+  });
+});
+
+describe("jouer, sans rien préciser", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("lit le localStorage du navigateur et garde un seul AudioContext pour tous les sons", () => {
+    const s = stockage();
+    basculerSon(s);
+    const partage = faux();
+    const creations = vi.fn();
+    vi.stubGlobal("localStorage", s);
+    vi.stubGlobal(
+      "AudioContext",
+      class {
+        constructor() {
+          creations();
+          return partage.creer();
+        }
+      },
+    );
+    jouer("jeton");
+    jouer("carte");
+    expect(creations).toHaveBeenCalledTimes(1);
+    expect(partage.notes).toHaveLength(4); // 2 notes par son
+  });
+
+  it("ne plante pas quand le navigateur n'a ni stockage ni son", () => {
+    vi.stubGlobal("localStorage", undefined);
+    expect(() => jouer("jeton")).not.toThrow();
   });
 });

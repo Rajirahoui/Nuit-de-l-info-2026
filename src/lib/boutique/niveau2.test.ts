@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { CHAUSSETTES, conseilsTerrain, niveau2De, ordreDesBlocs, tailleConseillee, terrainsDe, VELO, volet2046De } from "./niveau2";
+import { ancreNiveau2, CHAUSSETTES, conseilsTerrain, guideDuVelo, niveau2De, ordreDesBlocs, piecesDetacheesDe, tailleConseillee, terrainsDe, VELO, volet2046De } from "./niveau2";
+import { DECATHLON, trouverProduit } from "./produits";
 
 describe("niveau2De", () => {
   it("connaît les 2 produits du défi par leur numéro Decathlon", () => {
-    expect(niveau2De(CHAUSSETTES)?.nom).toBe("Chaussettes de sport hautes RS 100");
-    expect(niveau2De(VELO)?.nom).toBe("Vélo gravel GRVL AF, SRAM Apex 1x12v");
+    expect(niveau2De(CHAUSSETTES)?.guideTailles.mesure).toBe("Votre pointure");
+    expect(niveau2De(VELO)?.guideTailles.mesure).toBe("Votre taille en cm");
     expect(niveau2De("000000")).toBeUndefined();
   });
 
@@ -15,6 +16,27 @@ describe("niveau2De", () => {
       "https://www.decathlon.fr/p-a/velo-gravel-sram-apex-1x12v-grvl-af-beige/_/N-0?mc=8766974",
     );
     expect(niveau2De(CHAUSSETTES)!.secondeVie.entretien).toContain("programme délicat");
+  });
+
+  it("prend le lien des pièces détachées dans la fiche Decathlon du produit, pas dans une adresse recopiée", () => {
+    for (const id of [CHAUSSETTES, VELO]) {
+      const fiche = trouverProduit(id)!;
+      expect(niveau2De(id)!.secondeVie.piecesDetachees).toBe(DECATHLON + fiche.models[0].sparePartsUrl);
+    }
+    expect(niveau2De(CHAUSSETTES)!.secondeVie.piecesDetachees).toBe(
+      "https://www.decathlon.fr/p-a/chaussettes-de-sport-hautes-rs-100/_/N-0?mc=962376",
+    );
+  });
+
+  it("renvoie vers l'accueil de Decathlon quand la fiche manque ou ne donne pas de lien", () => {
+    const velo = trouverProduit(VELO)!;
+    expect(piecesDetacheesDe(undefined)).toBe("https://www.decathlon.fr/");
+    expect(piecesDetacheesDe({ ...velo, models: [] })).toBe("https://www.decathlon.fr/");
+    expect(piecesDetacheesDe({ ...velo, models: [{ ...velo.models[0], sparePartsUrl: null }] })).toBe("https://www.decathlon.fr/");
+  });
+
+  it("nomme l'ancre d'un bloc d'après le produit, pour que la fiche y renvoie", () => {
+    expect(ancreNiveau2(VELO, "tailles")).toBe("niveau2-342976-tailles");
   });
 
   it("met chaque produit en situation, avec ses limites d'usage", () => {
@@ -32,7 +54,6 @@ describe("niveau2De", () => {
 
   it("reprend le guide des tailles du vélo dans le JSON Decathlon, avec son conseil", () => {
     const guide = niveau2De(VELO)!.guideTailles;
-    expect(guide.indicatif).toBe(false);
     expect(guide.lignes.map((l) => `${l.taille} ${l.min}-${l.max}`)).toEqual([
       "XS 154-165",
       "S 165-173",
@@ -82,6 +103,34 @@ describe("tailleConseillee", () => {
   it("ne répond rien pour un produit inconnu ou une mesure absurde", () => {
     expect(tailleConseillee("000000", 40)).toBeUndefined();
     expect(tailleConseillee(VELO, Number.NaN)).toBeUndefined();
+  });
+
+  it("donne la taille du dessus pour une demi-pointure entre deux tailles de chaussettes", () => {
+    expect(tailleConseillee(CHAUSSETTES, 38.5)).toBe("39/42");
+    expect(tailleConseillee(CHAUSSETTES, 42.5)).toBe("43/46");
+    expect(tailleConseillee(CHAUSSETTES, 46.5)).toBeUndefined();
+  });
+});
+
+describe("guideDuVelo", () => {
+  const velo = trouverProduit(VELO)!;
+
+  it("signale chaque taille en vente que le guide Decathlon ne couvre pas", () => {
+    expect(guideDuVelo(velo).remarque).toMatch(/^La taille XXL est en vente/);
+  });
+
+  it("ne fait aucune remarque quand toutes les tailles en vente ont un repère", () => {
+    const sansXxl = { ...velo, models: velo.models.map((m) => ({ ...m, skus: m.skus.filter((s) => s.size !== "XXL") })) };
+    const guide = guideDuVelo(sansXxl);
+    expect(guide.lignes).toHaveLength(5);
+    expect(guide.conseil).toMatch(/plus petite/);
+    expect(guide.remarque).toBeUndefined();
+  });
+
+  it("donne un guide vide, en centimètres, quand la fiche manque ou n'a pas de guide des tailles", () => {
+    const vide = { mesure: "Votre taille en cm", unite: "cm", lignes: [] };
+    expect(guideDuVelo(undefined)).toEqual(vide);
+    expect(guideDuVelo({ ...velo, functionalities: [] })).toEqual(vide);
   });
 });
 

@@ -38,6 +38,13 @@ describe("page d'un défi", () => {
   it("a le nom du défi en titre d'onglet", async () => {
     expect((await generateMetadata({ params: Promise.resolve({ id: "tps" }) })).title).toBe("Développez façon TPS");
   });
+
+  it("décrit l'onglet par l'objectif du défi, et dit « introuvable » pour un défi inconnu", async () => {
+    const connu = await generateMetadata({ params: Promise.resolve({ id: "tps" }) });
+    expect(connu.description).toMatch(/^Produire du logiciel comme une usine Toyota/);
+    const inconnu = await generateMetadata({ params: Promise.resolve({ id: "inconnu" }) });
+    expect(inconnu).toEqual({ title: "Défi introuvable", description: undefined });
+  });
 });
 
 describe("page des défis", () => {

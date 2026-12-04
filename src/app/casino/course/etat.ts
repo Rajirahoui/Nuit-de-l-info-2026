@@ -1,31 +1,18 @@
-// Logique de l'écran de la course (#21) : choix des coureurs, affichage des cotes, messages d'erreur.
-import { chercher, listerSalles } from "../../../lib/donnees/inventions";
-
-export const NOMBRE_COUREURS = 4;
-
-/** 4 inventions de 4 salles différentes, sans Mythique (hors échelle, elle écraserait la course). */
-export function choisirCoureurs(hasard: () => number, nombre = NOMBRE_COUREURS): string[] {
-  const salles = listerSalles().map((s) => s.id);
-  const restantes = [...salles];
-  const ids: string[] = [];
-  while (ids.length < nombre && restantes.length > 0) {
-    const salle = restantes.splice(Math.floor(hasard() * restantes.length), 1)[0];
-    const candidates = chercher({ salle }).filter((i) => !i.mythique);
-    if (candidates.length > 0) ids.push(candidates[Math.floor(hasard() * candidates.length)].id);
-  }
-  return ids;
-}
+// Logique de l'écran de la course (#21) : affichage des cotes, messages d'erreur.
+// Aucune donnée du musée ici : l'écran importe ce fichier (le choix des coureurs est dans coureurs.ts, côté serveur).
+import { MESSAGES_REFUS, type CodeRefus } from "../../../lib/jeux/refus";
 
 export function pourcentage(probabilite: number): string {
   return `${Math.max(1, Math.round(probabilite * 100))} %`;
 }
 
-const MESSAGES: Record<string, string> = {
-  non_connecte: "Connecte-toi pour miser une carte de ta collection.",
-  carte_absente: "Tu n'as plus cette carte : choisis-en une autre.",
-};
+/** Largeur de la barre d'un coureur : sa cote avant la course ; après, le gagnant file au bout et les autres s'arrêtent à 60 %. */
+export function largeurBarre(probabilite: number, couru: boolean, gagnant: boolean): string {
+  if (!couru) return `${Math.round(probabilite * 100)}%`;
+  return gagnant ? "100%" : "60%";
+}
 
-export function messageErreur(erreur: unknown): string {
-  const code = erreur instanceof Error ? erreur.message : "";
-  return MESSAGES[code] ?? "La course n'a pas pu partir. Réessaie dans un instant.";
+/** Le refus renvoyé par `courir` (code), ou sans code la panne : en production, le message d'une erreur levée n'arrive pas ici. */
+export function messageErreur(code?: CodeRefus): string {
+  return code ? MESSAGES_REFUS[code] : "La course n'a pas pu partir. Réessaie dans un instant.";
 }

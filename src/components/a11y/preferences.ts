@@ -14,7 +14,7 @@ const TAILLES: readonly Taille[] = ["normale", "grande", "tres-grande"];
 
 type Stockage = { getItem(cle: string): string | null; setItem(cle: string, valeur: string): void };
 
-export function lirePrefs(stockage: Stockage | null): PrefsA11y {
+export function lirePrefs(stockage: Pick<Stockage, "getItem"> | null): PrefsA11y {
   try {
     const brut: unknown = JSON.parse(stockage?.getItem(CLE_STOCKAGE) ?? "null");
     if (!brut || typeof brut !== "object") return PREFS_PAR_DEFAUT;

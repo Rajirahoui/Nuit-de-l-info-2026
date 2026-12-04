@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARRETS_MS, ROULEAUX, messageMachine } from "./machine-404";
+import { ARRETS_MS, BANDE, LUMIERES, ROULEAUX, messageMachine, toursTermines } from "./machine-404";
 
 describe("machine à sous de la 404", () => {
   it("affiche toujours 4 · 0 · 4", () => {
@@ -10,6 +10,27 @@ describe("machine à sous de la 404", () => {
     expect(ARRETS_MS).toHaveLength(3);
     expect([...ARRETS_MS].sort((a, b) => a - b)).toEqual([...ARRETS_MS]);
     expect(new Set(ARRETS_MS).size).toBe(3);
+  });
+});
+
+describe("pièces de la machine", () => {
+  it.each([
+    ["rouleaux", ROULEAUX, 3],
+    ["symboles de la bande", BANDE, 8],
+    ["lumières", LUMIERES, 7],
+  ])("les %s ont chacun leur identifiant (clé d'affichage stable)", (_cas, pieces, nombre) => {
+    expect(pieces).toHaveLength(nombre);
+    expect(new Set(pieces.map((piece) => piece.id)).size).toBe(nombre);
+  });
+
+  it("une lumière sur deux clignote en décalé", () => {
+    expect(LUMIERES.map((lumiere) => lumiere.decalee)).toEqual([false, true, false, true, false, true, false]);
+  });
+});
+
+describe("toursTermines", () => {
+  it("le lancer qui tourne ne compte pas encore", () => {
+    expect([toursTermines(1, true), toursTermines(1, false), toursTermines(3, true), toursTermines(3, false)]).toEqual([0, 1, 2, 3]);
   });
 });
 
