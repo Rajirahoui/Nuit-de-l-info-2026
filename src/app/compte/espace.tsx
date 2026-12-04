@@ -2,10 +2,17 @@ import Link from 'next/link';
 import { clientVisiteur, joueurConnecte } from '../../lib/supabase/serveur';
 import { connecter, deconnecter, inscrire } from './actions';
 import { Formulaire } from './formulaire';
+import { suiteSure } from './suite';
 
-/** Les formulaires pour un visiteur, le profil pour un joueur connecté. */
-export async function Espace() {
+export type Recherche = Record<string, string | string[] | undefined>;
+
+/**
+ * Les formulaires pour un visiteur, le profil pour un joueur connecté.
+ * `recherche` : les paramètres de l'adresse ; `suite` y dit à quel jeu revenir après la connexion (#132).
+ */
+export async function Espace({ recherche }: { recherche?: Promise<Recherche> } = {}) {
   if (!(await joueurConnecte())) {
+    const suite = suiteSure((await recherche)?.suite);
     return (
       <>
         <div className="flex flex-col gap-3">
@@ -14,8 +21,8 @@ export async function Espace() {
           <p className="chapeau">Un compte garde ta collection de cartes et tes coins. Aucun argent réel n’est demandé.</p>
         </div>
         <div className="flex w-full flex-col gap-5 md:flex-row md:items-start">
-          <Formulaire titre="Créer un compte" bouton="Créer mon compte" nouveau action={inscrire} />
-          <Formulaire titre="Se connecter" bouton="Me connecter" action={connecter} />
+          <Formulaire titre="Créer un compte" bouton="Créer mon compte" nouveau suite={suite} action={inscrire} />
+          <Formulaire titre="Se connecter" bouton="Me connecter" suite={suite} action={connecter} />
         </div>
       </>
     );
