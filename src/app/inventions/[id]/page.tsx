@@ -3,6 +3,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BORDURE } from '../../../lib/cartes/grades';
 import { chercher, listerSalles, trouverInvention } from '../../../lib/donnees/inventions';
+import photosJson from '../../../lib/donnees/photos.json';
+import { urlVoir } from '../../../components/musee3d/plan/liens';
+import type { Photo } from '../../../components/musee3d/plan/types';
+
+const PHOTOS = photosJson as Record<string, Photo>;
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -20,6 +25,7 @@ export default async function FicheInvention({ params }: Props) {
   const invention = trouverInvention((await params).id);
   if (!invention) notFound();
   const salle = listerSalles().find((s) => s.id === invention.salle);
+  const photo = PHOTOS[invention.id];
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-12">
@@ -32,7 +38,20 @@ export default async function FicheInvention({ params }: Props) {
           {salle?.nom}
         </Link>
       </nav>
-      <article className={`flex flex-col gap-4 rounded border-2 p-6 ${BORDURE[invention.grade]}`}>
+      <article className={`flex flex-col gap-4 rounded border-2 bg-white p-6 ${BORDURE[invention.grade]}`}>
+        {photo && (
+          <figure className="flex flex-col gap-2">
+            {/* Photo libre (Wikimedia Commons), déjà dimensionnée : pas d'optimisation next/image nécessaire. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={photo.fichier} alt={invention.titre} className="max-h-80 w-full rounded object-cover" />
+            <figcaption className="text-sm text-muted">
+              Photo : {photo.auteur} · {photo.licence} ·{' '}
+              <a href={photo.source} className="underline" target="_blank" rel="noopener noreferrer">
+                source
+              </a>
+            </figcaption>
+          </figure>
+        )}
         <h1 className="text-3xl font-semibold tracking-tight">{invention.titre}</h1>
         <dl className="flex flex-wrap gap-x-8 gap-y-2">
           <div>
@@ -56,6 +75,9 @@ export default async function FicheInvention({ params }: Props) {
         </Link>
         <Link href="/casino/course" className="underline">
           Jouer cette carte
+        </Link>
+        <Link href={urlVoir(invention.id)} className="underline">
+          Voir dans le musée
         </Link>
       </p>
     </main>

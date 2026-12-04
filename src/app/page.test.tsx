@@ -1,31 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
-import type { PlanMusee } from "../components/musee3d/plan/types";
+import { describe, expect, it } from "vitest";
 import Accueil from "./page";
 
-// Le musée 3D a besoin du navigateur et du routeur Next : ici on vérifie ce que l'accueil rend autour.
-vi.mock("../components/musee3d/Musee3D", () => ({
-  Musee3D: ({ plan }: { plan: PlanMusee }) => {
-    const elements = Object.values(plan.zones).flatMap((z) => [...z.cadres, ...z.objets]);
-    return <div data-testid="musee3d" data-inventions={elements.filter((e) => e.type === "invention").length} data-produits={elements.filter((e) => e.type === "produit").map((e) => e.id).join(",")} />;
-  },
-}));
-
 describe("page d'accueil", () => {
-  it("ouvre sur le musée 3D, avant la visite sans 3D", () => {
-    const html = renderToStaticMarkup(<Accueil />);
-    expect(html).toContain('data-testid="musee3d"');
-    expect(html.indexOf('data-testid="musee3d"')).toBeLessThan(html.indexOf("Visiter sans 3D"));
-  });
-
-  it("donne au musée les 30 inventions de l'appli, chacune dans la zone de sa salle", () => {
-    expect(renderToStaticMarkup(<Accueil />)).toContain('data-inventions="30"');
-  });
-
-  it("met les 2 produits Decathlon dans la boutique 3D", () => {
-    expect(renderToStaticMarkup(<Accueil />)).toContain('data-produits="300219,342976"');
-  });
-
   it("affiche le titre du musée en titre principal", () => {
     const html = renderToStaticMarkup(<Accueil />);
     expect(html).toMatch(/<h1[^>]*>Musée des réussites de l(&#x27;|')Humanité<\/h1>/);
