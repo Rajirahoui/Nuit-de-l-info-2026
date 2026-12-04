@@ -215,6 +215,11 @@ h1, h2, h3 {
   color: var(--jeton);
 }
 
+/* Liseré des cartes Mythiques (#130) : couleur nuit sur papier, doré sur le tapis où la nuit ne se voit pas. */
+.casino .border-night {
+  border-color: var(--jeton);
+}
+
 .casino select,
 .casino input {
   background-color: #2A1B4A;
