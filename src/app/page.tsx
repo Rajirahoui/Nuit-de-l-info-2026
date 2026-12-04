@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Musee3D } from "../components/musee3d/Musee3D";
-import type { IdZone, PlanMusee, ZonePlan } from "../components/musee3d/plan/types";
+import { planDuMusee } from "../components/musee3d/plan/plan";
+import { listerProduits } from "../lib/boutique/produits";
+import { chercher, listerSalles } from "../lib/donnees/inventions";
+import photos from "../lib/donnees/photos.json";
 
 const ENTREES = [
   {
@@ -23,10 +26,15 @@ const ENTREES = [
 // Polices de la maquette, lues aussi par les textures du musée dessinées en canvas (cartels, enseignes).
 const POLICES_MUSEE = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap";
 
-// Tant que le plan du musée (#73) n'est pas branché, les zones montrent le contenu de la maquette.
-const ZONES: IdZone[] = ["atrium", "sante", "espace", "numerique", "climat", "defis", "jeu", "boutique"];
-const vide = (): ZonePlan => ({ nom: "", cadres: [], objets: [] });
-const PLAN_PROVISOIRE: PlanMusee = { zones: Object.fromEntries(ZONES.map((z) => [z, vide()])) as Record<IdZone, ZonePlan> };
+// Le plan du musée (#73) : chaque zone 3D y trouve ses cadres (inventions de sa salle, défis) et ses objets (produits, jeux).
+// Les défis rejoindront le plan avec #79 ; les zones l'utilisent au fur et à mesure de leur branchement (#75 à #79).
+const PLAN = planDuMusee({
+  salles: listerSalles(),
+  inventions: chercher({}),
+  defis: [],
+  produits: listerProduits().map((p) => ({ id: p.supermodelId, nom: p.webLabel })),
+  photos,
+});
 
 export default function Accueil() {
   return (
@@ -34,7 +42,7 @@ export default function Accueil() {
       <link rel="stylesheet" href={POLICES_MUSEE} precedence="default" />
       <h1 className="sr-only">Musée des réussites de l&apos;Humanité</h1>
       {/* L'accueil est le musée 3D de la maquette validée ; tout reste accessible sans 3D juste en dessous. */}
-      <Musee3D plan={PLAN_PROVISOIRE} />
+      <Musee3D plan={PLAN} />
       <section aria-labelledby="sans-3d" className="flex flex-col items-center gap-10 px-6 py-16 text-center">
         <div className="flex flex-col items-center gap-6">
           <h2 id="sans-3d" className="max-w-2xl text-3xl font-semibold tracking-tight">
