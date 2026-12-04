@@ -4,13 +4,17 @@ import { produitInconnu } from "../boutique/produits";
 import { trouverDefi } from "./defis";
 import { listerSalles, trouverInvention } from "./inventions";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const FICHE_CONNUE: Record<string, (id: string) => boolean> = {
   salles: (id) => listerSalles().some((salle) => salle.id === id),
   inventions: (id) => trouverInvention(id) !== undefined,
   defis: (id) => trouverDefi(id) !== undefined,
+  // Une visite vit en base : ici, on écarte seulement ce qui ne peut pas en être une (pas un UUID).
+  visites: (id) => UUID.test(id),
 };
 
-const FICHE = /^\/(salles|inventions|defis)\/([^/]+)\/?$/;
+const FICHE = /^\/(salles|inventions|defis|visites)\/([^/]+)\/?$/;
 
 /**
  * La rubrique (« salles », « boutique »…) d'une adresse de fiche qui n'existe pas, sinon `undefined`.
