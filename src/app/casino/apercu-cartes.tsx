@@ -5,7 +5,7 @@ export type CartesTcg = Record<string, ReactNode>;
 
 /** Montre des cartes TCG (la carte misée, les cartes gagnées), chacune une fois, à la largeur de la collection. */
 export function ApercuCartes({ ids, cartes, libelle }: { ids: string[]; cartes: CartesTcg; libelle: string }) {
-  const vues = [...new Set(ids)].filter((id) => cartes[id]);
+  const vues = [...new Set(ids)].filter((id) => id in cartes);
   if (vues.length === 0) return null;
   return (
     <ul aria-label={libelle} className="flex flex-wrap gap-4">
