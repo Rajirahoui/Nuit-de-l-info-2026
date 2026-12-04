@@ -101,4 +101,13 @@ describe("origineDe derrière un proxy qui ne transmet pas le protocole", () => 
     const requete = new Request("http://preprod.ndli.maxdevtech.fr/api/mcp", { method: "POST" });
     expect(origineDe(requete)).toBe("https://preprod.ndli.maxdevtech.fr");
   });
+
+  it("ignore le « http » que Next met lui-même dans X-Forwarded-Proto (vu en préprod, #93)", async () => {
+    const { origineDe } = await import("./route");
+    const requete = new Request("http://localhost:3000/api/mcp", {
+      method: "POST",
+      headers: { "x-forwarded-host": "preprod.ndli.maxdevtech.fr", "x-forwarded-proto": "http" },
+    });
+    expect(origineDe(requete)).toBe("https://preprod.ndli.maxdevtech.fr");
+  });
 });
