@@ -6,6 +6,7 @@ import { useState, useTransition } from 'react';
 import type { CarteMisable } from '../../../lib/cartes/collection';
 import { nouvelleManche, repondre, type MancheServie } from '../../../lib/jeux/bluff/actions';
 import type { Pari } from '../../../lib/jeux/bluff/bluff';
+import { jouer } from '../../../lib/sons/sons';
 import type { ReponseCroupier } from '../../../lib/jeux/croupier/actions';
 import { MESSAGES_REFUS } from '../../../lib/jeux/refus';
 import { Bulle, ZoneCroupier } from '../croupier';
@@ -83,6 +84,7 @@ export function Jeu({
         }
         focaliserResultat();
         setResultat(r);
+        if (r.gagne) jouer('jeton');
         setScore((s) => ({ justes: s.justes + (r.gagne ? 1 : 0), manches: s.manches + 1 }));
         setErreur('');
         // La collection a changé : l'action la renvoie à jour. Si elle n'a pas pu la relire, la page se rafraîchit.

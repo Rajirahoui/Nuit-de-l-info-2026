@@ -2,9 +2,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { titreDefis } from "../lib/donnees/defis";
 import { PanneauA11y } from "./a11y/panneau";
+import { BoutonSon } from "./bouton-son";
 import { Menu, Navigation } from "./navigation";
 
-/** En-tête commun (#15) : nom du musée, menu, panneau d'accessibilité (#34). */
+/** En-tête commun (#15) : nom du musée, menu, panneau d'accessibilité (#34), bouton son du casino (#35). */
 export function Entete() {
   return (
     <header className="border-b border-zinc-500/30">
@@ -15,7 +16,10 @@ export function Entete() {
         <Suspense fallback={<Menu chemin="" />}>
           <Navigation />
         </Suspense>
-        <PanneauA11y />
+        <div className="flex items-center gap-2">
+          <BoutonSon />
+          <PanneauA11y />
+        </div>
       </div>
     </header>
   );
