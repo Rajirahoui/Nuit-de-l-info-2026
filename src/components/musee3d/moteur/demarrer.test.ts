@@ -16,7 +16,7 @@ import { demarrerMusee } from "./demarrer";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const etat = vi.hoisted(() => ({ boucles: [] as Array<((t?: number) => void) | null>, rendus: 0, sansWebGL: false, sansModeles: false }));
+const etat = vi.hoisted(() => ({ boucles: [] as Array<((t?: number) => void) | null>, rendus: 0, sansWebGL: false, sansModeles: false, ratios: [] as number[] }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -34,7 +34,7 @@ vi.mock("three", async (importOriginal) => {
       if (etat.sansWebGL) throw new Error("WebGL indisponible");
       this.domElement = options.canvas;
     }
-    setPixelRatio() {}
+    setPixelRatio(ratio: number) { etat.ratios.push(ratio); }
     setSize() {}
     render() { etat.rendus++; }
     dispose() {}
@@ -57,6 +57,7 @@ vi.mock("three/addons/postprocessing/EffectComposer.js", () => ({
     addPass(p: unknown) { this.passes.push(p); }
     render() { etat.rendus++; }
     setSize() {}
+    setPixelRatio() {}
     dispose() {}
   },
 }));
@@ -133,6 +134,7 @@ let moteurs: Musee[] = [];
 beforeEach(() => {
   etat.boucles = [];
   etat.rendus = 0;
+  etat.ratios = [];
   etat.sansWebGL = false;
   etat.sansModeles = false;
   HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement & { __ctx?: unknown }) {
@@ -385,5 +387,36 @@ describe("moteur du musée 3D", () => {
     await expect(demarrerMusee(canvas, PLAN, {})).rejects.toThrow("WebGL indisponible");
     expect(conteneur.querySelector("#no3d")?.hasAttribute("hidden")).toBe(false);
     expect(conteneur.querySelector("#list")?.hasAttribute("hidden")).toBe(false);
+  }, 60_000);
+});
+
+describe("cadence du musée 3D (#83)", () => {
+  it("au toucher, sous 30 images par seconde, la résolution baisse par paliers ; ?fps=1 affiche la mesure", async () => {
+    window.history.replaceState(null, "", "/?fps=1");
+    try {
+      vi.stubGlobal("devicePixelRatio", 3);
+      let maintenant = 0;
+      vi.spyOn(performance, "now").mockImplementation(() => maintenant);
+      const { conteneur } = await lancer((q) => q.includes("coarse"));
+      expect(etat.ratios).toEqual([1.5]);
+
+      for (let i = 0; i < 70; i++) {
+        maintenant += 50; // 20 images par seconde
+        await act(async () => boucle()());
+      }
+      expect(etat.ratios).toEqual([1.5, 1.25, 1, 0.75]);
+      expect(conteneur.querySelector<HTMLElement>(".musee3d")?.dataset.ips).toBe("20");
+      const compteur = conteneur.querySelector(".musee-ips");
+      expect(compteur?.textContent).toBe("20 i/s · ×0,75");
+      expect(compteur?.getAttribute("aria-hidden")).toBe("true");
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  }, 60_000);
+
+  it("sans ?fps=1, pas de compteur affiché", async () => {
+    const { conteneur } = await lancer();
+    await images(2);
+    expect(conteneur.querySelector(".musee-ips")).toBeNull();
   }, 60_000);
 });

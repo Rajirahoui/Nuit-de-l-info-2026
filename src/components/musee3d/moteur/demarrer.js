@@ -20,6 +20,7 @@ import { construire as zone_boutique } from "../zones/boutique.js";
 import { construire as zone_numerique } from "../zones/numerique.js";
 import { construire as zone_climat } from "../zones/climat.js";
 import { lienDe } from "../plan/liens";
+import { creerCadence } from "./cadence";
 
 export async function demarrerMusee(canvasEl, plan, rappels = {}) {
 const ac = new AbortController();
@@ -202,7 +203,8 @@ async function boot(saved) {
 async function build3D(saved) {
   const LOWQ = /(^|[?&#])lowq=1/.test(location.search + location.hash); // mode test : rendu allégé
   const isTouch = window.matchMedia("(pointer: coarse)").matches || LOWQ;
-  renderer.setPixelRatio(LOWQ ? 1 : Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2));
+  const ratioDepart = LOWQ ? 1 : Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2);
+  renderer.setPixelRatio(ratioDepart);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.94;
@@ -660,6 +662,12 @@ async function build3D(saved) {
     composer.addPass(finalPass);
   }
 
+  /* ---------- Cadence (#83) : sous 30 images par seconde, la résolution baisse par paliers, puis remonte ---------- */
+  const cadence = creerCadence({ ratioMax: ratioDepart, ratioMin: isTouch ? 0.75 : 1 });
+  // ?fps=1 : compteur visible pour mesurer sur un vrai téléphone ; data-ips sur le musée dans tous les cas
+  const compteur = /(^|[?&#])fps=1/.test(location.search + location.hash) ? RACINE.appendChild(document.createElement("output")) : null;
+  if (compteur) { compteur.className = "musee-ips"; compteur.setAttribute("aria-hidden", "true"); }
+
   /* ---------- Déplacements ---------- */
   const WALK = [[-9.5, -13.5, 9.5, 7.5], [-21.4, -9.4, -10.5, 1.4], [10.5, -9.3, 27.6, 3.6], [-8.5, -33.5, 8.5, -14.5], [-8.5, 8.5, 8.5, 29.5], [-25.5, -27.5, -10.5, -10.9], [10.5, -27.5, 25.5, -10.9], [-25.5, 2.9, -10.5, 19.5]];
   const DOOR_RECTS = doors.map((d) => (d.axis === "z" ? [d.x - 0.8, d.z - d.w / 2 + 0.25, d.x + 0.8, d.z + d.w / 2 - 0.25, d] : [d.x - d.w / 2 + 0.25, d.z - 0.8, d.x + d.w / 2 - 0.25, d.z + 0.8, d]));
@@ -685,7 +693,7 @@ async function build3D(saved) {
   API.allerA = (id) => { const s = standPoints[id]; if (!s) return false; goTo(s.x, s.z, s.yaw); return true; };
   API.allerZone = (z) => { const r = ROOMS[ZONE_VERS_SALLE[z] || z]; if (!r) return; const [x, zz, yaw] = r.spawn; goTo(x, zz, yaw); };
   API.mode = (m) => { MODE = m; applyMode().catch((e) => console.warn("Mode des tableaux", e)); };
-  API.arreter = () => { renderer.setAnimationLoop(null); retirerEcouteurs(); composer?.dispose?.(); renderer.dispose(); };
+  API.arreter = () => { renderer.setAnimationLoop(null); retirerEcouteurs(); compteur?.remove(); composer?.dispose?.(); renderer.dispose(); };
   document.querySelectorAll("[data-room]").forEach((b) => b.addEventListener("click", () => { const [x, z, yaw] = ROOMS[b.dataset.room].spawn; goTo(x, z, yaw); }));
 
   const el = renderer.domElement, ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -808,6 +816,12 @@ async function build3D(saved) {
     if (finalPass) finalPass.uniforms.uTime.value = t;
     updateRoom();
     composer ? composer.render() : renderer.render(scene, camera);
+    const mesure = cadence.image(performance.now());
+    if (mesure) {
+      RACINE.dataset.ips = String(mesure.ips);
+      if (compteur) compteur.textContent = `${mesure.ips} i/s · ×${mesure.ratio.toLocaleString("fr-FR")}`;
+      if (mesure.change) { renderer.setPixelRatio(mesure.ratio); composer?.setPixelRatio(mesure.ratio); }
+    }
     if (photoReq > 0 && --photoReq === 0) { try { $("#photo-img").src = renderer.domElement.toDataURL("image/jpeg", 0.92); } catch (e) {} RACINE.classList.remove("photo-mode"); const fl = $("#flash"); fl.classList.add("on"); requestAnimationFrame(() => fl.classList.remove("on")); if (locked()) document.exitPointerLock(); $("#photo").hidden = false; $("#close-photo").focus(); }
   });
 }
