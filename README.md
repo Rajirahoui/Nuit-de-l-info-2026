@@ -89,26 +89,41 @@ Sans Claude : `npm run greenskill -- src/app/casino` pour l'analyse seule, et `n
 
 Une passe réelle du skill sur le musée 3D (4 décembre, 5h) a coûté **1,44 million de tokens d'entrée (88 % relus en cache), 23 197 tokens de sortie, 3,87 $**, en 29 tours. Elle a trouvé 6 vrais gaspillages, dont environ 160 ms de calcul et 7,2 Ko de JavaScript en moins par visite. Le détail est dans [docs/greenskill/passe-musee3d-tokens.md](docs/greenskill/passe-musee3d-tokens.md).
 
-### Score du script (4 décembre, 5h40, `main` à `326d8a4`)
+### Score du script (4 décembre, 5h45)
 
-`npm run greenskill` sur un clone neuf note le code **0/100 (E)** : 146 fichiers, 3 détections critiques, 9 majeures et 7 mineures. Le chiffre change à chaque fusion : relancer la commande pour celui du jour. Le script cherche des motifs ligne à ligne. Il ne mesure ni le poids des pages ni la consommation réelle, et il ne sait pas si une boucle tourne 3 fois ou 3 millions de fois.
+`npm run greenskill` note le code **92/100 (A)** (147 fichiers de `src/`). Le script cherche des motifs ligne à ligne (requêtes en boucle, setState pendant le rendu, imports entiers, boucles imbriquées, chaînes concaténées en boucle, fichiers lus en boucle, écouteurs jamais retirés) : il ne mesure ni le poids des pages ni la consommation réelle. Le chiffre change à chaque fusion : relancer la commande pour celui du jour.
 
-Les 3 détections critiques sont **3 faux positifs**, vérifiés en lisant le code :
+**La détection qui compte encore est un vrai coût** : `src/components/musee3d/zones/boutique.js:81`, boucles imbriquées (majeure). La texture du ballon de la boutique 3D est calculée pixel par pixel au chargement : 1024 × 512 pixels × 32 faces, soit environ 16,7 millions de tours. Une texture plus petite ou précalculée allégerait le démarrage. Elle n'est pas touchée avant le gel, parce que c'est le rendu d'un autre membre. Le même groupe contient la ligne 110 (les étagères de chaque rayon, au plus 4), qui n'est pas un gaspillage.
 
-| Détection critique | Pourquoi ce n'est pas un gaspillage |
+Quatre détections sont **listées par la commande, marquées « ignorée »** : l'équipe les a jugées fausses avec `/greenskill-analyser`, et ce jugement est versionné dans [`.greenskill/statuts.json`](.greenskill/statuts.json). Elles sortent du score, pas de la sortie. Sans ce fichier, le score est de 70/100 (C). Une clé de statut vaut pour toute la règle dans le fichier (c'est le grain du regroupement) : une nouvelle boucle ajoutée dans ces fichiers serait couverte par le même jugement.
+
+| Détection ignorée | Pourquoi ce n'est pas un gaspillage |
 |---|---|
-| `src/app/api/ia/route.ts:60`, await dans une boucle (×2) | Lecture du corps de la requête morceau par morceau, avec un plafond de taille. Un flux se lit forcément dans l'ordre : il n'y a pas de requête à regrouper. |
-| `src/components/musee3d/moteur/demarrer.js:367`, await dans une boucle | `loadTex` garde ses promesses dans `texCache` : une seule requête par image, quel que soit le nombre de cadres. |
-| `src/lib/supabase/base-de-test.ts:21`, requête et lecture de fichier dans une boucle | Base de test des tests automatiques, jamais envoyée au navigateur : les migrations SQL doivent s'appliquer une par une, dans l'ordre. |
+| `src/components/musee3d/moteur/demarrer.js:440-441`, boucles imbriquées | Chaque point d'un bord de cadre × chaque point du profil de la moulure, puis les triangles de cette même grille : c'est le nombre de sommets du maillage, calculé une fois. Le script ne peut pas savoir que `pts`, un paramètre, est un profil de quelques points. |
+| `src/components/musee3d/moteur/geometrie.ts:21`, boucles imbriquées | Pour chaque matériau d'un mur, ses groupes de faces : une boîte a 6 faces et au plus 2 matériaux (seul appel, `demarrer.js`), soit au plus 12 tours par mur. |
+| `src/app/machine-404.tsx:68`, listes imbriquées dans le JSX | Les 15 symboles de la bande (`BANDE`, importée) affichés dans chacun des 3 rouleaux : une liste fixe, que le script ne voit pas parce qu'elle vient d'un autre module. |
+| `src/components/musee3d/interface/VueListe.tsx:44`, listes imbriquées dans le JSX | Les objets de chaque salle, affichés une fois chacun : un parcours parent → enfants. |
 
-Sans ces 3 faux positifs, il reste surtout le moteur du musée 3D, arrivé dans la nuit (`zones/boutique.js:76` compte à lui seul 22 boucles imbriquées). La passe réelle du skill sur ce moteur les a triées une à une : 2 vrais gaspillages, 7 faux positifs, et 4 gaspillages de plus qu'aucun motif ne voit ([rapport et coût en tokens](docs/greenskill/passe-musee3d-tokens.md)).
+**Ce que le tri du 4 décembre (5h-5h45) a changé.** Historique du chiffre : **78/100 (B)** sur le code sans le moteur 3D, **48/100 (D)** à 1h15 juste après son arrivée, **0/100 (E)** à 5h40 (146 fichiers, 3 détections critiques, toutes fausses). Les règles mémoire et entrées-sorties, le casino et le moteur 3D avaient ajouté ces 3 critiques et des dizaines de boucles imbriquées signalées. La passe réelle du skill sur le moteur 3D les avait déjà triées une à une : 2 vrais gaspillages, 7 faux positifs, et 4 gaspillages de plus qu'aucun motif ne voit ([rapport et coût en tokens](docs/greenskill/passe-musee3d-tokens.md)).
 
-Historique du chiffre, pour la transparence :
-- **78/100 (B)** sur le code sans le moteur 3D ;
-- **48/100 (D)** le 4 décembre à 1h15, juste après son arrivée ;
-- **0/100 (E)** à 5h40, avec 46 fichiers de plus et ces 3 faux positifs critiques.
+Corrigé dans le code :
 
-Le détecteur n'a pas été corrigé avant le gel, pour ne pas toucher au code de `main` en fin de nuit. Une détection marquée `ignoree` avec `/greenskill-analyser` (fichier local `.greenskill/statuts.json`) sort du score. Les chiffres ci-dessus sont ceux d'un clone neuf, sans statut.
+- `src/components/musee3d/moteur/demarrer.js` : l'image d'un tableau était attendue à chaque cadre de la boucle. Le cache évitait un second téléchargement, mais l'attente se fait maintenant une fois, avant la boucle.
+- `src/app/api/mcp/actions.ts` (composer une visite sans salle ni invention trouvée) : une recherche complète par mot du thème, soit chaque texte d'invention normalisé autant de fois qu'il y a de mots. C'est maintenant une seule passe, avec un texte normalisé une fois par invention.
+
+Faux positifs corrigés dans le script, chacun avec son test (`outils/greenskill/tests/faux-positifs.test.ts`) :
+
+- **Lecture d'un flux** (`src/app/api/ia/route.ts`) : lire le corps morceau par morceau avec `reader.read()` (dans un fichier qui ouvre un flux avec `getReader()`), en s'arrêtant à la taille maximale, est le même idiome que `for await`, déjà accepté.
+- **Support de test** (`src/lib/supabase/base-de-test.ts`, Postgres embarqué des tests) : il n'est jamais exécuté pour un visiteur, et il est exclu comme les `.test.ts` (nom en `-de-test.ts`).
+- **Incrément numérique** (`y += 2` dans `demarrer.js`, `textures.js`, `boutique.js`) : ce n'est pas une chaîne concaténée. Un `+=` ne compte que si un texte entre guillemets suit dans la même instruction.
+- **Boucle intérieure de taille fixe** : sur un tableau écrit en entier dans le code (`[-0.6, 0.6].forEach`, sans copie `...liste`), avec une borne en nombre ou en const numérique du fichier (`x < TW` avec `const TW = 1024`, `< NOM_MAX`), sur une table `const T = [a, b]`, ou via une fonction appelée avec des nombres (`along(3)`, mais pas une méthode comme `liste.slice(1)`). Le coût est linéaire, pas quadratique. Le nom ne suffit jamais : une MAJUSCULE n'est une constante que déclarée avec un littéral, et un nom lié ailleurs (let, paramètre) ne compte pas.
+- **Parcours parent → enfants** : `m.skus.map` dans `produit.models.map((m) => …)`, `sm.bA.forEach` dans `for (const sm of slots)`. Chaque élément n'est vu qu'une fois, le coût est linéaire. Même chose pour une recherche : `p.models.find(…)` dans la liste des produits (`src/app/boutique/page.tsx`).
+
+Le script signale toujours une liste comparée à elle-même, une boucle triangulaire (`j < i`, même quand l'index vient de `entries()`), une recherche lancée à chaque tour (`for (const i of chercher(...))`), une copie étalée (`[...liste].forEach`), `liste.slice(1).forEach`, et une ligne où une seule des boucles est de taille fixe. Ces cas, trouvés par la revue de code, ont chacun un test.
+
+Autre piste réelle, hors motifs : le casino 3D réassigne le matériau des ampoules à chaque image, même quand le clignotement ne change pas.
+
+Avant la première correction de faux positifs, le script affichait 44/100 (D) : des setState dans des fonctions de clic étaient comptés comme setState pendant le rendu, et des listes du JSX comme des boucles d'algorithme.
 
 ### Passe du 3 décembre, 22h
 

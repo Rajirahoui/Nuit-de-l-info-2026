@@ -29,6 +29,9 @@ const resultat = {
 test("statutDe : à traiter par défaut, sinon le statut enregistré", () => {
   assert.equal(statutDe("x", {}), "a_traiter");
   assert.equal(statutDe("x", { x: "ignoree" }), "ignoree");
+  // Clé « règle:fichier » sans ligne ; la clé exacte (avec ligne) l'emporte.
+  assert.equal(statutDe("r:src/a.ts:42", { "r:src/a.ts": "ignoree" }), "ignoree");
+  assert.equal(statutDe("r:src/a.ts:42", { "r:src/a.ts:42": "traitee", "r:src/a.ts": "ignoree" }), "traitee");
 });
 
 test("majHistorique : ajoute l'analyse, et remplace celle de même date", () => {

@@ -367,8 +367,9 @@ async function build3D() {
   async function setArt(id) {
     const entries = paintMeshes[id]; if (!entries) return;
     const choice = imageFor(id);
+    const base = choice ? await loadTex(choice.src) : null;
     for (const { mesh, aspect, fallback } of entries) {
-      let t = null; if (choice) { const base = await loadTex(choice.src); if (base) { t = base.clone(); t.needsUpdate = true; cover(t, aspect); } }
+      let t = null; if (base) { t = base.clone(); t.needsUpdate = true; cover(t, aspect); }
       mesh.material.map = t || fallback; mesh.material.needsUpdate = true;
     }
   }

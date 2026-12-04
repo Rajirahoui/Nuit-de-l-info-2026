@@ -23,10 +23,14 @@ export function analyserCibles(cibles: string[], racine: string, json: boolean, 
   }
   const fichiers = chemins.map((chemin) => ({ chemin, contenu: lire(join(racine, chemin)) }));
   const ignoree = estIgnoree(join(racine, ".greenskill", "statuts.json"));
-  const resultat: ResultatContrat = versContrat(analyser(fichiers, ignoree), maintenant().toISOString());
+  const rapport = analyser(fichiers, ignoree);
+  const resultat: ResultatContrat = versContrat(rapport, maintenant().toISOString());
   if (json) return { texte: JSON.stringify(resultat, null, 2) + "\n", code: 0 };
   const lignes = [`GreenSkill : ${resultat.score}/100, note ${resultat.note}, ${fichiers.length} fichiers analysés.`];
-  for (const d of resultat.detections) lignes.push(`  [${d.severite}] ${d.fichier}:${d.ligne} ${d.message} (×${d.occurrences})`);
+  // Une détection ignorée (statut posé par le skill) reste listée, marquée : elle sort seulement du score.
+  resultat.detections.forEach((d, i) =>
+    lignes.push(`  [${d.severite}] ${d.fichier}:${d.ligne} ${d.message} (×${d.occurrences})${ignoree(rapport.detections[i]) ? " — ignorée" : ""}`),
+  );
   return { texte: lignes.join("\n") + "\n", code: 0 };
 }
 
