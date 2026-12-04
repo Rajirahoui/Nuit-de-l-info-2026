@@ -40,7 +40,6 @@ const API = { allerA: () => false, allerZone: () => {}, mode: () => {}, arreter:
 /* ---------- Images disponibles à côté de la page ---------- */
 // Uniquement de vraies photos libres (Wikimedia Commons), aucune image générée
 const IMG = {};
-let CREDITS = {};
 let MODEL_CREDITS = [];
 
 /* ---------- Données (exemples : le vrai contenu viendra de la tâche #12) ---------- */
@@ -164,10 +163,6 @@ let applyMode = async () => {};
 
 async function boot() {
   try { await Promise.race([Promise.all(['600 64px "Fraunces"', '700 64px "Fraunces"', '400 64px "Fraunces"', '700 40px "Inter"', '600 40px "Inter"', '500 40px "Inter"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]); } catch { /* polices indisponibles : les textures prennent la police de secours */ }
-  const getJ = (u) => fetch(u).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-  const [cr, cs] = await Promise.all([getJ("/musee3d/img/reelles/credits.json"), getJ("/musee3d/img/photos/credits.json")]);
-  for (const id of Object.keys(cs)) if (byId[id] && byId[id].kind === "produit") { IMG[id] = `/musee3d/img/photos/${id}.jpg`; CREDITS[id] = cs[id]; }
-  for (const id of Object.keys(cr)) if (byId[id]) { IMG[id] = `/musee3d/img/reelles/${id}.jpg`; CREDITS[id] = cr[id]; }
   renderCredits();
   // Sans WebGL : la vue liste devient le contenu de la page (plus un dialogue modal), sans bouton de retour vers une 3D absente.
   if (!renderer) { $("#loader").hidden = true; $("#no3d").hidden = false; $("#close-list").hidden = true; $("#list").removeAttribute("aria-modal"); $("#list").setAttribute("role", "region"); ouvrirPanneau($("#list")); return; }
@@ -875,8 +870,9 @@ async function build3D() {
 function openPage(id) { const lien = lienPour(id); if (!lien || !rappels.ouvrir) return; if (document.pointerLockElement) document.exitPointerLock(); rappels.ouvrir(lien); }
 
 /* ---------- Crédits des photos et des modèles 3D (la vue liste, elle, est rendue par Musee3D.tsx à partir du plan) ---------- */
+// Les photos créditées sont celles réellement accrochées : les inventions des cadres du plan, avec leur crédit (#127).
 function renderCredits() {
-  const rows = Object.entries(CREDITS).map(([id, c]) => `${esc(byId[id]?.name || id)} : ${esc(c.author)}, ${esc(c.license)}, <a href="${esc(lienSur(c.source))}" target="_blank" rel="noopener">source</a>`);
+  const rows = Object.values(plan.zones).flatMap((z) => z.cadres).filter((e) => e.type === "invention" && e.image && e.credit).map((e) => `Photo ${esc(e.titre)} : ${esc(e.credit)}`);
   const models = MODEL_CREDITS.map((d) => `Modèle 3D ${esc(d.label)} : ${esc(d.author)}, ${esc(d.license)}, <a href="${esc(lienSur(d.source))}" target="_blank" rel="noopener">source</a>${d.changes ? ` (modifié : ${esc(d.changes)})` : ""}`);
   $("#credits").innerHTML = [...rows, ...models].join("<br>") + "<br>Logo Decathlon (2024) : marque déposée de Decathlon, fichier de Wikimedia Commons (domaine public, marque déposée), affiché pour le défi dont Decathlon Digital est partenaire ; maquette étudiante non officielle. Les modèles modifiés sous CC BY-SA 4.0 restent sous CC BY-SA 4.0. Autres textures, éclairage HDRI et modèles 3D : Poly Haven et Khronos (CC0). Croupiers, ballon de football, housses de sac de couchage et de tente : modélisés dans la page. Tableaux sans photo : illustrations provisoires.";
 }

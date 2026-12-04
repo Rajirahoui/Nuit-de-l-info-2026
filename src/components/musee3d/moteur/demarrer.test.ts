@@ -289,12 +289,17 @@ describe("moteur du musée 3D", () => {
     expect(rappels.progression.mock.calls.slice(0, total)).toEqual(Array.from({ length: total }, (_, i) => [(i + 1) / total]));
     await vider();
     expect(rappels.progression).toHaveBeenLastCalledWith(1);
-    expect(conteneur.querySelector("#credits")?.innerHTML).toContain("Autrice");
-    // les crédits ne deviennent des liens que vers des adresses web ; le texte passe tel quel, sans devenir du HTML
+    // les crédits des photos sont ceux des photos accrochées (inventions des cadres du plan), plus ceux de la maquette (#127)
+    const credits = conteneur.querySelector("#credits")?.textContent ?? "";
+    const accrochees = Object.values(PLAN.zones).flatMap((z) => z.cadres).flatMap((e) => (e.type === "invention" && e.image && e.credit ? [e] : []));
+    expect(accrochees.length).toBeGreaterThan(20);
+    for (const e of accrochees) expect(credits).toContain(`Photo ${e.titre} : ${e.credit}`);
+    expect(credits).not.toContain("Autrice");
+    // les modèles 3D et le logo restent crédités ; les crédits ne deviennent des liens que vers des adresses web
+    expect(credits).toContain("Modèle 3D");
+    expect(credits).toContain("Logo Decathlon");
     const sources = [...conteneur.querySelectorAll("#credits a")].map((a) => a.getAttribute("href"));
-    expect(sources.slice(0, 2)).toEqual(["https://commons.wikimedia.org/", "#"]);
     expect(sources.every((s) => s === "#" || s?.startsWith("https://"))).toBe(true);
-    expect(conteneur.querySelector("#credits")?.textContent).toContain("L'autre autrice, CC0");
     // avec le logo, pas d'enseigne de secours en texte
     expect(etat.textes).not.toContain("BOUTIQUE SPORT");
   }, 60_000);
