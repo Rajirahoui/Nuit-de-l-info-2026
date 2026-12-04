@@ -34,8 +34,13 @@ export interface Rapport {
 const RE_BOUCLE = /\b(for|while)\b[^{]*\{|\.(forEach|map)\s*\(/;
 const RE_RESEAU = /\b(fetch|axios\.\w+|XMLHttpRequest)\b\s*\(?/;
 // Appel « setXxx(...) » en tête de ligne ; une ligne qui finit par « { » est une définition de méthode.
-const RE_SETTER_EN_TETE = /^\s*set[A-Z]\w*\s*\((?!.*\{\s*$)/;const RE_HOOK_EFFET = /\b(useEffect|useLayoutEffect|useCallback|useMemo)\s*\(|=>\s*\{/;
+const RE_SETTER_EN_TETE = /^\s*set[A-Z]\w*\s*\((?!.*\{\s*$)/;
+const RE_HOOK_EFFET = /\b(useEffect|useLayoutEffect|useCallback|useMemo)\s*\(|=>\s*\{/;
 // Boucle sans accolade sur la ligne (ex. « for (...) resume += t; »).
+// Fonction déclarée dans un bloc (gestionnaire de clic, etc.) : son corps ne s'exécute pas au rendu.
+const RE_FONCTION = /\bfunction\b/;
+// .map ouvert dans une expression JSX (« {liste.map( ») : dessine des éléments affichés, ce n'est pas un algorithme.
+const RE_MAP_JSX = /\{\s*\w[\w.?!]*\.map\s*\(/;
 const RE_BOUCLE_INLINE = /^\s*(for|while)\s*\(.*\)\s*[^{\s]/;
 // Import d'une bibliothèque entière, avec une taille estimée (Ko) à gagner.
 const RE_IMPORT_LOURD = /^\s*import\s+(?:[\w*{},]+\s+)+from\s+["'](lodash|moment)["']/;
@@ -61,7 +66,7 @@ export function analyser(fichiers: Fichier[]): Rapport {
     const lignes = contenu.split("\n");
     // Pile des blocs de boucle (profondeur au moment de l'ouverture).
     const boucles: number[] = [];
-    // Pile des blocs d'effet/callback : un setState dedans n'est pas un rendu.
+    // Pile des blocs d'effet, de callback ou de fonction interne : un setState dedans n'est pas un rendu.
     const effets: number[] = [];
     let niveau = 0;
 
@@ -100,10 +105,11 @@ export function analyser(fichiers: Fichier[]): Rapport {
       // Une boucle dans une boucle : coût quadratique.
       const bouclePlusUne = RE_BOUCLE.test(texte) || RE_BOUCLE_INLINE.test(texte);
       if (bouclePlusUne && boucles.length > 0) {
+        const jsx = RE_MAP_JSX.test(texte);
         detections.push({
-          titre: "Boucles imbriquées (coût quadratique)",
+          titre: jsx ? "Listes imbriquées dans le JSX" : "Boucles imbriquées (coût quadratique)",
           categorie: "algorithmes",
-          severite: "majeure",
+          severite: jsx ? "mineure" : "majeure",
           fichier: chemin,
           ligne: numero,
           occurrences: 1,
@@ -140,7 +146,8 @@ export function analyser(fichiers: Fichier[]): Rapport {
 
       // Ouverture de bloc de boucle ou d'effet/callback sur cette ligne.
       if (RE_BOUCLE.test(texte) && delta > 0) boucles.push(avant + 1);
-      if (RE_HOOK_EFFET.test(texte) && delta > 0) effets.push(avant + 1);
+      const fonctionInterne = avant > 0 && RE_FONCTION.test(texte);
+      if ((RE_HOOK_EFFET.test(texte) || fonctionInterne) && delta > 0) effets.push(avant + 1);
 
       niveau += delta;
 
