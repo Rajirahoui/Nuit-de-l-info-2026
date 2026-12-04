@@ -30,6 +30,12 @@ it('chaque salle mène à toutes ses inventions', async () => {
   }
 });
 
+it('chaque carte d’invention garde le liseré de son grade et l’affiche en pastille de couleur', async () => {
+  const html = renderToStaticMarkup(await PageSalle(params('sante')));
+  expect(html).toMatch(/<a class="carte carte-lien border-2 border-amber-500" href="\/inventions\/vaccins-arnm">/);
+  expect(html).toMatch(/href="\/inventions\/vaccins-arnm">[\s\S]*?<span class="rounded-full px-3 py-0.5 text-xs font-bold bg-\[#FEF3C7\] text-\[#92400E\]">Légendaire<\/span>/);
+});
+
 it('chaque fiche montre l’invention et ramène à sa salle', async () => {
   expect(fiches()).toHaveLength(30);
   const html = renderToStaticMarkup(await FicheInvention(params('vaccins-arnm')));

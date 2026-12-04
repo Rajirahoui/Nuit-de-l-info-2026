@@ -37,4 +37,30 @@ describe("fiche invention au style de la maquette", () => {
     const html = await fiche("crispr-cas9");
     expect(html).toMatch(/<a[^>]*href="\/\?voir=crispr-cas9"[^>]*>Voir dans le musée<\/a>/);
   });
+
+  it("présente l'invention comme la maquette : sourcil année · salle, grand titre, texte en chapeau", async () => {
+    const html = await fiche("crispr-cas9");
+    expect(html).toContain('<p class="surtitre">2012 · Santé</p>');
+    expect(html).toMatch(/<h1 class="titre-page">[^<]*CRISPR-Cas9<\/h1>/);
+    expect(html).toMatch(/<p class="chapeau">[^<]+<\/p>/);
+  });
+
+  it("montre le grade en pastille de couleur, dans l'encadré blanc des repères", async () => {
+    const html = await fiche("vaccins-arnm");
+    expect(html).toMatch(/<dl class="carte[^"]*">[\s\S]*<dt[^>]*>Carte<\/dt>[\s\S]*<\/dl>/);
+    expect(html).toContain('<span class="inline-block rounded-full px-3 py-0.5 text-xs font-bold bg-[#FEF3C7] text-[#92400E]">Légendaire</span>');
+    expect(await fiche("claude")).toContain("bg-night text-gold\">Mythique</span>");
+  });
+
+  it("encadre la photo d'un cadre doré et met le crédit en légende discrète dessous", async () => {
+    const html = await fiche("crispr-cas9");
+    expect(html).toMatch(/<figure[^>]*><img[^>]*class="[^"]*border-\[16px\] border-\[#8A6A1C\][^"]*\[outline:3px_solid_#C9A227\][^"]*"[^>]*\/><figcaption class="[^"]*text-muted"/);
+  });
+
+  it("met « Voir dans le musée » en bouton principal, les autres liens en boutons clairs", async () => {
+    const html = await fiche("crispr-cas9");
+    expect(html).toMatch(/<a class="bouton bouton-nuit" href="\/\?voir=crispr-cas9">Voir dans le musée<\/a>/);
+    expect(html).toMatch(/<a class="bouton bouton-clair" href="\/casino\/course">Jouer cette carte<\/a>/);
+    expect(html).toMatch(/<a class="bouton bouton-clair" href="\/salles\/sante">Retour à la salle Santé<\/a>/);
+  });
 });
