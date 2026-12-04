@@ -61,17 +61,18 @@ describe("GreenSkill : des listes imbriquées dans le JSX sont du rendu, pas un 
   const boucles = (chemin: string, contenu: string) =>
     analyser([{ chemin, contenu }]).detections.filter((d) => d.categorie === "algorithmes");
 
+  // Les listes de l'élément courant ({m.colors.map}) ne sont plus signalées (#118) : la liste intérieure vient d'ailleurs.
   it("classe un .map imbriqué dans le JSX en mineure (fiche-simple.tsx)", () => {
     const code = [
-      "export function FicheSimple({ lots }: { lots: Lot[] }) {",
+      "export function FicheSimple({ lots, couleurs }: { lots: Lot[]; couleurs: Couleur[] }) {",
       "  return (",
       "    <ul>",
       "      {lots.map((m) => (",
       "        <li key={m.modelId}>",
-      "          {m.colors.map((c) => (",
+      "          {couleurs.map((c) => (",
       "            <span key={c.colorHexa} style={{ background: c.colorHexa }} />",
       "          ))}",
-      "          Lot de {m.lot}, {m.colors.map((c) => c.colorLabel).join(' et ')}",
+      "          Lot de {m.lot}, {couleurs.map((c) => c.colorLabel).join(' et ')}",
       "        </li>",
       "      ))}",
       "    </ul>",
@@ -133,5 +134,72 @@ describe("GreenSkill : un += numérique n'est pas une chaîne concaténée", () 
   it("détecte toujours un littéral ajouté à une chaîne dans une boucle", () => {
     const code = ["function liste(noms) {", "  let html = \"\";", "  for (const n of noms) {", "    html += \"<li>\" + n;", "  }", "}"].join("\n");
     expect(concat(code)).toHaveLength(1);
+  });
+});
+
+describe("GreenSkill : une boucle intérieure de taille fixe ou sur l'élément courant n'est pas quadratique", () => {
+  const imbriquees = (contenu: string) =>
+    analyser([{ chemin: "src/lib/scene.js", contenu }]).detections.filter((d) => d.categorie === "algorithmes" && d.titre !== "Recherche linéaire dans une boucle");
+
+  it("ignore un tableau écrit dans le code et un appel à arguments numériques (zones du musée 3D)", () => {
+    const code = [
+      "function rayons(slots, levels) {",
+      "  for (const s of slots) {",
+      "    [-0.6, 0.6].forEach((dx) => poser(s, dx));",
+      "    for (const ry of [0, Math.PI]) tourner(s, ry);",
+      "  }",
+      "  levels.forEach((y) => {",
+      "    along(3).forEach((dx) => poser(y, dx)); along(2, 1.0).forEach((dx) => poser(y, dx));",
+      "    if (y > 1) [-0.27, 0.27].forEach((dx) => poser(y, dx)); else [0].forEach((dx) => poser(y, dx));",
+      "  });",
+      "}",
+    ].join("\n");
+    expect(imbriquees(code)).toEqual([]);
+  });
+
+  it("ignore des bornes constantes : nombre, CONSTANTE, const numérique du fichier, while borné", () => {
+    const code = [
+      "const TAILLE = 512, n = 4;",
+      "const NOM_MAX = 63;",
+      "function texture(F, trouves) {",
+      "  for (let y = 0; y < TAILLE; y++) {",
+      "    for (let x = 0; x < TAILLE / 2; x++) {",
+      "      for (let f = 0; f < F.length; f++) comparer(x, y, f);",
+      "      for (let k = 0; k < n; k++) for (let q = 0; q <= 7; q++) peindre(x, y, k, q);",
+      "    }",
+      "  }",
+      "  for (const t of trouves) {",
+      "    while (debut > 0 && t.index - debut < NOM_MAX) debut--;",
+      "  }",
+      "}",
+    ].join("\n");
+    expect(imbriquees(code)).toEqual([]);
+  });
+
+  it("ignore le parcours parent → enfants : chaque élément n'est vu qu'une fois (boutique, cadres 3D, JSX)", () => {
+    const code = [
+      "function lots(produit, strips, BANDE) {",
+      "  for (const st of strips) {",
+      "    st.forEach((q) => pousser(q));",
+      "    for (let i = 0; i < st.length - 1; i++) relier(st, i);",
+      "  }",
+      "  return produit.models.map((m) => {",
+      "    const prix = Math.min(...m.skus.map((s) => s.price));",
+      "    return { prix, couleurs: m.colors.map((c) => c.hexa), rendu: (",
+      "      <div>{BANDE.map((b) => <span key={b} />)}</div>",
+      "    ) };",
+      "  });",
+      "}",
+    ].join("\n");
+    expect(imbriquees(code)).toEqual([]);
+  });
+
+  it("détecte toujours une boucle triangulaire, un appel par tour et une ligne dont une seule boucle est légère", () => {
+    const triangle = ["function paires(n) {", "  for (let i = 0; i < n; i++) {", "    for (let j = 0; j < i; j++) comparer(i, j);", "  }", "}"].join("\n");
+    const appel = ["function visite(mots) {", "  for (const mot of mots) {", "    for (const i of chercher({ motCle: mot })) vus.set(i.id, i);", "  }", "}"].join("\n");
+    const mixte = ["function cadre(strips, profil) {", "  for (const st of strips) {", "    st.forEach((q) => { for (const p of profil) pousser(q, p); });", "  }", "}"].join("\n");
+    expect(imbriquees(triangle)).toHaveLength(1);
+    expect(imbriquees(appel)).toHaveLength(1);
+    expect(imbriquees(mixte)).toHaveLength(1);
   });
 });

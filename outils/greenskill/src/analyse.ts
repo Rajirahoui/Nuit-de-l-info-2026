@@ -82,6 +82,100 @@ function fuites(lignes: string[]): { nombre: number; ligne: number } {
 }
 
 // Compte les accolades ouvrantes et fermantes d'une ligne.
+// #118 — Boucle intérieure qui ne fait pas un carré des données : taille fixe écrite dans le code (tableau littéral,
+// borne numérique, CONSTANTE ou const numérique du fichier, appel à arguments numériques comme « along(3) »)
+// ou parcours de l'élément courant d'une boucle englobante (parent → enfants : chaque élément n'est vu qu'une fois).
+const RE_CONSTANTE = /^[A-Z][A-Z0-9_]*$/;
+const RE_FOR = /\bfor\s*\(/g;
+const RE_FOR_COMPTEUR = /\bfor\s*\([^;)]*;\s*[\w$.]+\s*<=?\s*([^;]+);/g;
+const RE_FOR_OF = /\bfor\s*\(\s*(?:const|let|var)\s+(\[[^\]]*\]|\{[^}]*\}|[\w$]+)\s+of\s+/g;
+const RE_WHILE = /\bwhile\s*\(([^)]*)/g;
+const RE_PARCOURS = /\.(?:forEach|map)\s*\(/g;
+// Premier paramètre d'un forEach/map : l'élément (le second est l'index, et « j < i » reste quadratique).
+const RE_PARAM_PARCOURS = /\.(?:forEach|map)\s*\(\s*(?:\(\s*(\[[^\]]*\]|\{[^}]*\}|[\w$]+)|([\w$]+)\s*=>)/g;
+const RE_ARGS_NUMERIQUES = /^\s*-?[\d.]+(\s*,\s*-?[\d.]+)*\s*$/;
+
+const identifiants = (texte: string) => texte.match(/[A-Za-z_$][\w$]*/g) ?? [];
+
+/** Noms des éléments parcourus par les boucles de la ligne (for…of, premier paramètre de forEach/map). */
+function elementsDeBoucle(texte: string): string[] {
+  const noms: string[] = [];
+  for (const m of texte.matchAll(RE_FOR_OF)) noms.push(...identifiants(m[1]));
+  for (const m of texte.matchAll(RE_PARAM_PARCOURS)) noms.push(...identifiants(m[1] ?? m[2] ?? ""));
+  return noms;
+}
+
+/** Noms déclarés « const nom = <nombre> » dans le fichier. */
+function constantesNumeriques(contenu: string): Set<string> {
+  const noms = new Set<string>();
+  for (const decl of contenu.matchAll(/\bconst\s+([^;]+)/g)) {
+    for (const m of decl[1].matchAll(/([A-Za-z_$][\w$]*)\s*=\s*-?\d[\d.]*\s*(?=,|$)/g)) noms.add(m[1]);
+  }
+  return noms;
+}
+
+type Connus = { elements: Set<string>; constantes: Set<string> };
+
+const racineFixe = (racine: string, connus: Connus) =>
+  RE_CONSTANTE.test(racine) || connus.elements.has(racine) || connus.constantes.has(racine);
+
+/** Une borne faite de nombres, de CONSTANTES, de consts numériques ou de « element.length ». */
+function borneFixe(expr: string, connus: Connus): boolean {
+  const chaines = expr.match(/[A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*/g) ?? [];
+  return chaines.every((c) => racineFixe(c.split(".")[0].trim(), connus));
+}
+
+/** Indice de l'ouvrante qui ferme le dernier caractère de `texte`. */
+function ouvrante(texte: string, ouvre: string, ferme: string): number {
+  let d = 0;
+  for (let i = texte.length - 1; i >= 0; i--) {
+    if (texte[i] === ferme) d++;
+    else if (texte[i] === ouvre && --d === 0) return i;
+  }
+  return -1;
+}
+
+const racineEnFin = (texte: string) => texte.match(/([A-Za-z_$][\w$]*)(?:\s*\.\s*[\w$]+)*\s*$/)?.[1] ?? "";
+
+/** Ce qu'un forEach/map parcourt (le texte qui le précède) est-il de taille fixe ou un enfant de l'élément courant ? */
+function receveurFixe(avant: string, connus: Connus): boolean {
+  const t = avant.trimEnd();
+  if (t.endsWith("]")) {
+    const debut = ouvrante(t, "[", "]");
+    if (debut < 0) return false;
+    const precedent = t.slice(0, debut).trimEnd();
+    // « [a, b] » est un tableau littéral (aussi après « if (…) », « else », « return ») ; « T[i] » une case de table.
+    const motCle = /\b(else|return|of|in|do)$/.test(precedent) || (precedent.endsWith(")") && /\b(if|while|for)\s*$/.test(precedent.slice(0, ouvrante(precedent, "(", ")"))));
+    return !motCle && /[\w$)\]]$/.test(precedent) ? racineFixe(racineEnFin(precedent), connus) : true;
+  }
+  if (t.endsWith(")")) {
+    const debut = ouvrante(t, "(", ")");
+    return debut >= 0 && RE_ARGS_NUMERIQUES.test(t.slice(debut + 1, -1));
+  }
+  return racineFixe(racineEnFin(t), connus);
+}
+
+/** Toutes les boucles ouvertes sur la ligne sont-elles de taille fixe ou sur l'élément courant ? */
+function boucleLegere(texte: string, connus: Connus): boolean {
+  const verdicts: boolean[] = [];
+  const compteurs = [...texte.matchAll(RE_FOR_COMPTEUR)];
+  const forOf = [...texte.matchAll(RE_FOR_OF)];
+  // Un for d'une autre forme (décompte, for…in) : inconnu, donc pas léger.
+  if (compteurs.length + forOf.length !== compter(texte, RE_FOR)) return false;
+  for (const m of compteurs) verdicts.push(borneFixe(m[1], connus));
+  for (const m of forOf) {
+    const apres = texte.slice(m.index + m[0].length);
+    const chaine = apres.match(/^([A-Za-z_$][\w$]*)(?:\s*\.\s*[\w$]+)*\s*\)/);
+    verdicts.push(apres.startsWith("[") || (chaine !== null && racineFixe(chaine[1], connus)));
+  }
+  for (const m of texte.matchAll(RE_WHILE)) {
+    const bornes = [...m[1].matchAll(/<=?\s*([\w$.]+)/g)].map((b) => b[1]);
+    verdicts.push(!m[1].includes("||") && bornes.some((b) => /^\d/.test(b) || borneFixe(b, connus)));
+  }
+  for (const m of texte.matchAll(RE_PARCOURS)) verdicts.push(receveurFixe(texte.slice(0, m.index), connus));
+  return verdicts.length > 0 && verdicts.every(Boolean);
+}
+
 function profondeur(ligne: string): number {
   let d = 0;
   for (const c of ligne) {
@@ -99,6 +193,9 @@ export function analyser(fichiers: Fichier[], ignoree: (d: Detection) => boolean
     const lignes = contenu.split("\n");
     // Pile des blocs de boucle (profondeur au moment de l'ouverture).
     const boucles: number[] = [];
+    // Éléments parcourus par chaque boucle de la pile (même ordre que boucles).
+    const elementsParBoucle: string[][] = [];
+    const constantes = constantesNumeriques(contenu);
     // Pile des blocs d'effet, de callback ou de fonction interne : un setState dedans n'est pas un rendu.
     const effets: number[] = [];
     let niveau = 0;
@@ -137,7 +234,8 @@ export function analyser(fichiers: Fichier[], ignoree: (d: Detection) => boolean
 
       // Une boucle dans une boucle : coût quadratique.
       const bouclePlusUne = RE_BOUCLE.test(texte) || RE_BOUCLE_INLINE.test(texte);
-      if (bouclePlusUne && boucles.length > 0) {
+      const connus = { elements: new Set([...elementsParBoucle.flat(), ...elementsDeBoucle(texte)]), constantes };
+      if (bouclePlusUne && boucles.length > 0 && !boucleLegere(texte, connus)) {
         const jsx = RE_MAP_JSX.test(texte);
         detections.push({
           titre: jsx ? "Listes imbriquées dans le JSX" : "Boucles imbriquées (coût quadratique)",
@@ -232,14 +330,20 @@ export function analyser(fichiers: Fichier[], ignoree: (d: Detection) => boolean
       }
 
       // Ouverture de bloc de boucle ou d'effet/callback sur cette ligne.
-      if (RE_BOUCLE.test(texte) && delta > 0) boucles.push(avant + 1);
+      if (RE_BOUCLE.test(texte) && delta > 0) {
+        boucles.push(avant + 1);
+        elementsParBoucle.push(elementsDeBoucle(texte));
+      }
       const fonctionInterne = avant > 0 && RE_FONCTION.test(texte);
       if ((RE_HOOK_EFFET.test(texte) || fonctionInterne) && delta > 0) effets.push(avant + 1);
 
       niveau += delta;
 
       // Fermeture : on dépile dès que la profondeur repasse sous le niveau d'ouverture.
-      while (boucles.length && niveau < boucles[boucles.length - 1]) boucles.pop();
+      while (boucles.length && niveau < boucles[boucles.length - 1]) {
+        boucles.pop();
+        elementsParBoucle.pop();
+      }
       while (effets.length && niveau < effets[effets.length - 1]) effets.pop();
     });
 

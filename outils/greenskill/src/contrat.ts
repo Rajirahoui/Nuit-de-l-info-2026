@@ -53,7 +53,8 @@ function idDe(d: Detection): string {
 /** Statuts posés par le skill (.greenskill/statuts.json, absent d'un clone neuf) → « détection ignorée ? ». */
 export function estIgnoree(fichierStatuts: string): (d: Detection) => boolean {
   const statuts: Record<string, string> = existsSync(fichierStatuts) ? JSON.parse(readFileSync(fichierStatuts, "utf8")) : {};
-  return (d) => statuts[idDe(d)] === "ignoree";
+  // Clé exacte, sinon « règle:fichier » sans ligne : le statut tient quand le fichier bouge.
+  return (d) => (statuts[idDe(d)] ?? statuts[idDe(d).replace(/:\d+$/, "")]) === "ignoree";
 }
 
 export function versContrat(rapport: Rapport, date: string): ResultatContrat {

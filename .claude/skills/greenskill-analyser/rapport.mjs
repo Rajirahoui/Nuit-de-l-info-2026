@@ -12,7 +12,8 @@ const LIBELLE_FAMILLE = { reseau: "Réseau", rendu: "Rendus", poids: "Poids", al
 const COULEUR_NOTE = { A: "#1a7f37", B: "#4c9a2a", C: "#b08800", D: "#c2410c", E: "#b91c1c" };
 
 export function statutDe(id, statuts) {
-  return statuts[id] ?? "a_traiter";
+  // Clé exacte, sinon « règle:fichier » sans ligne (statut qui tient quand le fichier bouge).
+  return statuts[id] ?? statuts[id.replace(/:\d+$/, "")] ?? "a_traiter";
 }
 
 /** Ajoute l'analyse à l'historique ; une analyse de même date remplace la précédente. */

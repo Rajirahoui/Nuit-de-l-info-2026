@@ -102,6 +102,12 @@ describe("estIgnoree", () => {
     expect(rapport.detections.map(estIgnoree(fichier))).toEqual([true, false]);
   });
 
+  it("reconnaît aussi une clé « règle:fichier » sans ligne : le statut tient quand le fichier bouge", () => {
+    const fichier = join(mkdtempSync(join(tmpdir(), "greenskill-")), "statuts.json");
+    writeFileSync(fichier, JSON.stringify({ "appel-reseau-dans-une-boucle:src/a.ts": "ignoree", "bibliotheque-entiere-importee:src/b.ts:1": "a_traiter" }));
+    expect(rapport.detections.map(estIgnoree(fichier))).toEqual([true, false]);
+  });
+
   it("sans fichier de statuts (clone neuf), rien n'est ignoré", () => {
     expect(rapport.detections.map(estIgnoree(join(tmpdir(), "absent", "statuts.json")))).toEqual([false, false]);
   });

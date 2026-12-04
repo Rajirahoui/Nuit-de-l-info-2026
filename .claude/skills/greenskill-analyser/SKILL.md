@@ -12,7 +12,7 @@ Fichiers de travail, tous dans `.greenskill/` à la racine du repo :
 | Fichier | Rôle |
 |---|---|
 | `resultat.json` | dernière analyse du script (format : [format-resultat.md](format-resultat.md)) |
-| `statuts.json` | `{ "<id de détection>": "a_traiter" \| "traitee" \| "ignoree" }` |
+| `statuts.json` | `{ "<id de détection>": "a_traiter" \| "traitee" \| "ignoree" }` ; une clé `règle:fichier` (id sans `:ligne`) vaut pour la détection de ce fichier même quand ses lignes bougent. Versionné : les jugements de l'équipe font partie du repo. |
 | `historique.json` | une ligne par analyse : date, score, note, totaux (écrit par `rapport.mjs`) |
 | `rapport-greenskill.md` | rapport Markdown |
 
