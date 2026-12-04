@@ -6,6 +6,18 @@ Les inventions, découvertes et aventures humaines de 2006 à 2046, dans un mus�
 - **Pré-prod :** https://preprod.ndli.maxdevtech.fr (chaque fusion sur main y part seule, après une CI verte)
 - **Sujet, défis et tâches :** issue #4 de `Rajirahoui/dark-brain`
 
+## All in : le casino en 1 minute (pour le jury)
+
+Aucun argent réel : on mise des cartes d'inventions du musée.
+
+1. **10 s** : ouvrez [/casino](https://ndli.maxdevtech.fr/casino). Vous êtes sur le tapis et voyez les quatre jeux.
+2. **10 s** : créez un compte sur `/compte`, puis tirez votre carte gratuite dans **Ma collection**.
+3. **20 s** : dans **Course d'inventions**, cliquez **Demander un indice**. « Le croupier réfléchit… » s'affiche pendant l'appel. La réponse porte le badge **Croupier IA** quand c'est Claude qui parle. Sans badge, c'est le texte de repli calculé sur les cotes.
+4. **15 s** : misez votre carte sur un favori et lancez la course. Gagné, vous recevez une carte du grade au-dessus. Le croupier IA explique ensuite le résultat et vous recommande une salle du musée.
+5. **5 s** : tapez une adresse qui n'existe pas. La 404 « Rien ne va plus » est une machine à sous qui tombe toujours sur 4 · 0 · 4.
+
+Bonus : **Bluff** (le croupier IA bluffe-t-il ?), **Blackjack des dates** et **Jackpot de parcours**.
+
 ## Parler au musée depuis Claude (MCP)
 
 Le musée a un serveur MCP : Claude peut y chercher des inventions et lire leurs fiches.

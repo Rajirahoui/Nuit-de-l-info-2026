@@ -30,9 +30,24 @@ describe("niveau2De", () => {
     }
   });
 
-  it("dit quand un guide des tailles est indicatif (absent des données Decathlon)", () => {
-    expect(niveau2De(CHAUSSETTES)!.guideTailles.indicatif).toBe(false);
-    expect(niveau2De(VELO)!.guideTailles.indicatif).toBe(true);
+  it("reprend le guide des tailles du vélo dans le JSON Decathlon, avec son conseil", () => {
+    const guide = niveau2De(VELO)!.guideTailles;
+    expect(guide.indicatif).toBe(false);
+    expect(guide.lignes.map((l) => `${l.taille} ${l.min}-${l.max}`)).toEqual([
+      "XS 154-165",
+      "S 165-173",
+      "M 173-180",
+      "L 180-188",
+      "XL 188-200",
+    ]);
+    expect(guide.conseil).toMatch(/plus petite/);
+    expect(guide.remarque).toMatch(/XXL/);
+  });
+
+  it("ne propose pas un accessoire déjà livré avec le vélo, et suit les conseils du JSON", () => {
+    const noms = niveau2De(VELO)!.accessoires.map((a) => a.nom);
+    expect(noms.join(" ")).not.toMatch(/clairage/i);
+    expect(noms).toContain("Pédales automatiques");
   });
 
   it("n'utilise pas de Markdown (textes affichés tels quels, lus par les lecteurs d'écran)", () => {
@@ -48,12 +63,20 @@ describe("tailleConseillee", () => {
     expect(tailleConseillee(CHAUSSETTES, 30)).toBeUndefined();
   });
 
-  it("donne la taille de vélo selon la taille du cycliste en centimètres", () => {
+  it("donne la taille de vélo selon la taille du cycliste, d'après le guide Decathlon", () => {
     expect(tailleConseillee(VELO, 155)).toBe("XS");
     expect(tailleConseillee(VELO, 175)).toBe("M");
-    expect(tailleConseillee(VELO, 177)).toBe("L");
-    expect(tailleConseillee(VELO, 200)).toBe("XXL");
+    expect(tailleConseillee(VELO, 185)).toBe("L");
+    expect(tailleConseillee(VELO, 200)).toBe("XL");
     expect(tailleConseillee(VELO, 140)).toBeUndefined();
+    expect(tailleConseillee(VELO, 205)).toBeUndefined();
+  });
+
+  it("entre deux tailles, conseille la plus petite, comme Decathlon", () => {
+    expect(tailleConseillee(VELO, 165)).toBe("XS");
+    expect(tailleConseillee(VELO, 173)).toBe("S");
+    expect(tailleConseillee(VELO, 180)).toBe("M");
+    expect(tailleConseillee(VELO, 188)).toBe("L");
   });
 
   it("ne répond rien pour un produit inconnu ou une mesure absurde", () => {
